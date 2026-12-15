@@ -85,13 +85,21 @@ func _run() -> void:
 
 	# Meeting Monday's quota opens the drawer; missing it ends the run.
 	game.start_day(0)
-	game.output = game.DAILY_QUOTAS[0]
+	game.output = game.quota(0)
 	game.end_day()
 	_check(not game.run_over and game.offers.size() == 3, "meeting the quota opens the drawer with 3 offers")
 	game.start_day(0)
-	game.output = game.DAILY_QUOTAS[0] - 1
+	game.output = game.quota(0) - 1
 	game.end_day()
 	_check(game.run_over, "missing the quota ends the run")
+
+	# The quota starts small and jumps 5 times each week. Meeting the last one wins the run.
+	_check(game.quota(0) == 20 and game.quota(4) == 40, "week 1 quotas go from 20 to 40")
+	_check(game.quota(5) == 100 and game.quota(14) == 1000, "each week jumps 5 times, up to 1,000")
+	game.start_day(14)
+	game.output = 1000
+	game.end_day()
+	_check(game.run_over and game.message.contains("survived"), "meeting week 3 Friday's quota wins the run")
 
 	# The drawer mixes kinds, and never offers a desk item you own or one you have no room for.
 	game.start_run()
@@ -120,21 +128,25 @@ func _run() -> void:
 		offered_again = offered_again or course in game.make_offers()
 	game.take(course)
 	_check(offered_again and course.level == 2, "taking a course again raises its level")
+	game.take(course)
+	_check(course.at_level(2) == 8, "Training doubles every level: +2 at level 1 is +8 at level 3")
 
 	# Synergy multiplies Output, and the quota checks the result.
 	game.start_run()
 	game.take(_item("Coffee Mug"))
-	game.output = 20
-	_check(game.final_score() == 30, "Coffee Mug: 20 Output x 1.5 Synergy scores 30")
+	game.output = 14
+	_check(game.final_score() == 21, "Coffee Mug: 14 Output x 1.5 Synergy scores 21")
 	game.end_day()
-	_check(not game.run_over, "the quota checks Output x Synergy")
+	_check(not game.run_over, "the quota checks Output x Synergy, so 21 beats a quota of 20")
 
 	var plant := _item("Houseplant")
 	game.start_run()
 	game.take(plant)
 	game.start_day(1)
 	game.start_day(2)
-	_check(is_equal_approx(game.synergy(), 1.5), "Houseplant grows +0.25 Synergy a day")
+	_check(is_equal_approx(game.synergy(), 1.2), "Houseplant grows to x1.2 after 2 days")
+	game.take(_item("Coffee Mug"))
+	_check(is_equal_approx(game.synergy(), 1.8), "multipliers stack: x1.2 and x1.5 make x1.8")
 
 	# Stapler and Filing 101 both add to a merge into 2.
 	game.start_run()
@@ -154,14 +166,17 @@ func _run() -> void:
 	balls = game.get_balls()
 	_check(balls.size() == 1 and balls[0].number == 8, "a wild sticky note turns a 4 into an 8")
 
-	# Org Chart: three 2s touching become an 8.
+	# Org Chart: the 3rd time you make a 2, you get a 4 instead.
 	game.start_run()
 	game.take(_item("Org Chart"))
 	for i in 3:
-		game.spawn_ball(2, Vector2(306 + i * 2 * Ball.radius_for(2), floor_y - 20))  # In a touching row.
-	await _wait_for(func(): return game.get_balls().size() == 1)
+		game.start_day(0)
+		game.spawn_ball(1, Vector2(336, floor_y))
+		game.spawn_ball(1, Vector2(384, floor_y))
+		await _wait_for(func(): return game.get_balls().size() == 1)
+		await physics_frame
 	balls = game.get_balls()
-	_check(balls.size() == 1 and balls[0].number == 8, "Org Chart turns three 2s into an 8")
+	_check(balls.size() == 1 and balls[0].number == 4, "Org Chart turns the 3rd 2 you make into a 4")
 
 	# Magnet pulls two floating 1s together. Without it they stay apart.
 	for with_magnet in [false, true]:

@@ -240,7 +240,7 @@ Items that change how you play:
 |---|---|---|
 | Magnet | Desk item | Balls with the same number pull toward each other |
 | Copy Machine | Desk item | Every 4th paper that goes in drops in a copy of itself |
-| Org Chart | Desk item | Three matching balls touching merge two steps up (three 2s become an 8) |
+| Org Chart | Desk item | Every 3rd time you make the same number, it jumps a step further (the 3rd 4 becomes an 8) |
 | Wild Sticky Note | Special paper | Merges with any number |
 | Paper Airplane | Special paper | Flies straight with no curve and can't fall short or go wide |
 
@@ -248,15 +248,17 @@ Items that build your score:
 
 | Item | Type | What it does |
 |---|---|---|
-| Coffee Mug | Desk item | +0.5 Synergy |
+| Coffee Mug | Desk item | ×1.5 Synergy |
 | Stapler | Desk item | +5 Output on every merge |
-| Houseplant | Desk item | +0.25 Synergy for every day it's on your desk |
+| Houseplant | Desk item | ×1.1 Synergy, growing by 0.1 every day it's on your desk |
 | Shred | Memo | Tap a ball to remove it |
 | Rush Order | Memo | +3 papers today |
 
 Every boss has at least two answers. Copy Machine, Rush Order, and Coffee Mug help against Budget Cuts. Magnet, Org Chart, Shred, and Wild Sticky Note help against Reply All. Magnet and Wild Sticky Note help against Paper Jam.
 
-Synergy starts at 1, so Coffee Mug makes your score 1.5 times your Output. The first build used +2 and +1, but those would triple the score on the first day. The smaller numbers are starting guesses, to be tuned by playing.
+Synergy starts at 1. Training adds to it, and Coffee Mug and Houseplant multiply it, so they stack: both together make ×1.65 on the first day. These are starting guesses, to be tuned by playing.
+
+Org Chart's first rule (three matching balls touching) almost never fired, because two matching balls merge the instant they touch. In a test, a 2 dropped between two 2s merged with one of them every time. The every-3rd-merge rule always works, and its sticky note shows the count, like "8s 1/3".
 
 Each special paper you own swaps one plain paper in every day's stack, so it shows up once a day.
 
@@ -274,7 +276,7 @@ Locked: three Training courses that level up merges of a certain size, like Plan
 | Spreadsheet Training | 8s and 16s | +5 Output per merge |
 | Leadership Seminar | 32s and up | +10 Output and +0.5 Synergy (for that day) per merge |
 
-Training shows up in the free picks and in the supply closet. Each pick raises that course by one level. The numbers are starting guesses.
+Training shows up in the free picks and in the supply closet. Each pick raises that course by one level, and every level doubles its bonus: Filing 101 gives +2, then +4, +8, +16. The numbers are starting guesses.
 
 Why: there are only 6 desk items, so they would run out of the free picks by about week 2. Training never runs out, and it makes the core mechanic, merging, stronger.
 
@@ -307,6 +309,24 @@ The three offers are mixed at random, but never all the same kind. Desk items co
 The score at the top reads "Score 28 / 45", with "Output x Synergy" in pencil underneath. A pencil underline shows progress, and the yellow highlighter only goes on once the quota is met.
 
 Why: the drawer won a tie with sticky notes on the page because you can see your bin while choosing. The mix was picked over fixed slots (always one of each kind) because a fixed pattern gets predictable, and over fully random because that could offer three Training courses at once.
+
+### 24. How the numbers grow
+
+Locked: the game starts small and grows to big numbers, like Balatro.
+
+The quota jumps 5 times at the start of each week and climbs a little each day within a week. Friday's quota is twice Monday's.
+
+| Week | Monday | Friday |
+|---|---|---|
+| 1 | 20 | 40 |
+| 2 | 100 | 200 |
+| 3 | 500 | 1,000 |
+
+Your score keeps up through the two things Balatro uses: multipliers that stack (Coffee Mug and Houseplant multiply Synergy) and levels that double (Training).
+
+Why: weekly jumps scored 19 out of 20, against 17 for ×10 jumps and 15 for a smooth ×1.35 a day. Jumps feel like Balatro's antes: each week is calm, then the next Monday is a big step. For the player's side, × items plus doubling Training tied with × items alone. It was picked because it matches Balatro's ×Mult Jokers plus Planet levels. "Promotions" (bigger new papers each week) was left out because the big balls would fill the bin.
+
+A rough check: one simulated run with random throws got through weeks 1 and 2, then missed week 3 Monday by 29 points (471 of 500). Week 1 is easy on purpose. Week 3 needs a good build and good throws.
 
 ## Still to decide
 

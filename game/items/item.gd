@@ -19,8 +19,13 @@ func on_land(_game: Game, _ball: Ball) -> void:
 	pass
 
 
-## Two balls just merged into this one.
-func on_merge(_game: Game, _ball: Ball) -> void:
+## Two balls are merging into a ball of this number. Return the number it should really be.
+func merge_number(_game: Game, number: int) -> int:
+	return number
+
+
+## Two balls (parts) just merged into this one. The parts are already on their way out of the bin.
+func on_merge(_game: Game, _ball: Ball, _parts: Array) -> void:
 	pass
 
 
@@ -29,9 +34,19 @@ func on_physics(_game: Game, _delta: float) -> void:
 	pass
 
 
-## How much this desk item adds to Synergy.
-func synergy(_game: Game) -> float:
-	return 0.0
+## What this desk item multiplies Synergy by.
+func synergy_times(_game: Game) -> float:
+	return 1.0
+
+
+## Training only: a bonus at this course's level. It doubles every level: x1, x2, x4, x8.
+func at_level(bonus: float) -> float:
+	return bonus * pow(2, level - 1)
+
+
+## The words on this item's sticky note.
+func label() -> String:
+	return title
 
 
 ## Memos only: what happens when you tap it. A memo is used up after this.

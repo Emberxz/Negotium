@@ -116,6 +116,9 @@ static func sticky_note(canvas: CanvasItem, center: Vector2, size: float, label:
 		for word in label.split(" "):
 			while font_size > 9 and font().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size - 10:
 				font_size -= 1
-		canvas.draw_multiline_string(font(), corner + Vector2(5, size * 0.42), label,
+		# Center the lines up and down, so a three-line note like "Org Chart 4s 2/3" stays on the paper.
+		var height := font().get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 3).y
+		var first_line := (size - height) / 2.0 + font().get_ascent(font_size)
+		canvas.draw_multiline_string(font(), corner + Vector2(5, first_line), label,
 				HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 3, INK)
 	canvas.draw_set_transform(Vector2.ZERO)

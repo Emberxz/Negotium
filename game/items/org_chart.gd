@@ -1,24 +1,24 @@
 extends Item
-## Three matching balls touching merge two steps up: three 2s become an 8.
+## Every 3rd time you make the same number, it jumps a step further: the 3rd 4 becomes an 8.
 
-var _merging := false  # True while this item does its own merge, so that merge doesn't set it off again.
+const EVERY := 3
+var made := {}  # How many times each number has been made by a merge.
+var last_number := 0  # The number made most recently, to show its count on the sticky note.
 
 
 func _init() -> void:
 	title = "Org Chart"
 	kind = "Desk item"
-	about = "Three matching balls touching jump two steps up"
+	about = "Every 3rd time you make the same number, it jumps a step further"
 
 
-func on_merge(game: Game, ball: Ball) -> void:
-	if _merging:
-		return
-	# The two balls that just merged were each half this number. The new ball sits between where they were,
-	# so a third one that was touching them is now up to one ball's width away.
-	var half := ball.number / 2
-	for other in game.get_balls():
-		if other != ball and other.number == half and game.touching(ball, other, Ball.radius_for(half)):
-			_merging = true
-			game.combine(ball, other, ball.number * 2)
-			_merging = false
-			return
+func merge_number(_game: Game, number: int) -> int:
+	made[number] = made.get(number, 0) + 1
+	last_number = number
+	return number * 2 if made[number] % EVERY == 0 else number
+
+
+func label() -> String:
+	if last_number == 0:
+		return title
+	return "%s %ds %d/%d" % [title, last_number, made[last_number] % EVERY, EVERY]

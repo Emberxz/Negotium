@@ -10,5 +10,5 @@ func _init() -> void:
 	about = "+5 Output on every merge"
 
 
-func on_merge(game: Game, ball: Ball) -> void:
+func on_merge(game: Game, ball: Ball, _parts: Array) -> void:
 	game.score(BONUS, ball.position + Vector2(0, 40))

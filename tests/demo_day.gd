@@ -22,16 +22,16 @@ func _run() -> void:
 	for throw_number in game.PAPERS_PER_DAY:
 		await _throw_at(Vector2(360 + randf_range(-130, 130), game.BIN_TOP + randf_range(-60, 60)))
 	await create_timer(game.SECONDS_TO_SETTLE + game.DRAWER_SECONDS).timeout
-	print("Monday: score %d, quota %d" % [game.final_score(), game.DAILY_QUOTAS[0]])
+	print("Monday: score %d, quota %d" % [game.final_score(), game.quota(0)])
 	if game.offers.is_empty():
-		game.output = game.DAILY_QUOTAS[0]  # A rare unlucky Monday. Meet the quota so the drawer still shows.
+		game.output = game.quota(0)  # A rare unlucky Monday. Meet the quota so the drawer still shows.
 		game.end_day()
 		await create_timer(game.DRAWER_SECONDS).timeout
 	await _screenshot("drawer_after_monday")
 
 	# Tuesday with a full desk, Training, both special papers, and two memos.
 	game.take(game.offers[0])
-	for title in ["Coffee Mug", "Stapler", "Houseplant", "Magnet", "Shred", "Rush Order", "Filing 101",
+	for title in ["Coffee Mug", "Org Chart", "Houseplant", "Stapler", "Shred", "Rush Order", "Filing 101",
 			"Paper Airplane", "Wild Sticky Note"]:
 		var owned := game.desk_items.any(func(item): return item.title == title)
 		if not owned and (game.desk_items.size() < game.DESK_SLOTS or _item(title).kind != "Desk item"):

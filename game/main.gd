@@ -6,7 +6,10 @@ extends Node2D
 
 # Tuning. These are starting guesses, meant to be changed after playing.
 const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-const DAILY_QUOTAS := [30, 45, 60, 75, 90]  # Higher than the old 20, 30, 40, 50, 60, since landing a paper now scores too.
+const WEEKS := 3
+# The quota jumps 5 times each new week, like Balatro's antes, and climbs a little each day within a week.
+const WEEK_QUOTAS := [20, 100, 500]  # Monday's quota in each week.
+const DAY_QUOTA_STEPS := [1.0, 1.25, 1.5, 1.75, 2.0]  # Each day's quota as a multiple of that Monday's.
 const PAPERS_PER_DAY := 12
 const NEW_PAPER_NUMBERS := [1, 1, 1, 2, 2, 4]  # Picked at random, so 1s are most common.
 const OFFER_WEIGHTS := {"Desk item": 3, "Training": 2, "Memo": 2, "Special paper": 1}  # How often each kind is offered.
@@ -196,11 +199,22 @@ func landing_result(aim: Vector2) -> String:
 	return "in"
 
 
-## Synergy multiplies Output. It starts at 1, and desk items and Training add to it.
+## The quota for a day of the run: 0 is week 1 Monday, 14 is week 3 Friday.
+func quota(index: int) -> int:
+	return int(WEEK_QUOTAS[index / DAYS.size()] * DAY_QUOTA_STEPS[index % DAYS.size()])
+
+
+## "Week 2 Tuesday" for a day of the run.
+func day_name(index: int) -> String:
+	return "Week %d %s" % [index / DAYS.size() + 1, DAYS[index % DAYS.size()]]
+
+
+## Synergy multiplies Output. It starts at 1, Training adds to it, and some desk items multiply it.
+## Multipliers stack on each other, so a good build gets to big numbers fast, like Balatro's x Mult.
 func synergy() -> float:
 	var total := 1.0 + synergy_today
 	for item in desk_items:
-		total += item.synergy(self)
+		total *= item.synergy_times(self)
 	return total
 
 
@@ -218,11 +232,11 @@ func score(points: int, spot: Vector2) -> void:
 ## Checks the quota. If you made it, the drawer opens with three things to choose from.
 func end_day() -> void:
 	day_over = true
-	if final_score() < DAILY_QUOTAS[day]:
+	if final_score() < quota(day):
 		_lose("Missed the quota")
-	elif day == DAYS.size() - 1:
+	elif day == WEEKS * DAYS.size() - 1:
 		run_over = true
-		message = "You survived the week!"
+		message = "You survived the month!"
 		message_hint = "Tap to play again"
 	else:
 		offers = make_offers()
@@ -338,13 +352,15 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 	a.merged = true
 	b.merged = true
 	var spot := (a.position + b.position) / 2.0
+	for item in _working_items():
+		number = item.merge_number(self, number)
 	var ball := spawn_ball(number, spot)
 	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0 + Vector2(0, -MERGE_POP)
 	a.queue_free()
 	b.queue_free()
 	score(number, spot)  # Same rule as 2048: a merge scores the new number.
 	for item in _working_items():
-		item.on_merge(self, ball)
+		item.on_merge(self, ball, [a, b])
 
 
 ## Desk items and Training are always working. Memos wait to be tapped, and special paper is in your stack.
@@ -571,17 +587,17 @@ func _draw_page() -> void:
 
 func _draw_score() -> void:
 	var font := Doodle.font()
-	draw_string(font, Vector2(76, 70), DAYS[day], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
-	var quota: int = DAILY_QUOTAS[day]
+	draw_string(font, Vector2(76, 70), day_name(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
+	var target := quota(day)
 	var total := final_score()
 
 	# A pencil underline shows progress. The highlighter only goes on once the quota is met,
 	# so it never looks done before it is.
-	if total >= quota:
+	if total >= target:
 		draw_line(Vector2(80, 120), Vector2(520, 120), Color(Doodle.HIGHLIGHTERS[1], 0.85), 26.0)
 	else:
-		draw_line(Vector2(84, 138), Vector2(84 + 436.0 * total / quota, 138), Doodle.PENCIL, 3.0)
-	draw_string(font, Vector2(84, 130), "Score  %d / %d" % [total, quota], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Doodle.INK)
+		draw_line(Vector2(84, 138), Vector2(84 + 436.0 * total / target, 138), Doodle.PENCIL, 3.0)
+	draw_string(font, Vector2(84, 130), "Score  %d / %d" % [total, target], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Doodle.INK)
 	draw_string(font, Vector2(84, 160), "Output %d  x  Synergy %s" % [output, String.num(synergy(), 2)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
 
@@ -591,7 +607,7 @@ func _draw_upgrades() -> void:
 	draw_string(font, Vector2(84, 196), "Desk", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	draw_string(font, Vector2(540, 196), "Memos (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	for i in DESK_SLOTS:
-		var label := desk_items[i].title if i < desk_items.size() else ""
+		var label := desk_items[i].label() if i < desk_items.size() else ""
 		Doodle.sticky_note(self, Vector2(122 + i * 84, 246), SLOT_SIZE, label, i)
 	for i in MEMO_SLOTS:
 		var label := memos[i].title if i < memos.size() else ""
@@ -619,7 +635,9 @@ func _draw_bin() -> void:
 	# The near half of the mouth is drawn over the balls, in _draw_overlay, so the bin looks round.
 	for i in range(1, 10):
 		var t := i / 10.0
-		draw_line(top_left.lerp(top_right, t), _floor_point(t), Color(Doodle.INK, 0.12), 1.5)
+		# Each wire starts on the back rim of the oval mouth, which curves up above BIN_TOP.
+		var rim := Vector2(360, BIN_TOP) + Vector2(-cos(PI * t), -sin(PI * t)) * _mouth_radii()
+		draw_line(rim, _floor_point(t), Color(Doodle.INK, 0.12), 1.5)
 	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 1)
 	Doodle.line(self, top_right, bottom_right, Doodle.INK, 3.0, 2)
 	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2((BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0, FLOOR_DIP), 0, PI,
@@ -724,7 +742,7 @@ func _draw_drawer() -> void:
 	Doodle.line(overlay, box.position, box.position + Vector2(box.size.x, 0), Doodle.INK, 3.0, 31)
 	Doodle.line(overlay, box.position, box.position + Vector2(0, box.size.y), Doodle.INK, 3.0, 32)
 	Doodle.line(overlay, box.end - Vector2(0, box.size.y), box.end, Doodle.INK, 3.0, 33)
-	Doodle.text(overlay, "Quota met!  Take one for %s" % DAYS[day + 1], Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
+	Doodle.text(overlay, "Quota met!  Take one for %s" % DAYS[(day + 1) % DAYS.size()], Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
 
 	for i in offers.size():
 		var item := offers[i]
