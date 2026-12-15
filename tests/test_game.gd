@@ -75,7 +75,10 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	var grazing: Ball = game.spawn_ball(1, Vector2(360 + 2 * Ball.radius_for(1), game.BIN_TOP + 30))
 	grazing.linear_velocity = Vector2(0, 500)
-	await create_timer(1.0).timeout
+	for i in 300:  # Up to 5 seconds, since a graze can bounce it away before it rolls back in.
+		await physics_frame
+		if game.get_balls().size() == 1:
+			break
 	balls = game.get_balls()
 	_check(balls.size() == 1 and balls[0].number == 2, "a paper that grazes a matching one merges")
 

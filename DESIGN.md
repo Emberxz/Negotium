@@ -129,7 +129,7 @@ What we need installed: Godot 4 and Xcode on the Mac. Xcode is what puts the gam
 
 Locked: tall (portrait), changed from wide on Dec 15, 2026.
 
-The bin sits straight in front of you, near the middle of the screen, tilted a little so you can see its oval mouth. You throw into it from the bottom. A tall screen gives that throw the most distance and fits one-handed play, the way Pokemon GO is held. The top of the screen shows the day, the quota, Output, and your upgrades on sticky notes (5 desk items and 2 memos).
+The bin sits straight in front of you, near the middle of the screen, tilted a little so you can see its oval mouth. You throw into it from the bottom. A tall screen gives that throw the most distance and fits one-handed play, the way Pokemon GO is held. The top of the screen shows the day, Output out of the quota, and your upgrades on sticky notes (5 desk items and 2 memos). The bottom shows the paper in your hand, the next paper, and an office inbox tray holding your papers left. Its stack sinks as you throw, and a tag shows the count.
 
 ### 11. Controls
 

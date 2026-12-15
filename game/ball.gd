@@ -24,6 +24,9 @@ func _ready() -> void:
 	material.friction = 0.2  # Low enough that balls roll and slide into each other instead of sticking.
 	physics_material_override = material
 	mass = circle.radius * circle.radius / 400.0
+	# Godot slows spinning balls a lot by default, which stops them on gentle slopes. Slow them less.
+	angular_damp_mode = DAMP_MODE_REPLACE
+	angular_damp = 0.2
 
 
 func _process(_delta: float) -> void:

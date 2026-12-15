@@ -32,7 +32,7 @@ const BIN_TOP_LEFT := 150.0
 const BIN_TOP_RIGHT := 570.0
 const BIN_BOTTOM_LEFT := 200.0
 const BIN_BOTTOM_RIGHT := 520.0
-const FLOOR_DIP := 40.0  # The bin's floor curves down this much in the middle, so balls roll together.
+const FLOOR_DIP := 22.0  # The bin's floor curves down this much in the middle, so balls roll together.
 const MERGE_POP := 250.0  # A merged ball hops up this fast, jostling its neighbors.
 const OFF_THE_PAGE := 1400.0
 const DESK_SLOTS := 5
@@ -315,12 +315,17 @@ func _build_bin() -> void:
 
 ## Points along the bin's curved floor, from the bottom left corner to the bottom right.
 func _floor_curve() -> PackedVector2Array:
-	var half_width := (BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0
 	var points := PackedVector2Array()
 	for i in 13:
-		var angle := lerpf(PI, 0.0, i / 12.0)
-		points.append(Vector2(360, BIN_BOTTOM) + Vector2(cos(angle) * half_width, sin(angle) * FLOOR_DIP))
+		points.append(_floor_point(i / 12.0))
 	return points
+
+
+## A point on the curved floor: 0 is the bottom left corner, 1 the bottom right.
+func _floor_point(t: float) -> Vector2:
+	var angle := lerpf(PI, 0.0, t)
+	var half_width := (BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0
+	return Vector2(360, BIN_BOTTOM) + Vector2(cos(angle) * half_width, sin(angle) * FLOOR_DIP)
 
 
 # Everything below only draws. Order: the page, the score, the upgrades, the bin, your hand.
@@ -345,8 +350,6 @@ func _draw_score() -> void:
 	var font := Doodle.font()
 	draw_string(font, Vector2(76, 70), DAYS[day], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
 	var quota: int = DAILY_QUOTAS[day]
-	Doodle.text(self, "Quota %d" % quota, Vector2(600, 72), 28, Doodle.RED_PEN)
-	Doodle.circle(self, Vector2(600, 72), 60, Doodle.RED_PEN, 2.5, 7)
 
 	# A highlighter stroke shows how close Output is to the quota.
 	var filled := 440.0 * minf(float(output) / quota, 1.0)
@@ -377,13 +380,12 @@ func _draw_bin() -> void:
 	# The near half of the mouth is drawn over the balls, in _draw_overlay, so the bin looks round.
 	for i in range(1, 10):
 		var t := i / 10.0
-		draw_line(top_left.lerp(top_right, t), bottom_left.lerp(bottom_right, t), Color(Doodle.INK, 0.12), 1.5)
+		draw_line(top_left.lerp(top_right, t), _floor_point(t), Color(Doodle.INK, 0.12), 1.5)
 	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 1)
 	Doodle.line(self, top_right, bottom_right, Doodle.INK, 3.0, 2)
 	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2((BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0, FLOOR_DIP), 0, PI,
 			Doodle.INK, 3.0, 3)
 	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, Doodle.INK, 3.0, 4)
-	draw_dashed_line(top_left + Vector2(8, 0), top_right - Vector2(8, 0), Color(Doodle.RED_PEN, 0.6), 1.5, 8.0)
 	Doodle.text(self, "FILE 13", Vector2(360, BIN_BOTTOM + FLOOR_DIP + 30), 26, Color(Doodle.INK, 0.7))
 
 
@@ -398,14 +400,38 @@ func _draw_hand() -> void:
 		if papers_left == PAPERS_PER_DAY and day == 0:
 			Doodle.text(self, "flick up!", THROW_SPOT + Vector2(0, 80), 26, Doodle.PENCIL)
 
-	# Your paper stack on the left, the next paper on the right.
-	for i in mini(papers_left, 5):
-		var corner := Vector2(96 + i * 3, 1080 - i * 6)
-		draw_rect(Rect2(corner, Vector2(80, 60)), Color.WHITE)
-		draw_rect(Rect2(corner, Vector2(80, 60)), Color(Doodle.INK, 0.6), false, 1.5)
-	Doodle.text(self, "x%d" % papers_left, Vector2(140, 1170), 28, Doodle.INK)
+	_draw_inbox_tray()
 	Doodle.text(self, "next", Vector2(590, 1060), 22, Doodle.PENCIL)
 	Doodle.paper_ball(self, Vector2(590, 1115), Ball.radius_for(next_number) * 0.9, next_number, 98)
+
+
+## The wire in-tray on the left. It holds one sheet per paper left, so the stack shrinks as you throw.
+func _draw_inbox_tray() -> void:
+	var tray_bottom := 1150.0
+	for i in papers_left:
+		# Each sheet sits a little off from the one below, like a real messy stack.
+		var sheet := Rect2(Vector2(84 + (i % 3) * 4, tray_bottom - 10 - i * 7), Vector2(128, 7))
+		draw_rect(sheet, Color.WHITE)
+		draw_rect(sheet, Color(Doodle.INK, 0.55), false, 1.5)
+
+	# The tray's wire front, drawn over the sheets: a slanted frame with a few slats.
+	var top_left := Vector2(70, 1104)
+	var top_right := Vector2(234, 1104)
+	var bottom_left := Vector2(80, tray_bottom)
+	var bottom_right := Vector2(224, tray_bottom)
+	for i in range(1, 6):
+		var t := i / 6.0
+		draw_line(top_left.lerp(top_right, t), bottom_left.lerp(bottom_right, t), Color(Doodle.INK, 0.2), 1.5)
+	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 21)
+	Doodle.line(self, bottom_left, bottom_right, Doodle.INK, 3.0, 22)
+	Doodle.line(self, bottom_right, top_right, Doodle.INK, 3.0, 23)
+	Doodle.line(self, top_left, top_right, Doodle.INK, 2.0, 24)
+
+	# A paper tag hanging off the front with the count.
+	var tag := Rect2(Vector2(110, tray_bottom + 10), Vector2(84, 40))
+	draw_rect(tag, Color.WHITE)
+	draw_rect(tag, Doodle.INK, false, 2.0)
+	Doodle.text(self, "IN %d" % papers_left, tag.get_center(), 26, Doodle.INK)
 
 
 func _mouth_radii() -> Vector2:
