@@ -127,18 +127,30 @@ What we need installed: Godot 4 and Xcode on the Mac. Xcode is what puts the gam
 
 ### 10. Screen shape
 
-Locked: wide (landscape).
+Locked: tall (portrait), changed from wide on Dec 15, 2026.
+
+The bin sits straight in front of you, near the middle of the screen, tilted a little so you can see its oval mouth. You throw into it from the bottom. A tall screen gives that throw the most distance and fits one-handed play, the way Pokemon GO is held. The top of the screen shows the day, the quota, Output, and your upgrades on sticky notes (5 desk items and 2 memos).
 
 ### 11. Controls
 
 Locked: flick to throw. You swipe the ball toward the bin, the way you throw a ball to catch a creature in Pokemon GO. The speed and direction of the swipe decide the throw.
 
+Locked on Dec 15, 2026: bank off the back wall. The paper flies straight into the bin's open mouth, with no rising up and over the rim, and smacks the inside of the back wall. Then it drops onto the pile.
+
+- Direction of the swipe picks where it goes.
+- Speed picks how hard it hits. A harder throw hits higher on the back wall and slams down onto the pile faster, which can knock balls into each other and cause merges.
+- A swipe that bends curves the paper the same way, like a curveball.
+- Throws are forgiving, so getting paper in is consistent. You can't throw too hard: any hard throw still goes in and just hits the back wall harder. A throw aimed a little past the side of the mouth is pulled back inside. Only a really bad throw misses: a very weak one lands on the floor in front of the bin, and one far off to the side goes wide.
+
+We picked this over a spin curve, drawing the path, and office wind. You found the old up-and-over arc didn't feel good. Office wind may come back as the Desk Fan boss.
+
 ### 12. Scoring
 
-Locked: two scores, using the same merge rule as 2048.
+Locked: two scores. Points come from landing paper and from merging it.
 
-- Base score: every time two balls merge, the new ball's number is added to the score. Two 4s make an 8, so the score goes up by 8. Two 1s make a 2 and add 2. Bigger merges are worth more, and a chain of merges adds each step. This is exactly how the original 2048 does it (its source code says `score += merged.value`).
-- Final score: the base score multiplied by bonuses from your items and upgrades.
+- Landing points (added Dec 15, 2026): every paper that goes in the bin scores its own number right away. A 2 that goes in adds 2. This makes every good throw feel rewarding, not just the ones that cause a merge.
+- Merge points: every time two balls merge, the new ball's number is added to the score. Two 4s make an 8, so the score goes up by 8. Two 1s make a 2 and add 2. Bigger merges are worth more, and a chain of merges adds each step. This is exactly how the original 2048 does it (its source code says `score += merged.value`).
+- Output is landing points plus merge points. Final score is Output times Synergy, the bonuses from your items and upgrades.
 
 ### 13. Run length
 

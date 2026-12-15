@@ -1,11 +1,8 @@
 class_name Ball
 extends RigidBody2D
-## A crumpled paper ball with a number on it. Two balls with the same number merge.
+## A crumpled paper ball in the bin. Two balls with the same number merge.
 
 signal touched_twin(other: Ball)
-
-const INK := Color("23408e")
-const FONT_SIZE := 20
 
 var number := 1
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
@@ -13,8 +10,8 @@ var time_over_rim := 0.0  # How long the ball has been resting above the bin's r
 
 
 static func radius_for(ball_number: int) -> float:
-	# Each doubling makes the ball a little bigger: 1 is 16 px, 2 is 20 px, 4 is 24 px.
-	return 16.0 + 4.0 * log(ball_number) / log(2)
+	# Each doubling makes the ball a little bigger: 1 is 22 px, 2 is 27 px, 4 is 32 px.
+	return 22.0 + 5.0 * log(ball_number) / log(2)
 
 
 func _ready() -> void:
@@ -43,9 +40,4 @@ func _on_body_entered(body: Node) -> void:
 
 
 func _draw() -> void:
-	draw_arc(Vector2.ZERO, radius_for(number), 0.0, TAU, 32, INK, 2.0, true)
-	var font := ThemeDB.fallback_font
-	var text := str(number)
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-	var baseline := (font.get_ascent(FONT_SIZE) - font.get_descent(FONT_SIZE)) / 2.0
-	draw_string(font, Vector2(-width / 2.0, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, INK)
+	Doodle.paper_ball(self, Vector2.ZERO, radius_for(number), number, get_instance_id())

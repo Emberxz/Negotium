@@ -1,0 +1,103 @@
+class_name Doodle
+## Drawing helpers that make everything look hand-drawn in ballpoint pen on notebook paper.
+## Lines wobble a little, but the wobble is seeded, so a drawing looks the same every frame.
+
+const INK := Color("23408e")
+const RED_PEN := Color("d2352b")
+const PENCIL := Color("8c8c8c")
+const PAPER := Color("fbfaf4")
+const RULED_LINE := Color("c9dbf0")
+const MARGIN_LINE := Color("eba3a3")
+const STICKY_NOTE := Color("ffe873")
+const SHADOW := Color(0, 0, 0, 0.12)
+# One highlighter color per number: 1 is plain paper, 2 is yellow, 4 is pink, and so on.
+const HIGHLIGHTERS := [Color("ffffff"), Color("fff27a"), Color("ffb3d1"), Color("b6f2a5"),
+		Color("a9dcff"), Color("ffc98a"), Color("d6b8ff")]
+
+static var _hand_font: SystemFont
+
+
+## A handwriting font that ships with both macOS and iOS. Placeholder until we pick our own.
+static func font() -> Font:
+	if _hand_font == null:
+		_hand_font = SystemFont.new()
+		_hand_font.font_names = PackedStringArray(["Noteworthy", "Marker Felt", "Bradley Hand"])
+		_hand_font.font_weight = 700
+	return _hand_font
+
+
+static func text(canvas: CanvasItem, words: String, center: Vector2, size: int, color: Color) -> void:
+	var width := font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var baseline := (font().get_ascent(size) - font().get_descent(size)) / 2.0
+	canvas.draw_string(font(), center + Vector2(-width / 2.0, baseline), words,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+static func line(canvas: CanvasItem, from: Vector2, to: Vector2, color: Color, width: float, seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var sideways := (to - from).orthogonal().normalized()
+	var steps := maxi(2, int(from.distance_to(to) / 24.0))
+	var points := PackedVector2Array()
+	for i in steps + 1:
+		var wobble := 0.0 if i == 0 or i == steps else rng.randf_range(-1.3, 1.3)
+		points.append(from.lerp(to, float(i) / steps) + sideways * wobble)
+	canvas.draw_polyline(points, color, width, true)
+
+
+static func circle(canvas: CanvasItem, center: Vector2, radius: float, color: Color, width: float, seed: int) -> void:
+	var start := float(seed % 628) / 100.0  # Each circle starts at its own angle, like a hand-drawn one.
+	# Goes a little past a full turn, the way a pen overlaps where it started.
+	arc(canvas, center, Vector2(radius, radius), start, start + TAU + 0.35, color, width, seed)
+
+
+## Part of an oval from one angle to another. Angles start at the right and go clockwise.
+static func arc(canvas: CanvasItem, center: Vector2, radii: Vector2, from: float, to: float,
+		color: Color, width: float, seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var points := PackedVector2Array()
+	for i in 29:
+		var wobble := 1.0 + rng.randf_range(-1.2, 1.2) / radii.x
+		points.append(center + Vector2.from_angle(lerpf(from, to, i / 28.0)) * radii * wobble)
+	canvas.draw_polyline(points, color, width, true)
+
+
+## A crumpled paper ball: highlighter fill for its number, a double pen outline, and a few crease marks.
+static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, number: int, seed: int) -> void:
+	var step := int(round(log(number) / log(2)))
+	var fill: Color = HIGHLIGHTERS[step % HIGHLIGHTERS.size()]
+	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)
+	canvas.draw_circle(center, radius, fill)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in 3:
+		var angle := rng.randf() * TAU
+		var from := center + Vector2.from_angle(angle) * radius * 0.85
+		var to := center + Vector2.from_angle(angle + rng.randf_range(0.3, 0.6)) * radius * 0.55
+		canvas.draw_line(from, to, Color(INK, 0.35), 1.5, true)
+
+	circle(canvas, center, radius, INK, 2.5, seed)
+	circle(canvas, center, radius - 1.5, Color(INK, 0.5), 1.0, seed + 1)
+	text(canvas, str(number), center, int(radius * 0.95), INK)
+
+
+## A sticky note, slightly tilted. With no label it's an empty dashed slot waiting for an upgrade.
+static func sticky_note(canvas: CanvasItem, center: Vector2, size: float, label: String, seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var corner := Vector2(-size, -size) / 2.0
+	canvas.draw_set_transform(center, rng.randf_range(-0.07, 0.07))
+	if label == "":
+		var square := PackedVector2Array([corner, corner + Vector2(size, 0), -corner, corner + Vector2(0, size), corner])
+		for i in 4:
+			canvas.draw_dashed_line(square[i], square[i + 1], PENCIL, 1.5, 6.0)
+		text(canvas, "+", Vector2.ZERO, 28, Color(PENCIL, 0.6))
+	else:
+		canvas.draw_rect(Rect2(corner + Vector2(3, 4), Vector2(size, size)), SHADOW)
+		canvas.draw_rect(Rect2(corner, Vector2(size, size)), STICKY_NOTE)
+		canvas.draw_rect(Rect2(corner, Vector2(size, size * 0.18)), Color(0, 0, 0, 0.04))  # The sticky strip.
+		canvas.draw_multiline_string(font(), corner + Vector2(6, size * 0.42), label,
+				HORIZONTAL_ALIGNMENT_CENTER, size - 12, 15, 3, INK)
+	canvas.draw_set_transform(Vector2.ZERO)

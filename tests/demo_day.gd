@@ -1,10 +1,12 @@
 extends SceneTree
-## Plays Monday by itself with slightly random throws and saves screenshots to test_screenshots/.
+## Plays Monday by itself and saves screenshots to test_screenshots/. Throw 3 is a deliberate miss,
+## and throw 5 is thrown far too hard to show it still goes in.
+## It also puts sample names on the sticky notes after the first screenshot, to show the upgrade area filled in.
 ## Run (needs a window, not --headless): godot --path . -s tests/demo_day.gd
 
-const SCREENSHOT_AFTER_THROWS := [1, 6, 12]
-const GRAVITY := 980.0
-const FLIGHT_SECONDS := 1.2
+const MISSED_THROW := 3
+const OVERTHROWN := 5
+const SCREENSHOT_AFTER_THROWS := [6, 12]
 
 var game: Node2D
 var shots := 0
@@ -21,10 +23,32 @@ func _run() -> void:
 	root.add_child(game)
 	await create_timer(0.5).timeout
 	await _screenshot("start")
+	game.desk_items.assign(["Coffee Mug", "Stapler"])
+	game.memos.assign(["Shred"])
 
 	for throw_number in range(1, game.PAPERS_PER_DAY + 1):
-		game.throw(_aim_at_bin())
-		await create_timer(1.6).timeout
+		var aim := Vector2(360 + randf_range(-130, 130), game.BIN_TOP + randf_range(-60, 60))
+		if throw_number == 1:
+			aim = Vector2(400, game.BIN_TOP)  # A fixed first throw, so its curve is easy to see.
+		if throw_number == OVERTHROWN:
+			aim.y -= 1500  # Far too hard, but it still goes in.
+		if throw_number == MISSED_THROW:
+			aim.y += 550  # Really weak, so it falls short.
+		# Every throw bends a little, and the first bends a lot so its curve shows up in the screenshot.
+		var bend := 45.0 if throw_number == 1 else randf_range(-25, 25)
+		aim.x -= bend * game.CURVE_SCALE  # Aim off to the other side so the curve brings it back into the bin.
+		game.throw((aim - game.THROW_SPOT) / game.AIM_SCALE, bend)
+
+		if throw_number == 1:
+			await create_timer(game.FLIGHT_SECONDS * 0.75).timeout
+			await _screenshot("paper_in_the_air")
+		if throw_number == MISSED_THROW:
+			await create_timer(game.FLIGHT_SECONDS + 0.15).timeout
+			await _screenshot("missed_short")
+		if throw_number == OVERTHROWN:
+			await create_timer(game.FLIGHT_SECONDS + 0.05).timeout
+			await _screenshot("thrown_too_hard_still_in")
+		await create_timer(1.2).timeout
 		if throw_number in SCREENSHOT_AFTER_THROWS:
 			await _screenshot("after_throw_%d" % throw_number)
 
@@ -32,14 +56,6 @@ func _run() -> void:
 	await _screenshot("end_of_day")
 	print("Monday: output %d, quota %d -> %s" % [game.output, game.DAILY_QUOTAS[0], game.message])
 	quit()
-
-
-## The speed that lands a paper near the middle of the bin, plus a little randomness like a real swipe.
-func _aim_at_bin() -> Vector2:
-	var target := Vector2((game.BIN_LEFT + game.BIN_RIGHT) / 2.0 + randf_range(-90, 90), game.BIN_TOP)
-	var distance: Vector2 = target - game.THROW_SPOT
-	return Vector2(distance.x / FLIGHT_SECONDS,
-			(distance.y - 0.5 * GRAVITY * FLIGHT_SECONDS * FLIGHT_SECONDS) / FLIGHT_SECONDS)
 
 
 func _screenshot(label: String) -> void:

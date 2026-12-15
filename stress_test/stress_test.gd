@@ -12,7 +12,7 @@ extends Node2D
 ## each trial while balls drop, once they settle, and with its result, into
 ## test_screenshots/ in the project folder.
 
-const BIN_CENTER := Vector2(640, 400)
+const BIN_CENTER := Vector2(360, 640)
 const BIN_INNER_WIDTH := 360.0
 const BIN_HEIGHT := 400.0
 const WALL := 20.0
@@ -91,10 +91,10 @@ func _add_wall(body: StaticBody2D, pos: Vector2, size: Vector2) -> void:
 func _build_buttons() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var restart := _make_button("Restart", Vector2(20, 630))
+	var restart := _make_button("Restart", Vector2(20, 1180))
 	restart.pressed.connect(_reset)
 	layer.add_child(restart)
-	ticks_button = _make_button("", Vector2(220, 630))
+	ticks_button = _make_button("", Vector2(220, 1180))
 	ticks_button.pressed.connect(_toggle_ticks)
 	layer.add_child(ticks_button)
 	_update_ticks_label()
