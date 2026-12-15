@@ -20,12 +20,17 @@ func _ready() -> void:
 	add_child(shape)
 
 	var material := PhysicsMaterial.new()
-	material.bounce = 0.1
-	material.friction = 0.5
+	material.bounce = 0.3
+	material.friction = 0.2  # Low enough that balls roll and slide into each other instead of sticking.
 	physics_material_override = material
 	mass = circle.radius * circle.radius / 400.0
-	lock_rotation = true  # Keeps the number upright so it stays readable.
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()  # The ball rolls, so its creases have to be redrawn every frame.
 
 
 func _draw() -> void:
-	Doodle.paper_ball(self, Vector2.ZERO, radius_for(number), number, get_instance_id())
+	# Undo the ball's spin for the drawing, so the number stays upright, then spin only the creases.
+	draw_set_transform(Vector2.ZERO, -rotation)
+	Doodle.paper_ball(self, Vector2.ZERO, radius_for(number), number, get_instance_id(), rotation)

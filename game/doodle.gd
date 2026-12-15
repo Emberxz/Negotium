@@ -64,7 +64,8 @@ static func arc(canvas: CanvasItem, center: Vector2, radii: Vector2, from: float
 
 
 ## A crumpled paper ball: highlighter fill for its number, a double pen outline, and a few crease marks.
-static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, number: int, seed: int) -> void:
+static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, number: int, seed: int,
+		spin := 0.0) -> void:
 	var step := int(round(log(number) / log(2)))
 	var fill: Color = HIGHLIGHTERS[step % HIGHLIGHTERS.size()]
 	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)
@@ -73,7 +74,7 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	for i in 3:
-		var angle := rng.randf() * TAU
+		var angle := rng.randf() * TAU + spin
 		var from := center + Vector2.from_angle(angle) * radius * 0.85
 		var to := center + Vector2.from_angle(angle + rng.randf_range(0.3, 0.6)) * radius * 0.55
 		canvas.draw_line(from, to, Color(INK, 0.35), 1.5, true)

@@ -32,6 +32,8 @@ const BIN_TOP_LEFT := 150.0
 const BIN_TOP_RIGHT := 570.0
 const BIN_BOTTOM_LEFT := 200.0
 const BIN_BOTTOM_RIGHT := 520.0
+const FLOOR_DIP := 40.0  # The bin's floor curves down this much in the middle, so balls roll together.
+const MERGE_POP := 250.0  # A merged ball hops up this fast, jostling its neighbors.
 const OFF_THE_PAGE := 1400.0
 const DESK_SLOTS := 5
 const MEMO_SLOTS := 2
@@ -203,7 +205,7 @@ func _merge(a: Ball, b: Ball) -> void:
 	var number := a.number * 2
 	var spot := (a.position + b.position) / 2.0
 	var ball := spawn_ball(number, spot)
-	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0
+	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0 + Vector2(0, -MERGE_POP)
 	a.queue_free()
 	b.queue_free()
 	output += number  # Same rule as 2048: a merge scores the new number.
@@ -297,13 +299,28 @@ func _build_bin() -> void:
 	var right_wall := SegmentShape2D.new()
 	right_wall.a = Vector2(BIN_TOP_RIGHT, BIN_TOP)
 	right_wall.b = Vector2(BIN_BOTTOM_RIGHT, BIN_BOTTOM)
-	var bin_floor := SegmentShape2D.new()
-	bin_floor.a = left_wall.b
-	bin_floor.b = right_wall.b
-	for segment in [left_wall, right_wall, bin_floor]:
+	var segments := [left_wall, right_wall]
+	# The curved floor is a chain of short straight pieces following the drawn curve.
+	var curve := _floor_curve()
+	for i in curve.size() - 1:
+		var piece := SegmentShape2D.new()
+		piece.a = curve[i]
+		piece.b = curve[i + 1]
+		segments.append(piece)
+	for segment in segments:
 		var shape := CollisionShape2D.new()
 		shape.shape = segment
 		walls.add_child(shape)
+
+
+## Points along the bin's curved floor, from the bottom left corner to the bottom right.
+func _floor_curve() -> PackedVector2Array:
+	var half_width := (BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0
+	var points := PackedVector2Array()
+	for i in 13:
+		var angle := lerpf(PI, 0.0, i / 12.0)
+		points.append(Vector2(360, BIN_BOTTOM) + Vector2(cos(angle) * half_width, sin(angle) * FLOOR_DIP))
+	return points
 
 
 # Everything below only draws. Order: the page, the score, the upgrades, the bin, your hand.
@@ -363,11 +380,11 @@ func _draw_bin() -> void:
 		draw_line(top_left.lerp(top_right, t), bottom_left.lerp(bottom_right, t), Color(Doodle.INK, 0.12), 1.5)
 	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 1)
 	Doodle.line(self, top_right, bottom_right, Doodle.INK, 3.0, 2)
-	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2((BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0, 18), 0, PI,
+	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2((BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0, FLOOR_DIP), 0, PI,
 			Doodle.INK, 3.0, 3)
 	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, Doodle.INK, 3.0, 4)
 	draw_dashed_line(top_left + Vector2(8, 0), top_right - Vector2(8, 0), Color(Doodle.RED_PEN, 0.6), 1.5, 8.0)
-	Doodle.text(self, "FILE 13", Vector2(360, BIN_BOTTOM + 36), 26, Color(Doodle.INK, 0.7))
+	Doodle.text(self, "FILE 13", Vector2(360, BIN_BOTTOM + FLOOR_DIP + 30), 26, Color(Doodle.INK, 0.7))
 
 
 func _draw_hand() -> void:
