@@ -19,6 +19,7 @@ const HARDEST_DROP := 900.0  # A harder throw slams the pile, which can knock ba
 const SECONDS_TO_SETTLE := 3.0  # Wait after the last throw before the day ends.
 const SECONDS_OVER_RIM_TO_OVERFLOW := 1.5
 const EFFECT_SECONDS := 0.9
+const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a graze still merges.
 
 # Layout on the 720 x 1280 screen, held upright in one hand.
 const THROW_SPOT := Vector2(360, 1110)
@@ -91,7 +92,6 @@ func spawn_ball(number: int, spot: Vector2) -> Ball:
 	var ball := Ball.new()
 	ball.number = number
 	ball.position = spot
-	ball.touched_twin.connect(_on_touched_twin.bind(ball))
 	add_child(ball)
 	return ball
 
@@ -195,11 +195,6 @@ func _land(landed: Dictionary) -> void:
 		end_day()
 
 
-func _on_touched_twin(other: Ball, ball: Ball) -> void:
-	# Physics doesn't allow adding bodies during a contact callback, so merge a moment later.
-	_merge.call_deferred(ball, other)
-
-
 func _merge(a: Ball, b: Ball) -> void:
 	if a.merged or b.merged:
 		return
@@ -238,6 +233,7 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if day_over:
 		return
+	_merge_touching_twins()
 	for ball in get_balls():
 		if ball.position.y > OFF_THE_PAGE:
 			ball.queue_free()  # Spilled out of the bin and fell off the page.
@@ -246,6 +242,19 @@ func _physics_process(delta: float) -> void:
 		if ball.time_over_rim > SECONDS_OVER_RIM_TO_OVERFLOW:
 			_lose("The bin overflowed")
 			return
+
+
+## Merges every pair of matching balls that are touching. Checked every physics step instead of
+## waiting for collision reports, because a quick bounce can come and go without one.
+func _merge_touching_twins() -> void:
+	var balls := get_balls()
+	for i in balls.size():
+		for j in range(i + 1, balls.size()):
+			var a: Ball = balls[i]
+			var b: Ball = balls[j]
+			var gap := a.position.distance_to(b.position) - Ball.radius_for(a.number) - Ball.radius_for(b.number)
+			if a.number == b.number and gap < TOUCH_MARGIN:
+				_merge(a, b)
 
 
 func _resting_over_rim(ball: Ball) -> bool:

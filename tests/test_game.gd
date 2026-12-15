@@ -57,6 +57,28 @@ func _run() -> void:
 	_check(balls.size() == 1 and balls[0].number == 4, "two 2s merge into one 4")
 	_check(game.output == 4, "a merge into 4 scores 4")
 
+	# A 1 dropped hard onto a 1 that has settled (and fallen asleep) must merge, not bounce off.
+	game.start_day(0)
+	await process_frame
+	game.spawn_ball(1, Vector2(360, floor_y))
+	await create_timer(2.5).timeout
+	var dropped: Ball = game.spawn_ball(1, Vector2(360, game.BIN_TOP + 30))
+	dropped.linear_velocity = Vector2(0, game.HARDEST_DROP)
+	await create_timer(1.0).timeout
+	balls = game.get_balls()
+	_check(balls.size() == 1 and balls[0].number == 2, "a paper dropped hard onto a matching one merges")
+
+	# A 1 that only grazes the edge of another 1 on the way down must merge too.
+	game.start_day(0)
+	await process_frame
+	game.spawn_ball(1, Vector2(360, floor_y))
+	await create_timer(0.5).timeout
+	var grazing: Ball = game.spawn_ball(1, Vector2(360 + 2 * Ball.radius_for(1), game.BIN_TOP + 30))
+	grazing.linear_velocity = Vector2(0, 500)
+	await create_timer(1.0).timeout
+	balls = game.get_balls()
+	_check(balls.size() == 1 and balls[0].number == 2, "a paper that grazes a matching one merges")
+
 	# Meeting Monday's quota moves on to Tuesday; missing it ends the run.
 	game.output = game.DAILY_QUOTAS[0]
 	game.end_day()
