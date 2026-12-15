@@ -224,6 +224,24 @@ func _run() -> void:
 	game.use_memo(0)
 	_check(game.shredding and game.shred_at(doomed.position) and doomed.is_queued_for_deletion(), "Shred removes the tapped ball")
 
+	# Pointing at an item finds it, so its description can show. A quick tap uses a memo; a hold only reads it.
+	game.start_run()
+	var mug := _item("Coffee Mug")
+	var filing := _item("Filing 101")
+	game.take(mug)
+	game.take(filing)
+	game.take(_item("Rush Order"))
+	_check(game.item_at(game._desk_slot(0)) == mug, "pointing at a desk item finds it")
+	_check(game.item_at(game._pencil_notes()[0].rect.get_center()) == filing, "pointing at a Training name finds it")
+	_check(game.item_at(Vector2(360, 700)) == null, "pointing at the bin finds no item")
+	_click(game, game._memo_slot(0), true)
+	game.memo_press_time -= 1.0  # Pretend the finger was held down for a second.
+	_click(game, game._memo_slot(0), false)
+	_check(game.memos.size() == 1, "holding a memo only shows what it does")
+	_click(game, game._memo_slot(0), true)
+	_click(game, game._memo_slot(0), false)
+	_check(game.memos.is_empty() and game.papers_left == game.PAPERS_PER_DAY + 3, "a quick tap uses the memo")
+
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)
 
@@ -234,6 +252,15 @@ func _item(title: String) -> Item:
 		if item.title == title:
 			return item
 	return null
+
+
+## Presses or lets go of the mouse at this spot.
+func _click(game: Game, spot: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = spot
+	game._unhandled_input(event)
 
 
 ## Waits up to 5 seconds of physics for something to become true.

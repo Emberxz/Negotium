@@ -260,7 +260,7 @@ Synergy starts at 1. Training adds to it, and Coffee Mug and Houseplant multiply
 
 Org Chart's first rule (three matching balls touching) almost never fired, because two matching balls merge the instant they touch. In a test, a 2 dropped between two 2s merged with one of them every time. The every-3rd-merge rule always works, and its sticky note shows the count, like "8s 1/3".
 
-Each special paper you own swaps one plain paper in every day's stack, so it shows up once a day.
+Each special paper you own swaps one plain paper in every day's stack, so it shows up once a day. The wild one is striped in every highlighter color and slowly turns, so it never looks like a plain number. That beat a square sticky note shape, a gold glow, and a red pen star.
 
 Working names for the score: Output is the base score from merges, Synergy is the multiplier, and Output times Synergy is your score. Synergy is the corporate word for two things being worth more together, which is what merging does.
 
@@ -307,6 +307,8 @@ Locked: after you meet a day's quota, a desk drawer slides up from the bottom wi
 The three offers are mixed at random, but never all the same kind. Desk items come up most often, then Training and memos, then special paper. The drawer leaves out desk items you already own, and leaves out desk items or memos when those slots are full. A course you already have is offered again at its next level.
 
 The score at the top reads "Score 28 / 45", with "Output x Synergy" in pencil underneath. A pencil underline shows progress, and the yellow highlighter only goes on once the quota is met.
+
+Hovering over any desk item, memo, or name on the Training line shows an index card with what it does. Phones have no hover, so there you press and hold instead. A quick tap on a memo still uses it, and holding it only shows what it does.
 
 Why: the drawer won a tie with sticky notes on the page because you can see your bin while choosing. The mix was picked over fixed slots (always one of each kind) because a fixed pattern gets predictable, and over fully random because that could offer three Training courses at once.
 

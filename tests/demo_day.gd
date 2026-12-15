@@ -41,6 +41,9 @@ func _run() -> void:
 	game.paper_special = "Paper Airplane"  # Put the airplane in your hand so it shows up.
 	await create_timer(0.3).timeout
 	await _screenshot("full_desk_and_paper_airplane")
+	game.pointer = game._desk_slot(1)  # Hover over the second desk item.
+	await _screenshot("description_on_hover")
+	game.pointer = Vector2(-1, -1)
 
 	await _throw_at(Vector2(330, game.BIN_TOP + 700))  # Far too weak, but an airplane can't fall short.
 	for i in 3:

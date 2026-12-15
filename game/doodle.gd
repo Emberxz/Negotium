@@ -14,6 +14,8 @@ const SHADOW := Color(0, 0, 0, 0.12)
 const HIGHLIGHTERS := [Color("ffffff"), Color("fff27a"), Color("ffb3d1"), Color("b6f2a5"),
 		Color("a9dcff"), Color("ffc98a"), Color("d6b8ff")]
 
+const RAINBOW_TURN_SPEED := 1.5  # How fast a wild ball's stripes turn, in radians a second.
+
 static var _hand_font: SystemFont
 
 
@@ -67,9 +69,11 @@ static func arc(canvas: CanvasItem, center: Vector2, radii: Vector2, from: float
 static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, number: int, seed: int,
 		spin := 0.0, wild := false) -> void:
 	var step := int(round(log(number) / log(2)))
-	var fill: Color = STICKY_NOTE if wild else HIGHLIGHTERS[step % HIGHLIGHTERS.size()]
 	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)
-	canvas.draw_circle(center, radius, fill)
+	if wild:
+		rainbow(canvas, center, radius, spin)
+	else:
+		canvas.draw_circle(center, radius, HIGHLIGHTERS[step % HIGHLIGHTERS.size()])
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -82,6 +86,18 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 	circle(canvas, center, radius, INK, 2.5, seed)
 	circle(canvas, center, radius - 1.5, Color(INK, 0.5), 1.0, seed + 1)
 	text(canvas, "any" if wild else str(number), center, int(radius * (0.7 if wild else 0.95)), INK)
+
+
+## A circle striped in every highlighter color, slowly turning, so a wild ball reads as "any number".
+static func rainbow(canvas: CanvasItem, center: Vector2, radius: float, spin: float) -> void:
+	var colors := HIGHLIGHTERS.slice(1)  # Every color but white.
+	var turn := spin + Time.get_ticks_msec() / 1000.0 * RAINBOW_TURN_SPEED
+	for i in colors.size():
+		var from := turn + TAU * i / colors.size()
+		var wedge := PackedVector2Array([center])
+		for step in 9:
+			wedge.append(center + Vector2.from_angle(from + TAU / colors.size() * step / 8.0) * radius)
+		canvas.draw_colored_polygon(wedge, colors[i])
 
 
 ## A folded paper airplane pointing up, with its number on the wing.

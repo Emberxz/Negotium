@@ -47,6 +47,8 @@ const SLOT_SIZE := 72.0
 const DRAWER_TOP := 880.0  # The drawer slides up to here, so the bin stays visible while you choose.
 const DRAWER_SECONDS := 0.3
 const OFFER_SIZE := 200.0
+const HOLD_TO_READ := 0.35  # Holding a memo this long shows what it does instead of using it.
+const NOTES_LINE_Y := 312.0  # The pencil line under the sticky notes listing Training and special paper.
 
 var day := 0
 var day_id := 0  # Changes every new day, so timers left over from an old day do nothing.
@@ -65,6 +67,9 @@ var courses: Array[Item] = []  # Training you've taken. Taking a course again ra
 var offers: Array[Item] = []  # What's in the drawer after a day, waiting for you to take one.
 var drawer_seconds := 0.0  # How long the drawer has been sliding open.
 var shredding := false  # Set by the Shred memo: the next ball you tap gets shredded.
+var pointer := Vector2(-1, -1)  # Where the mouse or finger is, to show what the item under it does.
+var memo_pressed := -1  # The memo being pressed, and when, so a quick tap uses it and a hold only reads it.
+var memo_press_time := 0.0
 var swiping := false
 var swipe_start := Vector2.ZERO
 var swipe_now := Vector2.ZERO
@@ -468,31 +473,41 @@ func _resting_over_rim(ball: Ball) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and swiping:
-		swipe_now = make_input_local(event).position
-		swipe_points.append(swipe_now)
+	if event is InputEventMouseMotion:
+		pointer = make_input_local(event).position
+		if swiping:
+			swipe_now = pointer
+			swipe_points.append(swipe_now)
 	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
 		return
 	var spot: Vector2 = make_input_local(event).position
+	var now := Time.get_ticks_msec() / 1000.0
+	# A phone has no hover, so a finger shows the description only while it's down.
+	pointer = spot if event.pressed else Vector2(-1, -1)
 
 	if day_over:
 		if event.pressed:
 			_tap_after_day(spot)
+	elif not event.pressed and swiping:
+		swiping = false
+		swipe_points.append(spot)
+		var seconds := maxf(now - swipe_start_time, 0.05)
+		throw((spot - swipe_start) / seconds, bend_of(swipe_points))
 	elif event.pressed and shredding:
 		shred_at(spot)
 	elif event.pressed and _memo_at(spot) >= 0:
-		use_memo(_memo_at(spot))
+		memo_pressed = _memo_at(spot)
+		memo_press_time = now
+	elif not event.pressed and memo_pressed >= 0:
+		if _memo_at(spot) == memo_pressed and now - memo_press_time < HOLD_TO_READ:
+			use_memo(memo_pressed)
+		memo_pressed = -1
 	elif event.pressed and paper_number != 0 and spot.y > THROW_ZONE_TOP:
 		swiping = true
 		swipe_start = spot
 		swipe_now = spot
 		swipe_points = PackedVector2Array([spot])
-		swipe_start_time = Time.get_ticks_msec() / 1000.0
-	elif not event.pressed and swiping:
-		swiping = false
-		swipe_points.append(spot)
-		var seconds := maxf(Time.get_ticks_msec() / 1000.0 - swipe_start_time, 0.05)
-		throw((spot - swipe_start) / seconds, bend_of(swipe_points))
+		swipe_start_time = now
 
 
 func _tap_after_day(spot: Vector2) -> void:
@@ -510,9 +525,42 @@ func _tap_after_day(spot: Vector2) -> void:
 		start_day(day + 1)
 
 
+## The item under this spot: a desk item, a memo, or a name on the Training line. Null if none.
+func item_at(spot: Vector2) -> Item:
+	for i in desk_items.size():
+		if _slot_rect(_desk_slot(i)).has_point(spot):
+			return desk_items[i]
+	if _memo_at(spot) >= 0:
+		return memos[_memo_at(spot)]
+	for note in _pencil_notes():
+		if note.rect.has_point(spot):
+			return note.item
+	return null
+
+
+## Training and special paper, written in pencil under the sticky notes: each name and where it sits.
+func _pencil_notes() -> Array:
+	var notes := []
+	var x := 84.0
+	for item in courses + special_papers:
+		var words: String = "%s lv %d" % [item.title, item.level] if item.kind == "Training" else item.title
+		var width := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		notes.append({item = item, words = words, rect = Rect2(x, NOTES_LINE_Y - 18, width, 24)})
+		x += width + 18
+	return notes
+
+
+func _slot_rect(center: Vector2) -> Rect2:
+	return Rect2(center - Vector2.ONE * SLOT_SIZE / 2.0, Vector2.ONE * SLOT_SIZE)
+
+
+func _desk_slot(index: int) -> Vector2:
+	return Vector2(122 + index * 84, 246)
+
+
 func _memo_at(spot: Vector2) -> int:
 	for i in memos.size():
-		if Rect2(_memo_slot(i) - Vector2.ONE * SLOT_SIZE / 2.0, Vector2.ONE * SLOT_SIZE).has_point(spot):
+		if _slot_rect(_memo_slot(i)).has_point(spot):
 			return i
 	return -1
 
@@ -608,19 +656,13 @@ func _draw_upgrades() -> void:
 	draw_string(font, Vector2(540, 196), "Memos (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	for i in DESK_SLOTS:
 		var label := desk_items[i].label() if i < desk_items.size() else ""
-		Doodle.sticky_note(self, Vector2(122 + i * 84, 246), SLOT_SIZE, label, i)
+		Doodle.sticky_note(self, _desk_slot(i), SLOT_SIZE, label, i)
 	for i in MEMO_SLOTS:
 		var label := memos[i].title if i < memos.size() else ""
 		Doodle.sticky_note(self, _memo_slot(i), SLOT_SIZE, label, 10 + i)
 
-	# Training levels and special paper, written in pencil under the sticky notes.
-	var notes: PackedStringArray = []
-	for course in courses:
-		notes.append("%s lv %d" % [course.title, course.level])
-	for paper in special_papers:
-		notes.append(paper.title)
-	if not notes.is_empty():
-		draw_string(font, Vector2(84, 312), ",  ".join(notes), HORIZONTAL_ALIGNMENT_LEFT, 600, 18, Doodle.PENCIL)
+	for note in _pencil_notes():
+		draw_string(font, note.rect.position + Vector2(0, 18), note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	if shredding:
 		Doodle.text(self, "Tap a ball to shred it", Vector2(360, 345), 26, Doodle.RED_PEN)
 
@@ -723,12 +765,35 @@ func _draw_overlay() -> void:
 		var t: float = effect.seconds / EFFECT_SECONDS
 		Doodle.text(overlay, effect.words, effect.spot - Vector2(0, 50 * t), 34, Color(effect.color, 1.0 - t))
 
+	var pointed := item_at(pointer)
+	if pointed and not swiping and offers.is_empty():
+		_draw_description(pointed)
+
 	if not offers.is_empty():
 		_draw_drawer()
 	elif message != "":
 		Doodle.sticky_note(overlay, Vector2(360, 600), 380, " ", 3)
 		Doodle.text(overlay, message, Vector2(360, 570), 40, Doodle.INK)
 		Doodle.text(overlay, message_hint, Vector2(360, 640), 26, Doodle.PENCIL)
+
+
+## A small index card under the sticky notes saying what an item does.
+func _draw_description(item: Item) -> void:
+	var font := Doodle.font()
+	var kind := item.kind
+	match item.kind:
+		"Training": kind = "Training  lv %d" % item.level
+		"Memo": kind = "Memo: tap to use, hold to read"
+	var about_height := font.get_multiline_string_size(item.about, HORIZONTAL_ALIGNMENT_CENTER, 380, 20).y
+	var card := Rect2(Vector2(150, 330), Vector2(420, 100 + about_height))
+	overlay.draw_rect(Rect2(card.position + Vector2(4, 5), card.size), Doodle.SHADOW)
+	overlay.draw_rect(card, Color.WHITE)
+	overlay.draw_rect(card, Doodle.INK, false, 2.0)
+	overlay.draw_line(card.position + Vector2(0, 70), card.position + Vector2(card.size.x, 70), Doodle.MARGIN_LINE, 2.0)
+	Doodle.text(overlay, item.title, card.position + Vector2(card.size.x / 2, 22), 26, Doodle.INK)
+	Doodle.text(overlay, kind, card.position + Vector2(card.size.x / 2, 54), 16, Doodle.PENCIL)
+	overlay.draw_multiline_string(font, card.position + Vector2(20, 98), item.about, HORIZONTAL_ALIGNMENT_CENTER,
+			380, 20, -1, Doodle.INK)
 
 
 ## The desk drawer that slides up after a good day, holding three offers on sticky notes.
