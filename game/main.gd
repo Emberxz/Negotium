@@ -771,7 +771,6 @@ func _draw_bin() -> void:
 	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2((BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0, FLOOR_DIP), 0, PI,
 			Doodle.INK, 3.0, 3)
 	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, Doodle.INK, 3.0, 4)
-	Doodle.text(self, "FILE 13", Vector2(360, BIN_BOTTOM + FLOOR_DIP + 30), 26, Color(Doodle.INK, 0.7))
 
 
 func _draw_hand() -> void:
