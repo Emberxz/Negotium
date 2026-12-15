@@ -1,5 +1,6 @@
 extends SceneTree
-## Checks the core rules: aiming, merging and scoring like 2048, and the quota deciding the day.
+## Checks the core rules: aiming, merging and scoring like 2048, the quota deciding the day,
+## the drawer's offers, and what every item does.
 ## Run: godot --headless --path . -s tests/test_game.gd
 
 var failures := 0
@@ -82,17 +83,150 @@ func _run() -> void:
 	balls = game.get_balls()
 	_check(balls.size() == 1 and balls[0].number == 2, "a paper that grazes a matching one merges")
 
-	# Meeting Monday's quota moves on to Tuesday; missing it ends the run.
+	# Meeting Monday's quota opens the drawer; missing it ends the run.
+	game.start_day(0)
 	game.output = game.DAILY_QUOTAS[0]
 	game.end_day()
-	_check(not game.run_over and game.message_hint.contains("Tuesday"), "meeting the quota moves to the next day")
+	_check(not game.run_over and game.offers.size() == 3, "meeting the quota opens the drawer with 3 offers")
 	game.start_day(0)
 	game.output = game.DAILY_QUOTAS[0] - 1
 	game.end_day()
 	_check(game.run_over, "missing the quota ends the run")
 
+	# The drawer mixes kinds, and never offers a desk item you own or one you have no room for.
+	game.start_run()
+	game.take(_item("Coffee Mug"))
+	var mixed := true
+	var repeats := false
+	for i in 200:
+		var kinds: Array = game.make_offers().map(func(item): return item.kind)
+		mixed = mixed and kinds.count(kinds[0]) < 3
+		repeats = repeats or game.make_offers().any(func(item): return item.title == "Coffee Mug")
+	_check(mixed, "the drawer never offers 3 of the same kind")
+	_check(not repeats, "the drawer never offers a desk item you already have")
+	for title in ["Stapler", "Houseplant", "Magnet", "Org Chart"]:
+		game.take(_item(title))
+	var any_desk_item := false
+	for i in 100:
+		any_desk_item = any_desk_item or game.make_offers().any(func(item): return item.kind == "Desk item")
+	_check(not any_desk_item, "a full desk gets no desk item offers")
+
+	# Taking a course you already have raises its level.
+	game.start_run()
+	var course := _item("Filing 101")
+	game.take(course)
+	var offered_again := false
+	for i in 100:
+		offered_again = offered_again or course in game.make_offers()
+	game.take(course)
+	_check(offered_again and course.level == 2, "taking a course again raises its level")
+
+	# Synergy multiplies Output, and the quota checks the result.
+	game.start_run()
+	game.take(_item("Coffee Mug"))
+	game.output = 20
+	_check(game.final_score() == 30, "Coffee Mug: 20 Output x 1.5 Synergy scores 30")
+	game.end_day()
+	_check(not game.run_over, "the quota checks Output x Synergy")
+
+	var plant := _item("Houseplant")
+	game.start_run()
+	game.take(plant)
+	game.start_day(1)
+	game.start_day(2)
+	_check(is_equal_approx(game.synergy(), 1.5), "Houseplant grows +0.25 Synergy a day")
+
+	# Stapler and Filing 101 both add to a merge into 2.
+	game.start_run()
+	game.take(_item("Stapler"))
+	game.take(_item("Filing 101"))
+	game.spawn_ball(1, Vector2(336, floor_y))
+	game.spawn_ball(1, Vector2(384, floor_y))
+	await _wait_for(func(): return game.get_balls().size() == 1)
+	_check(game.output == 2 + 5 + 2, "Stapler and Filing 101 add to a merge")
+
+	# A wild sticky note merges with any number.
+	game.start_run()
+	game.spawn_ball(4, Vector2(330, floor_y))
+	var wild_ball: Ball = game.spawn_ball(1, Vector2(390, floor_y))
+	wild_ball.wild = true
+	await _wait_for(func(): return game.get_balls().size() == 1)
+	balls = game.get_balls()
+	_check(balls.size() == 1 and balls[0].number == 8, "a wild sticky note turns a 4 into an 8")
+
+	# Org Chart: three 2s touching become an 8.
+	game.start_run()
+	game.take(_item("Org Chart"))
+	for i in 3:
+		game.spawn_ball(2, Vector2(306 + i * 2 * Ball.radius_for(2), floor_y - 20))  # In a touching row.
+	await _wait_for(func(): return game.get_balls().size() == 1)
+	balls = game.get_balls()
+	_check(balls.size() == 1 and balls[0].number == 8, "Org Chart turns three 2s into an 8")
+
+	# Magnet pulls two floating 1s together. Without it they stay apart.
+	for with_magnet in [false, true]:
+		game.start_run()
+		if with_magnet:
+			game.take(_item("Magnet"))
+		for x in [260, 460]:
+			game.spawn_ball(1, Vector2(x, 600)).gravity_scale = 0.0
+		for i in 120:
+			await physics_frame
+		var pulled: bool = game.get_balls().size() == 1
+		_check(pulled == with_magnet, "Magnet pulls matching balls together" if with_magnet else "without Magnet they stay apart")
+
+	# Copy Machine drops in a copy with every 4th paper.
+	game.start_run()
+	var copier := _item("Copy Machine")
+	game.take(copier)
+	var landed: Ball = game.spawn_ball(1, Vector2(360, floor_y))
+	for i in 4:
+		copier.on_land(game, landed)
+	_check(game.get_balls().size() == 2, "Copy Machine copies the 4th paper")
+
+	# A paper airplane can't fall short.
+	game.start_run()
+	game.paper_special = "Paper Airplane"
+	game.throw((rim_middle + Vector2(0, 600) - game.THROW_SPOT) / game.AIM_SCALE)
+	_check(game.landing_result(game.flight.aim) == "in", "a paper airplane can't fall short")
+
+	# Each special paper you own swaps one plain paper in the day's stack.
+	game.take(_item("Paper Airplane"))
+	game.take(_item("Wild Sticky Note"))
+	game.start_day(1)
+	var specials: Array = game.stack.filter(func(paper): return paper.special != "")
+	if game.paper_special != "":
+		specials.append(game.paper_special)
+	_check(specials.size() == 2, "each special paper shows up once a day")
+
+	# Memos: Rush Order adds 3 papers, Shred removes a ball. Both are used up.
+	game.start_run()
+	game.take(_item("Rush Order"))
+	game.take(_item("Shred"))
+	game.use_memo(0)
+	_check(game.papers_left == game.PAPERS_PER_DAY + 3 and game.memos.size() == 1, "Rush Order adds 3 papers and is used up")
+	var doomed: Ball = game.spawn_ball(8, Vector2(360, floor_y))
+	game.use_memo(0)
+	_check(game.shredding and game.shred_at(doomed.position) and doomed.is_queued_for_deletion(), "Shred removes the tapped ball")
+
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)
+
+
+## A fresh item from the catalog, by its title.
+func _item(title: String) -> Item:
+	for item in Catalog.new_items():
+		if item.title == title:
+			return item
+	return null
+
+
+## Waits up to 5 seconds of physics for something to become true.
+func _wait_for(done: Callable) -> void:
+	for i in 300:
+		await physics_frame
+		if done.call():
+			return
 
 
 func _check(passed: bool, rule: String) -> void:

@@ -1,14 +1,9 @@
 extends SceneTree
-## Plays Monday by itself and saves screenshots to test_screenshots/. Throw 3 is a deliberate miss,
-## and throw 5 is thrown far too hard to show it still goes in.
-## It also puts sample names on the sticky notes after the first screenshot, to show the upgrade area filled in.
+## Plays Monday by itself, opens the desk drawer, then sets up a desk full of items for Tuesday and
+## throws the special papers. Saves screenshots to test_screenshots/.
 ## Run (needs a window, not --headless): godot --path . -s tests/demo_day.gd
 
-const MISSED_THROW := 3
-const OVERTHROWN := 5
-const SCREENSHOT_AFTER_THROWS := [6, 12]
-
-var game: Node2D
+var game: Game
 var shots := 0
 var folder := ProjectSettings.globalize_path("res://test_screenshots")
 
@@ -22,40 +17,59 @@ func _run() -> void:
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
 	await create_timer(0.5).timeout
-	await _screenshot("start")
-	game.desk_items.assign(["Coffee Mug", "Stapler"])
-	game.memos.assign(["Shred"])
 
-	for throw_number in range(1, game.PAPERS_PER_DAY + 1):
-		var aim := Vector2(360 + randf_range(-130, 130), game.BIN_TOP + randf_range(-60, 60))
-		if throw_number == 1:
-			aim = Vector2(400, game.BIN_TOP)  # A fixed first throw, so its curve is easy to see.
-		if throw_number == OVERTHROWN:
-			aim.y -= 1500  # Far too hard, but it still goes in.
-		if throw_number == MISSED_THROW:
-			aim.y += 550  # Really weak, so it falls short.
-		# Every throw bends a little, and the first bends a lot so its curve shows up in the screenshot.
-		var bend := 45.0 if throw_number == 1 else randf_range(-25, 25)
-		aim.x -= bend * game.CURVE_SCALE  # Aim off to the other side so the curve brings it back into the bin.
-		game.throw((aim - game.THROW_SPOT) / game.AIM_SCALE, bend)
+	# Monday: plain throws at the bin until the papers run out.
+	for throw_number in game.PAPERS_PER_DAY:
+		await _throw_at(Vector2(360 + randf_range(-130, 130), game.BIN_TOP + randf_range(-60, 60)))
+	await create_timer(game.SECONDS_TO_SETTLE + game.DRAWER_SECONDS).timeout
+	print("Monday: score %d, quota %d" % [game.final_score(), game.DAILY_QUOTAS[0]])
+	if game.offers.is_empty():
+		game.output = game.DAILY_QUOTAS[0]  # A rare unlucky Monday. Meet the quota so the drawer still shows.
+		game.end_day()
+		await create_timer(game.DRAWER_SECONDS).timeout
+	await _screenshot("drawer_after_monday")
 
-		if throw_number == 1:
-			await create_timer(game.FLIGHT_SECONDS * 0.75).timeout
-			await _screenshot("paper_in_the_air")
-		if throw_number == MISSED_THROW:
-			await create_timer(game.FLIGHT_SECONDS + 0.15).timeout
-			await _screenshot("missed_short")
-		if throw_number == OVERTHROWN:
-			await create_timer(game.FLIGHT_SECONDS + 0.05).timeout
-			await _screenshot("thrown_too_hard_still_in")
-		await create_timer(1.2).timeout
-		if throw_number in SCREENSHOT_AFTER_THROWS:
-			await _screenshot("after_throw_%d" % throw_number)
+	# Tuesday with a full desk, Training, both special papers, and two memos.
+	game.take(game.offers[0])
+	for title in ["Coffee Mug", "Stapler", "Houseplant", "Magnet", "Shred", "Rush Order", "Filing 101",
+			"Paper Airplane", "Wild Sticky Note"]:
+		var owned := game.desk_items.any(func(item): return item.title == title)
+		if not owned and (game.desk_items.size() < game.DESK_SLOTS or _item(title).kind != "Desk item"):
+			game.take(_item(title))
+	game.start_day(1)
+	game.paper_number = 2
+	game.paper_special = "Paper Airplane"  # Put the airplane in your hand so it shows up.
+	await create_timer(0.3).timeout
+	await _screenshot("full_desk_and_paper_airplane")
 
-	await create_timer(game.SECONDS_TO_SETTLE).timeout
-	await _screenshot("end_of_day")
-	print("Monday: output %d, quota %d -> %s" % [game.output, game.DAILY_QUOTAS[0], game.message])
+	await _throw_at(Vector2(330, game.BIN_TOP + 700))  # Far too weak, but an airplane can't fall short.
+	for i in 3:
+		await _throw_at(Vector2(300 + i * 60, game.BIN_TOP))
+	game.paper_number = 1
+	game.paper_special = "Wild Sticky Note"
+	await create_timer(0.3).timeout
+	await _screenshot("wild_sticky_note_in_hand")
+	await _throw_at(Vector2(360, game.BIN_TOP))
+	await create_timer(1.0).timeout
+	await _screenshot("after_the_wild_one_merged")
+
+	game.use_memo(0)  # Shred.
+	await create_timer(0.2).timeout
+	await _screenshot("shred_waiting_for_a_tap")
 	quit()
+
+
+## Throws the paper in hand at this spot and waits for it to land.
+func _throw_at(aim: Vector2) -> void:
+	game.throw((aim - game.THROW_SPOT) / game.AIM_SCALE)
+	await create_timer(game.FLIGHT_SECONDS + 0.9).timeout
+
+
+func _item(title: String) -> Item:
+	for item in Catalog.new_items():
+		if item.title == title:
+			return item
+	return null
 
 
 func _screenshot(label: String) -> void:

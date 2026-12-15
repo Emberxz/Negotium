@@ -239,22 +239,26 @@ Items that change how you play:
 | Item | Type | What it does |
 |---|---|---|
 | Magnet | Desk item | Balls with the same number pull toward each other |
-| Copy Machine | Desk item | Every 4th throw also throws a copy of the same ball |
+| Copy Machine | Desk item | Every 4th paper that goes in drops in a copy of itself |
 | Org Chart | Desk item | Three matching balls touching merge two steps up (three 2s become an 8) |
 | Wild Sticky Note | Special paper | Merges with any number |
-| Paper Airplane | Special paper | Flies in a straight line with no arc, so it's easier to aim |
+| Paper Airplane | Special paper | Flies straight with no curve and can't fall short or go wide |
 
 Items that build your score:
 
 | Item | Type | What it does |
 |---|---|---|
-| Coffee Mug | Desk item | +2 Synergy |
+| Coffee Mug | Desk item | +0.5 Synergy |
 | Stapler | Desk item | +5 Output on every merge |
-| Houseplant | Desk item | +1 Synergy for every day it's on your desk |
+| Houseplant | Desk item | +0.25 Synergy for every day it's on your desk |
 | Shred | Memo | Tap a ball to remove it |
 | Rush Order | Memo | +3 papers today |
 
 Every boss has at least two answers. Copy Machine, Rush Order, and Coffee Mug help against Budget Cuts. Magnet, Org Chart, Shred, and Wild Sticky Note help against Reply All. Magnet and Wild Sticky Note help against Paper Jam.
+
+Synergy starts at 1, so Coffee Mug makes your score 1.5 times your Output. The first build used +2 and +1, but those would triple the score on the first day. The smaller numbers are starting guesses, to be tuned by playing.
+
+Each special paper you own swaps one plain paper in every day's stack, so it shows up once a day.
 
 Working names for the score: Output is the base score from merges, Synergy is the multiplier, and Output times Synergy is your score. Synergy is the corporate word for two things being worth more together, which is what merging does.
 
@@ -268,7 +272,7 @@ Locked: three Training courses that level up merges of a certain size, like Plan
 |---|---|---|
 | Filing 101 | 2s and 4s | +2 Output per merge |
 | Spreadsheet Training | 8s and 16s | +5 Output per merge |
-| Leadership Seminar | 32s and up | +10 Output and +1 Synergy per merge |
+| Leadership Seminar | 32s and up | +10 Output and +0.5 Synergy (for that day) per merge |
 
 Training shows up in the free picks and in the supply closet. Each pick raises that course by one level. The numbers are starting guesses.
 
@@ -293,6 +297,16 @@ You can buy one per visit to the supply closet. Beating a boss also gives you on
 Why: they give the supply closet something big to save paper clips for, and a free one after each boss makes reaching the next week feel like a step up.
 
 Left out of the base game: making a desk item stronger by picking it twice, unlocks between runs, and special versions of items. These can come in updates.
+
+### 23. The desk drawer
+
+Locked: after you meet a day's quota, a desk drawer slides up from the bottom with three offers on sticky notes. Tap one to take it, or tap skip. The bin stays visible above the drawer, so you can plan around your pile while you choose.
+
+The three offers are mixed at random, but never all the same kind. Desk items come up most often, then Training and memos, then special paper. The drawer leaves out desk items you already own, and leaves out desk items or memos when those slots are full. A course you already have is offered again at its next level.
+
+The score at the top reads "Score 28 / 45", with "Output x Synergy" in pencil underneath. A pencil underline shows progress, and the yellow highlighter only goes on once the quota is met.
+
+Why: the drawer won a tie with sticky notes on the page because you can see your bin while choosing. The mix was picked over fixed slots (always one of each kind) because a fixed pattern gets predictable, and over fully random because that could offer three Training courses at once.
 
 ## Still to decide
 

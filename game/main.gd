@@ -1,12 +1,15 @@
+class_name Game
 extends Node2D
 ## One rough playable work week. Flick numbered paper up into the bin in front of you, merge
 ## matching numbers, and meet each day's quota before the papers run out or the bin overflows.
+## After each day you take one thing from the desk drawer: a desk item, a memo, special paper, or Training.
 
 # Tuning. These are starting guesses, meant to be changed after playing.
 const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 const DAILY_QUOTAS := [30, 45, 60, 75, 90]  # Higher than the old 20, 30, 40, 50, 60, since landing a paper now scores too.
 const PAPERS_PER_DAY := 12
 const NEW_PAPER_NUMBERS := [1, 1, 1, 2, 2, 4]  # Picked at random, so 1s are most common.
+const OFFER_WEIGHTS := {"Desk item": 3, "Training": 2, "Memo": 2, "Special paper": 1}  # How often each kind is offered.
 const AIM_SCALE := 0.35  # A throw aims at the throw spot plus the swipe speed times this.
 # Throws are forgiving: you can't throw too hard, and only a really bad throw misses.
 const SHORT_LIMIT := 400.0  # Only a throw this weak (aimed this far below the rim) falls short.
@@ -37,17 +40,28 @@ const MERGE_POP := 250.0  # A merged ball hops up this fast, jostling its neighb
 const OFF_THE_PAGE := 1400.0
 const DESK_SLOTS := 5
 const MEMO_SLOTS := 2
+const SLOT_SIZE := 72.0
+const DRAWER_TOP := 880.0  # The drawer slides up to here, so the bin stays visible while you choose.
+const DRAWER_SECONDS := 0.3
+const OFFER_SIZE := 200.0
 
 var day := 0
 var day_id := 0  # Changes every new day, so timers left over from an old day do nothing.
 var output := 0
-var papers_left := 0
+var synergy_today := 0.0  # Synergy earned during the day, like from Leadership Seminar. Resets each day.
+var papers_left := 0  # Counting the one in your hand.
 var paper_number := 0  # The paper in your hand. 0 while one is in the air.
-var next_number := 1
+var paper_special := ""  # "" for plain paper, or the special paper's title, like "Paper Airplane".
+var stack := []  # Today's papers still to come, as {number, special}. The next one is at the back.
 var flight := {}  # The paper in the air: its number, where it's aimed, its curved path, and seconds so far.
 var effects := []  # Short-lived marks on the page, like "+8" after a merge or "Short!" after a miss.
-var desk_items: Array[String] = []  # Names shown on the desk sticky notes. Items have no effects yet.
-var memos: Array[String] = []
+var desk_items: Array[Item] = []
+var memos: Array[Item] = []
+var special_papers: Array[Item] = []  # Each one swaps a plain paper for a special one every day.
+var courses: Array[Item] = []  # Training you've taken. Taking a course again raises its level.
+var offers: Array[Item] = []  # What's in the drawer after a day, waiting for you to take one.
+var drawer_seconds := 0.0  # How long the drawer has been sliding open.
+var shredding := false  # Set by the Shred memo: the next ball you tap gets shredded.
 var swiping := false
 var swipe_start := Vector2.ZERO
 var swipe_now := Vector2.ZERO
@@ -55,9 +69,9 @@ var swipe_points := PackedVector2Array()  # Every spot the finger passed, to mea
 var swipe_start_time := 0.0
 var day_over := false
 var run_over := false
-var message := ""  # The big note shown when a day ends.
+var message := ""  # The big note shown when the run ends.
 var message_hint := ""
-var overlay := Node2D.new()  # Draws above the balls: the paper in flight, effects, and the day-end note.
+var overlay := Node2D.new()  # Draws above the balls: the paper in flight, effects, the drawer, and notes.
 
 
 func _ready() -> void:
@@ -66,6 +80,15 @@ func _ready() -> void:
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
+	start_run()
+
+
+## Starts a new run: empty desk, no Training, back to Monday.
+func start_run() -> void:
+	desk_items.clear()
+	memos.clear()
+	special_papers.clear()
+	courses.clear()
 	start_day(0)
 
 
@@ -74,16 +97,31 @@ func start_day(index: int) -> void:
 	day = index
 	day_id += 1
 	output = 0
-	papers_left = PAPERS_PER_DAY
+	synergy_today = 0.0
 	flight = {}
 	effects.clear()
+	offers.clear()
+	shredding = false
 	day_over = false
 	run_over = false
 	message = ""
 	for ball in get_balls():
 		ball.queue_free()
-	next_number = NEW_PAPER_NUMBERS.pick_random()
+
+	stack.clear()
+	for i in PAPERS_PER_DAY:
+		stack.append({number = NEW_PAPER_NUMBERS.pick_random(), special = ""})
+	# Each special paper you own swaps one plain paper for itself.
+	for i in mini(special_papers.size(), stack.size()):
+		stack[i].special = special_papers[i].title
+		if special_papers[i].title == "Wild Sticky Note":
+			stack[i].number = 1
+	stack.shuffle()
+	papers_left = stack.size()
 	_deal_paper()
+
+	for item in _working_items():
+		item.on_day_start(self)
 
 
 func get_balls() -> Array:
@@ -103,16 +141,24 @@ func spawn_ball(number: int, spot: Vector2) -> Ball:
 func throw(velocity: Vector2, bend := 0.0) -> void:
 	if paper_number == 0 or day_over:
 		return
+	var airplane := paper_special == "Paper Airplane"
+	if airplane:
+		bend = 0.0  # A paper airplane flies straight.
 	papers_left -= 1
 	var straight := THROW_SPOT + velocity * AIM_SCALE
 	var aim := straight + Vector2(bend * CURVE_SCALE, 0)
+	if airplane:
+		# It glides in from anywhere, so it can't fall short or go wide.
+		aim = Vector2(clampf(aim.x, BIN_TOP_LEFT - WIDE_LIMIT, BIN_TOP_RIGHT + WIDE_LIMIT), minf(aim.y, BIN_TOP + SHORT_LIMIT))
 	var end := aim
 	match landing_result(aim):
 		"in": end = wall_hit(aim, paper_number)
 		"Short!": end = Vector2(aim.x, BIN_BOTTOM + 110)  # Lands on the floor in front of the bin.
 	# The path heads off where the swipe pointed, then bends toward where it really lands, like a curveball.
-	flight = {number = paper_number, aim = aim, bend_point = Vector2(straight.x, end.y), end = end, seconds = 0.0}
+	flight = {number = paper_number, special = paper_special, aim = aim, bend_point = Vector2(straight.x, end.y),
+			end = end, seconds = 0.0}
 	paper_number = 0
+	paper_special = ""
 
 
 ## How far a swipe bowed out to one side of a straight line. Positive means it bowed to the right.
@@ -150,18 +196,37 @@ func landing_result(aim: Vector2) -> String:
 	return "in"
 
 
-## Checks the quota and says what happens next.
+## Synergy multiplies Output. It starts at 1, and desk items and Training add to it.
+func synergy() -> float:
+	var total := 1.0 + synergy_today
+	for item in desk_items:
+		total += item.synergy(self)
+	return total
+
+
+## Output times Synergy. This is what has to reach the day's quota.
+func final_score() -> int:
+	return int(output * synergy())
+
+
+## Adds points to Output and pops them up on the page.
+func score(points: int, spot: Vector2) -> void:
+	output += points
+	_add_effect("+%d" % points, spot, Doodle.RED_PEN)
+
+
+## Checks the quota. If you made it, the drawer opens with three things to choose from.
 func end_day() -> void:
 	day_over = true
-	if output < DAILY_QUOTAS[day]:
+	if final_score() < DAILY_QUOTAS[day]:
 		_lose("Missed the quota")
 	elif day == DAYS.size() - 1:
 		run_over = true
 		message = "You survived the week!"
 		message_hint = "Tap to play again"
 	else:
-		message = "Quota met!"
-		message_hint = "Tap to start %s" % DAYS[day + 1]
+		offers = make_offers()
+		drawer_seconds = 0.0
 
 
 func _lose(reason: String) -> void:
@@ -171,9 +236,130 @@ func _lose(reason: String) -> void:
 	message_hint = "Tap to try again"
 
 
+## Three different things for the drawer, mixed at random but never all the same kind.
+## Desk items come up most often (see OFFER_WEIGHTS).
+func make_offers() -> Array[Item]:
+	var pool := _offer_pool()
+	var picked: Array[Item] = []
+	for attempt in 20:
+		picked = []
+		var left := pool.duplicate()
+		while picked.size() < 3 and not left.is_empty():
+			var item := _weighted_pick(left)
+			left.erase(item)
+			picked.append(item)
+		var kinds := picked.map(func(item): return item.kind)
+		if kinds.count(kinds[0]) < kinds.size():
+			break
+	return picked
+
+
+## Everything that could go in the drawer right now.
+func _offer_pool() -> Array[Item]:
+	var pool: Array[Item] = []
+	for item in Catalog.new_items():
+		match item.kind:
+			"Desk item":
+				if desk_items.size() < DESK_SLOTS and not desk_items.any(func(owned): return owned.title == item.title):
+					pool.append(item)
+			"Memo":
+				if memos.size() < MEMO_SLOTS:
+					pool.append(item)
+			"Training":
+				# A course you've taken is offered again as itself, so taking it raises its level.
+				var owned := courses.filter(func(course): return course.title == item.title)
+				pool.append(owned[0] if owned else item)
+			_:
+				pool.append(item)
+	return pool
+
+
+func _weighted_pick(items: Array) -> Item:
+	var total := 0
+	for item in items:
+		total += OFFER_WEIGHTS[item.kind]
+	var roll := randi_range(1, total)
+	for item in items:
+		roll -= OFFER_WEIGHTS[item.kind]
+		if roll <= 0:
+			return item
+	return items[-1]
+
+
+## Puts an item where it belongs: on your desk, with your memos, into your paper, or into Training.
+func take(item: Item) -> void:
+	match item.kind:
+		"Desk item": desk_items.append(item)
+		"Memo": memos.append(item)
+		"Special paper": special_papers.append(item)
+		"Training":
+			if item in courses:
+				item.level += 1
+			else:
+				courses.append(item)
+
+
+## Uses up a memo from your desk.
+func use_memo(index: int) -> void:
+	var memo: Item = memos[index]
+	memos.remove_at(index)
+	memo.use(self)
+
+
+## Adds plain papers to the bottom of today's stack (Rush Order).
+func add_papers(count: int) -> void:
+	for i in count:
+		stack.push_front({number = NEW_PAPER_NUMBERS.pick_random(), special = ""})
+	papers_left += count
+	if paper_number == 0 and flight.is_empty():
+		_deal_paper()
+
+
+## Removes the ball under this spot (Shred). Says whether it hit one.
+func shred_at(spot: Vector2) -> bool:
+	for ball in get_balls():
+		if ball.position.distance_to(spot) < Ball.radius_for(ball.number) + 8:
+			_add_effect("shred!", ball.position, Doodle.PENCIL)
+			ball.queue_free()
+			shredding = false
+			return true
+	return false
+
+
+func touching(a: Ball, b: Ball, margin := TOUCH_MARGIN) -> bool:
+	var gap := a.position.distance_to(b.position) - Ball.radius_for(a.number) - Ball.radius_for(b.number)
+	return gap < margin
+
+
+## Replaces two balls with one ball of this number, scores it, and lets items react to the merge.
+func combine(a: Ball, b: Ball, number: int) -> void:
+	if a.merged or b.merged:
+		return
+	a.merged = true
+	b.merged = true
+	var spot := (a.position + b.position) / 2.0
+	var ball := spawn_ball(number, spot)
+	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0 + Vector2(0, -MERGE_POP)
+	a.queue_free()
+	b.queue_free()
+	score(number, spot)  # Same rule as 2048: a merge scores the new number.
+	for item in _working_items():
+		item.on_merge(self, ball)
+
+
+## Desk items and Training are always working. Memos wait to be tapped, and special paper is in your stack.
+func _working_items() -> Array[Item]:
+	return desk_items + courses
+
+
 func _deal_paper() -> void:
-	paper_number = next_number
-	next_number = NEW_PAPER_NUMBERS.pick_random()
+	if stack.is_empty():
+		paper_number = 0
+		paper_special = ""
+		return
+	var paper: Dictionary = stack.pop_back()
+	paper_number = paper.number
+	paper_special = paper.special
 
 
 func _land(landed: Dictionary) -> void:
@@ -181,10 +367,12 @@ func _land(landed: Dictionary) -> void:
 	var aim: Vector2 = landed.aim
 	var result := landing_result(aim)
 	if result == "in":
-		output += number  # Every paper that goes in scores its number, so each good throw feels rewarding.
-		_add_effect("+%d" % number, landed.end, Doodle.RED_PEN)
 		var ball := spawn_ball(number, Vector2(landed.end.x, BIN_TOP + Ball.radius_for(number)))
+		ball.wild = landed.special == "Wild Sticky Note"
 		ball.linear_velocity = Vector2(0, lerpf(SOFTEST_DROP, HARDEST_DROP, throw_power(aim)))
+		score(number, landed.end)  # Every paper that goes in scores its number, so each good throw feels rewarding.
+		for item in _working_items():
+			item.on_land(self, ball)
 	else:
 		_add_effect(result, landed.end, Doodle.PENCIL)
 
@@ -193,23 +381,18 @@ func _land(landed: Dictionary) -> void:
 		return
 	var this_day := day_id
 	await get_tree().create_timer(SECONDS_TO_SETTLE).timeout
-	if day_id == this_day and not day_over:
+	if day_id == this_day and not day_over and papers_left == 0:  # A Rush Order may have added papers meanwhile.
 		end_day()
 
 
+## Two touching balls merge into one: matching numbers double, and a wild one takes the other's number.
 func _merge(a: Ball, b: Ball) -> void:
-	if a.merged or b.merged:
-		return
-	a.merged = true
-	b.merged = true
 	var number := a.number * 2
-	var spot := (a.position + b.position) / 2.0
-	var ball := spawn_ball(number, spot)
-	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0 + Vector2(0, -MERGE_POP)
-	a.queue_free()
-	b.queue_free()
-	output += number  # Same rule as 2048: a merge scores the new number.
-	_add_effect("+%d" % number, spot, Doodle.RED_PEN)
+	if a.wild and b.wild:
+		number = 2
+	elif a.wild:
+		number = b.number * 2
+	combine(a, b, number)
 
 
 func _add_effect(words: String, spot: Vector2, color: Color) -> void:
@@ -217,6 +400,7 @@ func _add_effect(words: String, spot: Vector2, color: Color) -> void:
 
 
 func _process(delta: float) -> void:
+	drawer_seconds += delta
 	for effect in effects:
 		effect.seconds += delta
 	effects = effects.filter(func(effect): return effect.seconds < EFFECT_SECONDS)
@@ -235,6 +419,8 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if day_over:
 		return
+	for item in _working_items():
+		item.on_physics(self, delta)
 	_merge_touching_twins()
 	for ball in get_balls():
 		if ball.position.y > OFF_THE_PAGE:
@@ -246,7 +432,7 @@ func _physics_process(delta: float) -> void:
 			return
 
 
-## Merges every pair of matching balls that are touching. Checked every physics step instead of
+## Merges every pair of touching balls that can merge. Checked every physics step instead of
 ## waiting for collision reports, because a quick bounce can come and go without one.
 func _merge_touching_twins() -> void:
 	var balls := get_balls()
@@ -254,8 +440,7 @@ func _merge_touching_twins() -> void:
 		for j in range(i + 1, balls.size()):
 			var a: Ball = balls[i]
 			var b: Ball = balls[j]
-			var gap := a.position.distance_to(b.position) - Ball.radius_for(a.number) - Ball.radius_for(b.number)
-			if a.number == b.number and gap < TOUCH_MARGIN:
+			if (a.number == b.number or a.wild or b.wild) and touching(a, b):
 				_merge(a, b)
 
 
@@ -276,7 +461,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if day_over:
 		if event.pressed:
-			start_day(0 if run_over else day + 1)
+			_tap_after_day(spot)
+	elif event.pressed and shredding:
+		shred_at(spot)
+	elif event.pressed and _memo_at(spot) >= 0:
+		use_memo(_memo_at(spot))
 	elif event.pressed and paper_number != 0 and spot.y > THROW_ZONE_TOP:
 		swiping = true
 		swipe_start = spot
@@ -288,6 +477,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		swipe_points.append(spot)
 		var seconds := maxf(Time.get_ticks_msec() / 1000.0 - swipe_start_time, 0.05)
 		throw((spot - swipe_start) / seconds, bend_of(swipe_points))
+
+
+func _tap_after_day(spot: Vector2) -> void:
+	if run_over:
+		start_run()
+		return
+	if drawer_seconds < DRAWER_SECONDS:
+		return  # Ignore taps while the drawer is still sliding open.
+	for i in offers.size():
+		if _offer_rect(i).has_point(spot):
+			take(offers[i])
+			start_day(day + 1)
+			return
+	if _skip_rect().has_point(spot):
+		start_day(day + 1)
+
+
+func _memo_at(spot: Vector2) -> int:
+	for i in memos.size():
+		if Rect2(_memo_slot(i) - Vector2.ONE * SLOT_SIZE / 2.0, Vector2.ONE * SLOT_SIZE).has_point(spot):
+			return i
+	return -1
+
+
+func _memo_slot(index: int) -> Vector2:
+	return Vector2(578 + index * 84, 246)
+
+
+func _offer_rect(index: int) -> Rect2:
+	return Rect2(Vector2(30 + index * 230, DRAWER_TOP + 90), Vector2(OFFER_SIZE, OFFER_SIZE))
+
+
+func _skip_rect() -> Rect2:
+	return Rect2(Vector2(290, DRAWER_TOP + 305), Vector2(140, 50))
 
 
 func _build_bin() -> void:
@@ -350,24 +573,40 @@ func _draw_score() -> void:
 	var font := Doodle.font()
 	draw_string(font, Vector2(76, 70), DAYS[day], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
 	var quota: int = DAILY_QUOTAS[day]
+	var total := final_score()
 
-	# A highlighter stroke shows how close Output is to the quota.
-	var filled := 440.0 * minf(float(output) / quota, 1.0)
-	if filled > 0:
-		draw_line(Vector2(80, 120), Vector2(80 + filled, 120), Color(Doodle.HIGHLIGHTERS[1], 0.85), 26.0)
-	draw_string(font, Vector2(84, 130), "Output  %d / %d" % [output, quota], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Doodle.INK)
+	# A pencil underline shows progress. The highlighter only goes on once the quota is met,
+	# so it never looks done before it is.
+	if total >= quota:
+		draw_line(Vector2(80, 120), Vector2(520, 120), Color(Doodle.HIGHLIGHTERS[1], 0.85), 26.0)
+	else:
+		draw_line(Vector2(84, 138), Vector2(84 + 436.0 * total / quota, 138), Doodle.PENCIL, 3.0)
+	draw_string(font, Vector2(84, 130), "Score  %d / %d" % [total, quota], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Doodle.INK)
+	draw_string(font, Vector2(84, 160), "Output %d  x  Synergy %s" % [output, String.num(synergy(), 2)],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
 
 
 func _draw_upgrades() -> void:
 	var font := Doodle.font()
-	draw_string(font, Vector2(84, 186), "Desk", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
-	draw_string(font, Vector2(540, 186), "Memos", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
+	draw_string(font, Vector2(84, 196), "Desk", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
+	draw_string(font, Vector2(540, 196), "Memos (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	for i in DESK_SLOTS:
-		var label := desk_items[i] if i < desk_items.size() else ""
-		Doodle.sticky_note(self, Vector2(122 + i * 84, 246), 72, label, i)
+		var label := desk_items[i].title if i < desk_items.size() else ""
+		Doodle.sticky_note(self, Vector2(122 + i * 84, 246), SLOT_SIZE, label, i)
 	for i in MEMO_SLOTS:
-		var label := memos[i] if i < memos.size() else ""
-		Doodle.sticky_note(self, Vector2(578 + i * 84, 246), 72, label, 10 + i)
+		var label := memos[i].title if i < memos.size() else ""
+		Doodle.sticky_note(self, _memo_slot(i), SLOT_SIZE, label, 10 + i)
+
+	# Training levels and special paper, written in pencil under the sticky notes.
+	var notes: PackedStringArray = []
+	for course in courses:
+		notes.append("%s lv %d" % [course.title, course.level])
+	for paper in special_papers:
+		notes.append(paper.title)
+	if not notes.is_empty():
+		draw_string(font, Vector2(84, 312), ",  ".join(notes), HORIZONTAL_ALIGNMENT_LEFT, 600, 18, Doodle.PENCIL)
+	if shredding:
+		Doodle.text(self, "Tap a ball to shred it", Vector2(360, 345), 26, Doodle.RED_PEN)
 
 
 func _draw_bin() -> void:
@@ -396,19 +635,29 @@ func _draw_hand() -> void:
 			var pull := swipe_now - swipe_start
 			if pull.length() > 10:
 				draw_dashed_line(THROW_SPOT, THROW_SPOT + pull.normalized() * 220, Doodle.PENCIL, 2.0, 10.0)
-		Doodle.paper_ball(self, THROW_SPOT, Ball.radius_for(paper_number) * IN_HAND_SCALE, paper_number, 99)
+		_draw_paper(self, THROW_SPOT, paper_number, paper_special, IN_HAND_SCALE, 99)
 		if papers_left == PAPERS_PER_DAY and day == 0:
 			Doodle.text(self, "flick up!", THROW_SPOT + Vector2(0, 80), 26, Doodle.PENCIL)
 
 	_draw_inbox_tray()
-	Doodle.text(self, "next", Vector2(590, 1060), 22, Doodle.PENCIL)
-	Doodle.paper_ball(self, Vector2(590, 1115), Ball.radius_for(next_number) * 0.9, next_number, 98)
+	if not stack.is_empty():
+		Doodle.text(self, "next", Vector2(590, 1060), 22, Doodle.PENCIL)
+		_draw_paper(self, Vector2(590, 1115), stack[-1].number, stack[-1].special, 0.9, 98)
+
+
+## A paper before it lands: a paper airplane, a wild sticky note, or a plain numbered ball.
+func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String, size: float, seed: int) -> void:
+	var radius := Ball.radius_for(number) * size
+	if special == "Paper Airplane":
+		Doodle.paper_airplane(canvas, spot, radius * 1.3, number)
+	else:
+		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note")
 
 
 ## The wire in-tray on the left. It holds one sheet per paper left, so the stack shrinks as you throw.
 func _draw_inbox_tray() -> void:
 	var tray_bottom := 1150.0
-	for i in papers_left:
+	for i in mini(papers_left, 14):
 		# Each sheet sits a little off from the one below, like a real messy stack.
 		var sheet := Rect2(Vector2(84 + (i % 3) * 4, tray_bottom - 10 - i * 7), Vector2(128, 7))
 		draw_rect(sheet, Color.WHITE)
@@ -450,14 +699,44 @@ func _draw_overlay() -> void:
 		var t: float = flight.seconds / FLIGHT_SECONDS
 		for i in 12:
 			overlay.draw_circle(_flight_point(t * i / 12.0), 2.0, Doodle.PENCIL)  # Pencil dots behind the paper.
-		var radius := Ball.radius_for(flight.number) * lerpf(IN_HAND_SCALE, 1.0, t)
-		Doodle.paper_ball(overlay, _flight_point(t), radius, flight.number, 99)
+		_draw_paper(overlay, _flight_point(t), flight.number, flight.special, lerpf(IN_HAND_SCALE, 1.0, t), 99)
 
 	for effect in effects:
 		var t: float = effect.seconds / EFFECT_SECONDS
 		Doodle.text(overlay, effect.words, effect.spot - Vector2(0, 50 * t), 34, Color(effect.color, 1.0 - t))
 
-	if message != "":
+	if not offers.is_empty():
+		_draw_drawer()
+	elif message != "":
 		Doodle.sticky_note(overlay, Vector2(360, 600), 380, " ", 3)
 		Doodle.text(overlay, message, Vector2(360, 570), 40, Doodle.INK)
 		Doodle.text(overlay, message_hint, Vector2(360, 640), 26, Doodle.PENCIL)
+
+
+## The desk drawer that slides up after a good day, holding three offers on sticky notes.
+func _draw_drawer() -> void:
+	var opened := ease(minf(drawer_seconds / DRAWER_SECONDS, 1.0), 0.4)  # Fast at first, then settles.
+	overlay.draw_set_transform(Vector2(0, (1.0 - opened) * 420))
+
+	var box := Rect2(Vector2(14, DRAWER_TOP), Vector2(692, 420))
+	overlay.draw_rect(box, Color("efe6d2"))
+	overlay.draw_rect(Rect2(box.position + Vector2(14, 14), box.size - Vector2(28, 0)), Color("f8f2e4"))
+	Doodle.line(overlay, box.position, box.position + Vector2(box.size.x, 0), Doodle.INK, 3.0, 31)
+	Doodle.line(overlay, box.position, box.position + Vector2(0, box.size.y), Doodle.INK, 3.0, 32)
+	Doodle.line(overlay, box.end - Vector2(0, box.size.y), box.end, Doodle.INK, 3.0, 33)
+	Doodle.text(overlay, "Quota met!  Take one for %s" % DAYS[day + 1], Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
+
+	for i in offers.size():
+		var item := offers[i]
+		var center := _offer_rect(i).get_center()
+		Doodle.sticky_note(overlay, center, OFFER_SIZE, " ", 40 + i)
+		var kind := item.kind
+		if item.kind == "Training":
+			kind = "Training  lv %d" % (item.level + 1 if item in courses else 1)
+		Doodle.text(overlay, kind, center + Vector2(0, -70), 17, Doodle.PENCIL)
+		Doodle.text(overlay, item.title, center + Vector2(0, -38), 23 if item.title.length() < 15 else 19, Doodle.INK)
+		overlay.draw_multiline_string(Doodle.font(), center + Vector2(-88, -2), item.about, HORIZONTAL_ALIGNMENT_CENTER,
+				176, 17, 4, Color(Doodle.INK, 0.85))
+
+	Doodle.text(overlay, "skip", _skip_rect().get_center(), 26, Doodle.PENCIL)
+	overlay.draw_set_transform(Vector2.ZERO)

@@ -65,9 +65,9 @@ static func arc(canvas: CanvasItem, center: Vector2, radii: Vector2, from: float
 
 ## A crumpled paper ball: highlighter fill for its number, a double pen outline, and a few crease marks.
 static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, number: int, seed: int,
-		spin := 0.0) -> void:
+		spin := 0.0, wild := false) -> void:
 	var step := int(round(log(number) / log(2)))
-	var fill: Color = HIGHLIGHTERS[step % HIGHLIGHTERS.size()]
+	var fill: Color = STICKY_NOTE if wild else HIGHLIGHTERS[step % HIGHLIGHTERS.size()]
 	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)
 	canvas.draw_circle(center, radius, fill)
 
@@ -81,7 +81,19 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 
 	circle(canvas, center, radius, INK, 2.5, seed)
 	circle(canvas, center, radius - 1.5, Color(INK, 0.5), 1.0, seed + 1)
-	text(canvas, str(number), center, int(radius * 0.95), INK)
+	text(canvas, "any" if wild else str(number), center, int(radius * (0.7 if wild else 0.95)), INK)
+
+
+## A folded paper airplane pointing up, with its number on the wing.
+static func paper_airplane(canvas: CanvasItem, center: Vector2, size: float, number: int) -> void:
+	var nose := center + Vector2(0, -size)
+	var left := center + Vector2(-size * 0.75, size * 0.8)
+	var right := center + Vector2(size * 0.75, size * 0.8)
+	var tail := center + Vector2(0, size * 0.45)
+	canvas.draw_colored_polygon(PackedVector2Array([nose, right, tail, left]), Color.WHITE)
+	canvas.draw_polyline(PackedVector2Array([nose, right, tail, left, nose]), INK, 2.5, true)
+	canvas.draw_line(nose, tail, Color(INK, 0.6), 1.5, true)  # The center fold.
+	text(canvas, str(number), center + Vector2(0, size * 0.25), int(size * 0.6), RED_PEN)
 
 
 ## A sticky note, slightly tilted. With no label it's an empty dashed slot waiting for an upgrade.
@@ -99,6 +111,11 @@ static func sticky_note(canvas: CanvasItem, center: Vector2, size: float, label:
 		canvas.draw_rect(Rect2(corner + Vector2(3, 4), Vector2(size, size)), SHADOW)
 		canvas.draw_rect(Rect2(corner, Vector2(size, size)), STICKY_NOTE)
 		canvas.draw_rect(Rect2(corner, Vector2(size, size * 0.18)), Color(0, 0, 0, 0.04))  # The sticky strip.
-		canvas.draw_multiline_string(font(), corner + Vector2(6, size * 0.42), label,
-				HORIZONTAL_ALIGNMENT_CENTER, size - 12, 15, 3, INK)
+		# Shrink the writing until the longest word fits on one line, so "Houseplant" isn't cut off.
+		var font_size := 15
+		for word in label.split(" "):
+			while font_size > 9 and font().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size - 10:
+				font_size -= 1
+		canvas.draw_multiline_string(font(), corner + Vector2(5, size * 0.42), label,
+				HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 3, INK)
 	canvas.draw_set_transform(Vector2.ZERO)

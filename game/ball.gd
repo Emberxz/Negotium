@@ -3,6 +3,7 @@ extends RigidBody2D
 ## A crumpled paper ball in the bin. Two balls with the same number merge.
 
 var number := 1
+var wild := false  # A Wild Sticky Note: merges with any number.
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
 var time_over_rim := 0.0  # How long the ball has been resting above the bin's rim.
 
@@ -36,4 +37,4 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	# Undo the ball's spin for the drawing, so the number stays upright, then spin only the creases.
 	draw_set_transform(Vector2.ZERO, -rotation)
-	Doodle.paper_ball(self, Vector2.ZERO, radius_for(number), number, get_instance_id(), rotation)
+	Doodle.paper_ball(self, Vector2.ZERO, radius_for(number), number, get_instance_id(), rotation, wild)
