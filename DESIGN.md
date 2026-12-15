@@ -1,0 +1,327 @@
+# Negotium design doc
+
+This file lists every decision made for the game so far and the reason for each one. It gets updated each time we make a new choice.
+
+Last updated: December 14, 2026
+
+## The game in one paragraph
+
+Negotium is a 2D roguelike about throwing paper into a trash can. You work at an office called Negotium Inc. You flick numbered paper balls into the bin, and matching numbers merge into bigger ones. Hit the day's quota before the bin overflows, then spend your earnings on desk items that change the rules for the next day.
+
+## How we decide things
+
+Every decision needs three things before it is locked:
+
+1. The real options, side by side.
+2. A score for each option on the things that matter for this game.
+3. A short reason the winner beats the runner-up.
+
+We also don't copy any existing game's name, art, or levels. Other games can inspire the genre and mechanics, but everything we make is our own.
+
+## Decisions
+
+### 1. Structure
+
+Locked: one core mechanic, made deep by upgrades.
+
+We turned down a mix of several small games. Upgrades are fun when they combine with each other, and they only combine well when they all change the same game. One mechanic also keeps the project small enough to finish.
+
+### 2. Core mechanic
+
+Locked: toss and merge.
+
+- Flick numbered paper balls into a bin that uses real physics.
+- Two balls with the same number merge into one with double the value. Numbers go 1, 2, 4, 8, 16, 32, and so on.
+- Merges in a row build a multiplier.
+- You win the round by reaching the target score. You lose if the bin overflows.
+- Between rounds you visit a shop and buy upgrades.
+
+Inspiration: old phone games like paper toss and 2048, plus the upgrade systems in Balatro, Peglin, and Ballionaire.
+
+Why: it beat four other pitches because aim and merging feed each other. Where a ball lands decides what it merges with, and upgrades can change either part.
+
+### 3. 2D or 3D
+
+Locked: 2D.
+
+Why: every game that inspired this one is 2D, 2D physics is easier to predict (which matters when players plan combos), and the art costs much less.
+
+### 4. Art style
+
+Locked: blue ballpoint pen doodles on notebook paper.
+
+| Part | How it looks |
+|---|---|
+| Paper | White lined paper with a red margin line |
+| Blue pen | Everything in play: the bin, the balls, the numbers |
+| Yellow highlighter | Combos and multipliers |
+| Red pen | Scores, warnings, and bosses |
+| Gray pencil | The aiming line (drawn like a geometry sketch, with an angle mark), previews, and anything disabled |
+| Sticky notes | Items sit on sticky notes in the margin, and the shop is a stack of them |
+| Movement | Lines wobble a little all the time, merges scribble together, and doodles in the margin react to what happens |
+
+Why: it scored highest of ten styles. It is made of paper like the game itself, it is cheap to draw, numbers stay easy to read on a phone, and the ink colors double as signals (blue is normal, yellow is good, red is danger). Two ideas came from runner-up styles: sticky notes for items and a pencil line for aiming.
+
+### 5. World
+
+Locked: an office.
+
+| Game part | Office version |
+|---|---|
+| One run | One quarter at Negotium Inc. |
+| One round | One workday |
+| Target score | The daily quota, written in red pen |
+| Merge ladder (small to big) | Sticky note, memo, report, binder, archive box |
+| The bin | Called "File 13", old office slang for the trash can |
+| Money | Paper clips (may change later) |
+| Shop | The supply closet |
+| Items | Desk things: a fan adds wind, a stapler pins a ball in place, a mug adds to the multiplier |
+| Bosses | The audit, the manager's "SEE ME" note, an IT outage, the merger |
+| Margin doodle | A stick figure coworker who cheers your combos and panics when the bin gets full |
+| Progress | Job titles from intern to CEO. In the base game they are titles only; unlocks may come in updates |
+
+Why: an office already has quotas, workdays, and performance reviews, which is exactly the shape a roguelike needs. School came a close second. It fits the notebook look slightly better, but a school notebook doodle game feels too familiar.
+
+### 6. Name
+
+Locked: Negotium.
+
+Negotium is Latin for "business". Romans built the word from "nec otium", which means "not leisure", so to them work was the absence of free time. That is the joke of the game: you work at a company whose name means "no leisure".
+
+Why: the name has a hidden meaning you discover, the same way Balatro (Latin for jester) and Schedule I (a drug classification) do. Our first working title, Paper Trail, was dropped because a well-known 2024 game already uses it.
+
+Name check (December 14, 2026): no video game or App Store app called Negotium turned up. The closest game is "Pax Negotium", a small tabletop RPG zine. Several businesses use the name, though:
+
+- A US trademark application for NEGOTIUM, filed in 2021 for business consulting. Its current status is unclear.
+- Negotium Technologies, a Montreal company, reportedly has a registered trademark in the class for electrical and scientific equipment. That class (Class 9) also covers downloadable software, and games fall under it, so this one matters most.
+
+To do: search the US (USPTO) and Canadian (CIPO) trademark databases directly, and ask a trademark lawyer before launch. Using the name for a game may be fine because these businesses work in other fields, but only a lawyer can say for sure.
+
+### 7. Platform
+
+Locked: iPhone first.
+
+Why: we already have a Mac and an iPhone, which is everything needed to build and test an iPhone game. The game was also inspired by old phone games and is played with one thumb, so a phone is its natural home. Other platforms can come later.
+
+Note: testing on our own iPhone is free. Putting the game on the App Store needs a paid Apple Developer account, which costs $99 a year, even for a free game.
+
+### 8. Price
+
+Locked: completely free, with no ads and no in-app purchases.
+
+Why: for now the only goal is to make the game as fun as possible. We can look at ways to earn money later.
+
+### 9. Engine
+
+Locked: Godot 4, written in GDScript.
+
+Why: it scored highest of five engines (Godot, Unity, Defold, SpriteKit, and Phaser). Our art is ink lines that wobble, and Godot draws lines in code better than the others, so most art can be made in code instead of drawn by hand. It is also free forever (MIT license), has a fast editor, has a big community, and can later export to Android and Steam. GDScript is Godot's main language and the most reliable one for iPhone builds.
+
+Installed: Godot 4.8 (December 14, 2026), in the Mac's Applications folder.
+
+Runner-up: Unity. Its physics is stronger out of the box, but its editor is slower and its license has changed suddenly before.
+
+Known risk: Godot's 2D physics can shake when many objects are stacked. The first thing we build is a test with about 40 balls in a bin, run on the iPhone. If the balls shake, we raise the physics update rate. If that fails, we try Rapier, a free physics add-on for Godot. If that also fails, we switch to Unity, which would cost about a day.
+
+What we need installed: Godot 4 and Xcode on the Mac. Xcode is what puts the game on the iPhone. A free Apple ID can run test builds on our own phone, but each build stops working after 7 days.
+
+### 10. Screen shape
+
+Locked: wide (landscape).
+
+### 11. Controls
+
+Locked: flick to throw. You swipe the ball toward the bin, the way you throw a ball to catch a creature in Pokemon GO. The speed and direction of the swipe decide the throw.
+
+### 12. Scoring
+
+Locked: two scores, using the same merge rule as 2048.
+
+- Base score: every time two balls merge, the new ball's number is added to the score. Two 4s make an 8, so the score goes up by 8. Two 1s make a 2 and add 2. Bigger merges are worth more, and a chain of merges adds each step. This is exactly how the original 2048 does it (its source code says `score += merged.value`).
+- Final score: the base score multiplied by bonuses from your items and upgrades.
+
+### 13. Run length
+
+Locked: about 3 to 4 minutes per boss, and about 15 minutes for a winning run.
+
+| Part of a week | Time |
+|---|---|
+| Four workdays, about 45 seconds each | 3 minutes |
+| Sticky note picks and the Thursday supply closet | Under 1 minute |
+| Friday boss day | About 1 minute |
+| One week | About 4 to 5 minutes |
+| Three weeks, a winning run | About 14 to 15 minutes |
+
+A run that loses at the first boss takes about 4 minutes.
+
+### 14. When content gets made
+
+Locked:
+
+- Items, the shop, bosses, and unlocks get designed after the physics test runs on the iPhone.
+- Sound, fonts, and screen layout come after that.
+- New bosses and items can arrive later in updates, so the first version doesn't need all of them.
+
+### 15. Winning and infinite mode
+
+Locked:
+
+- A run is one quarter: three work weeks, with a boss every Friday.
+- You win by beating all three bosses in a row. Losing to any boss ends the run.
+- After a win you can keep playing in Overtime, an infinite mode. Each week the quotas rise and bosses return in harder combinations. Overtime ends when you lose, and your score is how many weeks you lasted.
+
+### 16. How you get upgrades
+
+Locked: a free pick every workday, plus one shop before each boss.
+
+- After each workday (Monday to Thursday), you pick 1 of 3 sticky notes for free. It takes a few seconds.
+- On Thursday night you visit the supply closet once and spend the paper clips you've saved.
+- You see Friday's boss on Monday, so you can save and shop with that fight in mind.
+
+Why: a shop after every day would eat over a minute of each week, and free picks alone would leave paper clips with nothing to buy. This mix stays quick and gives the week a goal.
+
+### 17. Types of upgrades
+
+Locked: three types, each changing a different part of the game.
+
+| Type | How long it lasts | What it changes | Slots | Examples |
+|---|---|---|---|---|
+| Desk items | The whole run | Your score | 5 sticky notes in the margin | Coffee mug: merges of 8 or more score 1.5 times as much. Rubber band: bank shots off a wall score double |
+| Memos | Used once, at any time during a day | The bin | 2 | Shred: remove one ball. Reorg: shake the bin. Rush order: 3 extra papers today |
+| Special paper | Shuffled into your stack of papers | The throw | No limit | Cardstock: heavy, sinks to the bottom. Wild sticky note: merges with any number |
+
+Why: between them, the three types cover the score, the bin, and the throw, so every part of a day can be upgraded. Using only desk items would leave nothing to do during a day, and building a deck of balls would feel too much like Balatro's card deck.
+
+### 18. Bosses
+
+Locked: three bosses. Each one is a manager drawn in red pen, like a teacher grading a test, who changes one rule for Friday.
+
+| Week | Boss | Rule | What it tests |
+|---|---|---|---|
+| 1 | Budget Cuts | You get fewer papers today | Making every throw count |
+| 2 | Reply All | Every throw also drops an extra 1 into the bin | Merging small numbers before the bin fills up |
+| 3 | Paper Jam | You can't see a ball's number until it lands in the bin | Reading the bin and adapting on the fly |
+
+The order goes from easiest to understand to hardest. Budget Cuts only changes a number on screen. Reply All adds clutter you have to deal with. Paper Jam takes away information, so it needs everything you learned in the first two weeks.
+
+Beating a boss gives you a free office upgrade (see section 22) and progress toward a promotion. Bosses get harder through bigger quotas, not extra rules.
+
+Paper Jam has one risk: hidden numbers can feel random instead of fair. To keep it fair, every number shows as soon as its ball lands, so you can always see the whole bin.
+
+Ideas saved for later bosses or items: The Micromanager (the bin slides back and forth), The Merger (the bin narrows halfway through the day), Desk Fan (wind), "SEE ME" (a note blocks part of the bin), IT Outage (no aiming line), Mandatory Meeting (a lid covers the bin now and then), Hot Desking (the bin moves after every throw), and The Audit (merges score half).
+
+### 19. Adding new items and bosses
+
+Locked: every item and boss is its own small file.
+
+The game announces a fixed set of moments: a ball is thrown, a ball lands, two balls merge, a day starts, a day ends, and the score is counted. Each item or boss is a small Godot file that reacts to one or more of these moments. Bosses use the same moments as items, but their effects work against you.
+
+Why: we plan to add items and bosses in updates. With this setup, adding one means adding a file, without changing the core game code, so it's less likely to break anything.
+
+### 20. The first 10 items
+
+Locked: 10 items. Half change how you play, and half build your score, the same mix that makes Balatro's Jokers fun.
+
+Items that change how you play:
+
+| Item | Type | What it does |
+|---|---|---|
+| Magnet | Desk item | Balls with the same number pull toward each other |
+| Copy Machine | Desk item | Every 4th throw also throws a copy of the same ball |
+| Org Chart | Desk item | Three matching balls touching merge two steps up (three 2s become an 8) |
+| Wild Sticky Note | Special paper | Merges with any number |
+| Paper Airplane | Special paper | Flies in a straight line with no arc, so it's easier to aim |
+
+Items that build your score:
+
+| Item | Type | What it does |
+|---|---|---|
+| Coffee Mug | Desk item | +2 Synergy |
+| Stapler | Desk item | +5 Output on every merge |
+| Houseplant | Desk item | +1 Synergy for every day it's on your desk |
+| Shred | Memo | Tap a ball to remove it |
+| Rush Order | Memo | +3 papers today |
+
+Every boss has at least two answers. Copy Machine, Rush Order, and Coffee Mug help against Budget Cuts. Magnet, Org Chart, Shred, and Wild Sticky Note help against Reply All. Magnet and Wild Sticky Note help against Paper Jam.
+
+Working names for the score: Output is the base score from merges, Synergy is the multiplier, and Output times Synergy is your score. Synergy is the corporate word for two things being worth more together, which is what merging does.
+
+Ideas saved for updates: Swivel Chair (move your throwing spot), Corkboard Walls (bouncy walls), Recycling Bin (a second bin), Pencil Sharpener, Name Plate, Desk Lamp, Piggy Bank, Reorg, Approved, Peek, Bonus Check, and Cardstock.
+
+### 21. Training
+
+Locked: three Training courses that level up merges of a certain size, like Planet cards in Balatro.
+
+| Course | Affects merges that make | Each level gives |
+|---|---|---|
+| Filing 101 | 2s and 4s | +2 Output per merge |
+| Spreadsheet Training | 8s and 16s | +5 Output per merge |
+| Leadership Seminar | 32s and up | +10 Output and +1 Synergy per merge |
+
+Training shows up in the free picks and in the supply closet. Each pick raises that course by one level. The numbers are starting guesses.
+
+Why: there are only 6 desk items, so they would run out of the free picks by about week 2. Training never runs out, and it makes the core mechanic, merging, stronger.
+
+Offers never show a desk item you already own. Training fills those spots instead.
+
+### 22. Office upgrades
+
+Locked: five permanent upgrades, like Vouchers in Balatro. They last for the rest of the run.
+
+| Upgrade | Effect |
+|---|---|
+| Bigger Desk | One more desk item slot |
+| Second Inbox | One more memo slot |
+| Paper Supply Contract | Two more papers every day |
+| Bulk Discount | Supply closet items cost 25% less |
+| Window Office | See the numbers of your next 2 papers, even during Paper Jam |
+
+You can buy one per visit to the supply closet. Beating a boss also gives you one for free.
+
+Why: they give the supply closet something big to save paper clips for, and a free one after each boss makes reaching the next week feel like a step up.
+
+Left out of the base game: making a desk item stronger by picking it twice, unlocks between runs, and special versions of items. These can come in updates.
+
+## Still to decide
+
+These are in order. Each step depends on the ones before it.
+
+### Step 1: setup (tasks, not decisions)
+
+Done so far:
+
+- Godot 4.8 is installed.
+- The Godot project is set up in this folder, and git ignores Godot's cache folder.
+- The physics test (40 balls in a bin, in `stress_test/`) passed on the Mac on December 14, 2026. The pile settled with no shaking at 60 and 120 physics updates per second, even with the "sleep" setting off. Sleep freezes balls that stop moving, so turning it off is the harder test.
+
+Still to do:
+
+1. Install Godot's iPhone export templates (a 1.35 GB download).
+2. Run the physics test in the iPhone simulator. Xcode 16.4 can do this now.
+3. Update the Mac and Xcode, then run the test on the real iPhone.
+
+### Step 2: the first playable version
+
+5. Bin and ball sizes.
+6. Which number you get next (always 1, random small numbers, or shown in advance).
+7. How many papers you get each day, and how fast the quota grows from day to day.
+
+We pick a starting answer for each, build a rough version, then change the answers based on how it feels to play.
+
+### Step 3: content (after the iPhone test)
+
+8. Exact numbers for each item (tuned by playing).
+9. Prices in the supply closet and how many paper clips you earn each day.
+10. Exact numbers for each boss: how many papers Budget Cuts takes away, and how big each week's quota is.
+11. Exact numbers for Training and office upgrades (tuned by playing).
+
+### Step 4: look and sound (later)
+
+12. Sound and music style.
+13. Handwriting font for numbers and text.
+14. Screen layout: where the score, quota, and sticky notes sit.
+
+### Step 5: production
+
+15. Milestones: rough version, one polished level, then the full game.
+16. Full trademark check on the name "Negotium" (see the name section).

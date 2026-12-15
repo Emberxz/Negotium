@@ -14,3 +14,7 @@ build/
 
 # Environment
 .env
+
+# Godot
+.godot/
+test_screenshots/
