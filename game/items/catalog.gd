@@ -1,5 +1,5 @@
 class_name Catalog
-## Every item in the game. To add one, make its file in this folder and list it here.
+## Every item, office upgrade, and boss in the game. To add one, make its file and list it here.
 
 const ITEMS := [
 	# Items that change how you play.
@@ -20,10 +20,25 @@ const ITEMS := [
 	preload("res://game/items/leadership_seminar.gd"),
 ]
 
+# Office upgrades last the whole run. Bulk Discount waits for the supply closet.
+const UPGRADES := [
+	preload("res://game/upgrades/bigger_desk.gd"),
+	preload("res://game/upgrades/second_inbox.gd"),
+	preload("res://game/upgrades/paper_supply_contract.gd"),
+	preload("res://game/upgrades/window_office.gd"),
+]
+
+# One boss each Friday, in this order.
+const BOSSES := [
+	preload("res://game/bosses/budget_cuts.gd"),
+	preload("res://game/bosses/reply_all.gd"),
+	preload("res://game/bosses/paper_jam.gd"),
+]
+
 
 ## A fresh copy of every item, so each run starts with no levels or counters carried over.
-static func new_items() -> Array[Item]:
+static func new_items(scripts := ITEMS) -> Array[Item]:
 	var items: Array[Item] = []
-	for script in ITEMS:
+	for script in scripts:
 		items.append(script.new())
 	return items

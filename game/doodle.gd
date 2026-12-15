@@ -100,6 +100,28 @@ static func rainbow(canvas: CanvasItem, center: Vector2, radius: float, spin: fl
 		canvas.draw_colored_polygon(wedge, colors[i])
 
 
+## A blank paper ball with a "?" on it, for Paper Jam.
+static func mystery_ball(canvas: CanvasItem, center: Vector2, radius: float, seed: int) -> void:
+	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)
+	canvas.draw_circle(center, radius, Color.WHITE)
+	circle(canvas, center, radius, INK, 2.5, seed)
+	text(canvas, "?", center, int(radius * 1.1), RED_PEN)
+
+
+## A cross manager's face in red pen, for a boss's memo: frowning, with angry eyebrows and a tie.
+static func manager_face(canvas: CanvasItem, center: Vector2, size: float) -> void:
+	circle(canvas, center, size, RED_PEN, 4.0, 7)
+	var eye := size * 0.35
+	for side in [-1, 1]:
+		canvas.draw_circle(center + Vector2(side * eye, -size * 0.1), size * 0.07, RED_PEN)
+		line(canvas, center + Vector2(side * eye * 1.6, -size * 0.38), center + Vector2(side * eye * 0.4, -size * 0.25),
+				RED_PEN, 4.0, 8 + side)
+	arc(canvas, center + Vector2(0, size * 0.55), Vector2(size * 0.35, size * 0.2), PI * 1.15, PI * 1.85, RED_PEN, 4.0, 9)
+	var tie_top := center + Vector2(0, size)
+	canvas.draw_colored_polygon(PackedVector2Array([tie_top, tie_top + Vector2(-size * 0.15, size * 0.5),
+			tie_top + Vector2(0, size * 0.65), tie_top + Vector2(size * 0.15, size * 0.5)]), RED_PEN)
+
+
 ## A folded paper airplane pointing up, with its number on the wing.
 static func paper_airplane(canvas: CanvasItem, center: Vector2, size: float, number: int) -> void:
 	var nose := center + Vector2(0, -size)
@@ -127,14 +149,17 @@ static func sticky_note(canvas: CanvasItem, center: Vector2, size: float, label:
 		canvas.draw_rect(Rect2(corner + Vector2(3, 4), Vector2(size, size)), SHADOW)
 		canvas.draw_rect(Rect2(corner, Vector2(size, size)), STICKY_NOTE)
 		canvas.draw_rect(Rect2(corner, Vector2(size, size * 0.18)), Color(0, 0, 0, 0.04))  # The sticky strip.
-		# Shrink the writing until the longest word fits on one line, so "Houseplant" isn't cut off.
+		# Shrink the writing until the longest word fits on one line, so "Houseplant" isn't cut off,
+		# and until all the lines fit, so a long note like "Org Chart 16s 1/3" stays on the paper.
 		var font_size := 15
 		for word in label.split(" "):
 			while font_size > 9 and font().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size - 10:
 				font_size -= 1
-		# Center the lines up and down, so a three-line note like "Org Chart 4s 2/3" stays on the paper.
-		var height := font().get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 3).y
+		var height := font().get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 4).y
+		while font_size > 9 and height > size - 6:
+			font_size -= 1
+			height = font().get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 4).y
 		var first_line := (size - height) / 2.0 + font().get_ascent(font_size)
 		canvas.draw_multiline_string(font(), corner + Vector2(5, first_line), label,
-				HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 3, INK)
+				HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 4, INK)
 	canvas.draw_set_transform(Vector2.ZERO)

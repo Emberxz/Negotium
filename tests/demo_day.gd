@@ -33,7 +33,7 @@ func _run() -> void:
 	game.take(game.offers[0])
 	for title in ["Coffee Mug", "Org Chart", "Houseplant", "Stapler", "Shred", "Rush Order", "Filing 101",
 			"Paper Airplane", "Wild Sticky Note"]:
-		var owned := game.desk_items.any(func(item): return item.title == title)
+		var owned := (game.desk_items + game.courses).any(func(item): return item.title == title)
 		if not owned and (game.desk_items.size() < game.DESK_SLOTS or _item(title).kind != "Desk item"):
 			game.take(_item(title))
 	game.start_day(1)
@@ -59,6 +59,31 @@ func _run() -> void:
 	game.use_memo(0)  # Shred.
 	await create_timer(0.2).timeout
 	await _screenshot("shred_waiting_for_a_tap")
+
+	# Friday: the boss memo, then beating the boss.
+	game.start_day(4)
+	await create_timer(0.3).timeout
+	await _screenshot("budget_cuts_memo")
+	game.boss_memo = false
+	game.output = game.quota(4)
+	game.end_day()
+	await create_timer(game.DRAWER_SECONDS + 0.2).timeout
+	await _screenshot("boss_beaten_upgrade_drawer")
+
+	# Every office upgrade at once, then Paper Jam.
+	for title in ["Bigger Desk", "Second Inbox", "Window Office"]:
+		for upgrade in Catalog.new_items(Catalog.UPGRADES):
+			if upgrade.title == title and not game.owns(title):
+				game.take(upgrade)
+	game.start_day(13)
+	await create_timer(0.3).timeout
+	await _screenshot("extra_slots_and_window_office")
+	game.upgrades.clear()
+	game.start_day(14)
+	game.boss_memo = false
+	for i in 3:
+		await _throw_at(Vector2(300 + i * 60, game.BIN_TOP))
+	await _screenshot("paper_jam_hides_numbers")
 	quit()
 
 

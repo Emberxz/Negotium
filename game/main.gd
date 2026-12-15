@@ -3,6 +3,7 @@ extends Node2D
 ## One rough playable work week. Flick numbered paper up into the bin in front of you, merge
 ## matching numbers, and meet each day's quota before the papers run out or the bin overflows.
 ## After each day you take one thing from the desk drawer: a desk item, a memo, special paper, or Training.
+## Every Friday a boss changes one rule, and beating it earns an office upgrade.
 
 # Tuning. These are starting guesses, meant to be changed after playing.
 const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
@@ -41,9 +42,14 @@ const BIN_BOTTOM_RIGHT := 520.0
 const FLOOR_DIP := 22.0  # The bin's floor curves down this much in the middle, so balls roll together.
 const MERGE_POP := 250.0  # A merged ball hops up this fast, jostling its neighbors.
 const OFF_THE_PAGE := 1400.0
-const DESK_SLOTS := 5
-const MEMO_SLOTS := 2
-const SLOT_SIZE := 72.0
+const DESK_SLOTS := 5  # Bigger Desk adds one more.
+const MEMO_SLOTS := 2  # Second Inbox adds one more.
+const SLOT_GAP := 12.0  # Space between sticky notes. The notes shrink to fit when an upgrade adds a slot.
+const DESK_ROW := Rect2(86, 210, 420, 72)  # Where the desk item notes sit.
+const MEMO_ROW := Rect2(542, 210, 168, 72)
+const BOSS_PREVIEW := Rect2(420, 26, 280, 56)  # Top right corner, naming this week's boss.
+const EXTRA_PAPERS := 2  # Paper Supply Contract.
+const BOSS_REWARD_CHOICES := 2
 const DRAWER_TOP := 880.0  # The drawer slides up to here, so the bin stays visible while you choose.
 const DRAWER_SECONDS := 0.3
 const OFFER_SIZE := 200.0
@@ -64,6 +70,10 @@ var desk_items: Array[Item] = []
 var memos: Array[Item] = []
 var special_papers: Array[Item] = []  # Each one swaps a plain paper for a special one every day.
 var courses: Array[Item] = []  # Training you've taken. Taking a course again raises its level.
+var upgrades: Array[Item] = []  # Office upgrades. They last the whole run.
+var week_bosses: Array[Item] = []  # One boss for each week's Friday.
+var boss: Item = null  # Today's boss, only on a Friday.
+var boss_memo := false  # True while the boss's memo is up at the start of a Friday, before you tap it away.
 var offers: Array[Item] = []  # What's in the drawer after a day, waiting for you to take one.
 var drawer_seconds := 0.0  # How long the drawer has been sliding open.
 var shredding := false  # Set by the Shred memo: the next ball you tap gets shredded.
@@ -91,12 +101,14 @@ func _ready() -> void:
 	start_run()
 
 
-## Starts a new run: empty desk, no Training, back to Monday.
+## Starts a new run: empty desk, no Training, no upgrades, back to Monday.
 func start_run() -> void:
 	desk_items.clear()
 	memos.clear()
 	special_papers.clear()
 	courses.clear()
+	upgrades.clear()
+	week_bosses = Catalog.new_items(Catalog.BOSSES)
 	start_day(0)
 
 
@@ -116,8 +128,11 @@ func start_day(index: int) -> void:
 	for ball in get_balls():
 		ball.queue_free()
 
+	boss = week_bosses[index / DAYS.size()] if is_boss_day(index) else null
+	boss_memo = boss != null
+
 	stack.clear()
-	for i in PAPERS_PER_DAY:
+	for i in PAPERS_PER_DAY + (EXTRA_PAPERS if owns("Paper Supply Contract") else 0):
 		stack.append({number = NEW_PAPER_NUMBERS.pick_random(), special = ""})
 	# Each special paper you own swaps one plain paper for itself.
 	for i in mini(special_papers.size(), stack.size()):
@@ -167,6 +182,8 @@ func throw(velocity: Vector2, bend := 0.0) -> void:
 			end = end, seconds = 0.0}
 	paper_number = 0
 	paper_special = ""
+	for item in _working_items():
+		item.on_throw(self)
 
 
 ## How far a swipe bowed out to one side of a straight line. Positive means it bowed to the right.
@@ -214,6 +231,29 @@ func day_name(index: int) -> String:
 	return "Week %d %s" % [index / DAYS.size() + 1, DAYS[index % DAYS.size()]]
 
 
+## Every Friday is a boss day.
+func is_boss_day(index: int) -> bool:
+	return index % DAYS.size() == DAYS.size() - 1
+
+
+## Whether you have this office upgrade.
+func owns(upgrade_title: String) -> bool:
+	return upgrades.any(func(upgrade): return upgrade.title == upgrade_title)
+
+
+## Paper Jam hides numbers until they land, unless a Window Office lets you see them.
+func numbers_hidden() -> bool:
+	return boss != null and boss.hides_numbers() and not owns("Window Office")
+
+
+func desk_slots() -> int:
+	return DESK_SLOTS + (1 if owns("Bigger Desk") else 0)
+
+
+func memo_slots() -> int:
+	return MEMO_SLOTS + (1 if owns("Second Inbox") else 0)
+
+
 ## Synergy multiplies Output. It starts at 1, Training adds to it, and some desk items multiply it.
 ## Multipliers stack on each other, so a good build gets to big numbers fast, like Balatro's x Mult.
 func synergy() -> float:
@@ -234,18 +274,30 @@ func score(points: int, spot: Vector2) -> void:
 	_add_effect("+%d" % points, spot, Doodle.RED_PEN)
 
 
-## Checks the quota. If you made it, the drawer opens with three things to choose from.
+## Checks the quota. If you made it, the drawer opens with three things to choose from,
+## or with office upgrades after beating a boss.
 func end_day() -> void:
 	day_over = true
 	if final_score() < quota(day):
-		_lose("Missed the quota")
+		_lose("Missed the quota" if boss == null else "%s beat you" % boss.title)
 	elif day == WEEKS * DAYS.size() - 1:
 		run_over = true
-		message = "You survived the month!"
+		message = "You survived the quarter!"
 		message_hint = "Tap to play again"
 	else:
-		offers = make_offers()
+		offers = make_upgrade_offers() if boss else make_offers()
+		if offers.is_empty():
+			offers = make_offers()  # You already own every office upgrade.
 		drawer_seconds = 0.0
+
+
+## A few office upgrades you don't have yet, to choose from after beating a boss.
+func make_upgrade_offers() -> Array[Item]:
+	var pool := Catalog.new_items(Catalog.UPGRADES).filter(func(upgrade): return not owns(upgrade.title))
+	pool.shuffle()
+	var picked: Array[Item] = []
+	picked.assign(pool.slice(0, BOSS_REWARD_CHOICES))
+	return picked
 
 
 func _lose(reason: String) -> void:
@@ -279,10 +331,10 @@ func _offer_pool() -> Array[Item]:
 	for item in Catalog.new_items():
 		match item.kind:
 			"Desk item":
-				if desk_items.size() < DESK_SLOTS and not desk_items.any(func(owned): return owned.title == item.title):
+				if desk_items.size() < desk_slots() and not desk_items.any(func(owned): return owned.title == item.title):
 					pool.append(item)
 			"Memo":
-				if memos.size() < MEMO_SLOTS:
+				if memos.size() < memo_slots():
 					pool.append(item)
 			"Training":
 				# A course you've taken is offered again as itself, so taking it raises its level.
@@ -311,6 +363,7 @@ func take(item: Item) -> void:
 		"Desk item": desk_items.append(item)
 		"Memo": memos.append(item)
 		"Special paper": special_papers.append(item)
+		"Office upgrade": upgrades.append(item)
 		"Training":
 			if item in courses:
 				item.level += 1
@@ -368,9 +421,10 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 		item.on_merge(self, ball, [a, b])
 
 
-## Desk items and Training are always working. Memos wait to be tapped, and special paper is in your stack.
+## Desk items, Training, and a Friday boss are always working. Memos wait to be tapped,
+## special paper is in your stack, and office upgrades are checked by name.
 func _working_items() -> Array[Item]:
-	return desk_items + courses
+	return desk_items + courses + ([boss] if boss else [])
 
 
 func _deal_paper() -> void:
@@ -485,7 +539,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	# A phone has no hover, so a finger shows the description only while it's down.
 	pointer = spot if event.pressed else Vector2(-1, -1)
 
-	if day_over:
+	if boss_memo:
+		if event.pressed:
+			boss_memo = false  # Tapping the memo away starts the boss day.
+	elif day_over:
 		if event.pressed:
 			_tap_after_day(spot)
 	elif not event.pressed and swiping:
@@ -528,13 +585,15 @@ func _tap_after_day(spot: Vector2) -> void:
 ## The item under this spot: a desk item, a memo, or a name on the Training line. Null if none.
 func item_at(spot: Vector2) -> Item:
 	for i in desk_items.size():
-		if _slot_rect(_desk_slot(i)).has_point(spot):
+		if _slot_rect(_desk_slot(i), _desk_note_size()).has_point(spot):
 			return desk_items[i]
 	if _memo_at(spot) >= 0:
 		return memos[_memo_at(spot)]
 	for note in _pencil_notes():
 		if note.rect.has_point(spot):
 			return note.item
+	if BOSS_PREVIEW.has_point(spot):
+		return week_bosses[day / DAYS.size()]
 	return null
 
 
@@ -550,27 +609,47 @@ func _pencil_notes() -> Array:
 	return notes
 
 
-func _slot_rect(center: Vector2) -> Rect2:
-	return Rect2(center - Vector2.ONE * SLOT_SIZE / 2.0, Vector2.ONE * SLOT_SIZE)
+func _slot_rect(center: Vector2, size: float) -> Rect2:
+	return Rect2(center - Vector2.ONE * size / 2.0, Vector2.ONE * size)
+
+
+## The middle of a sticky note slot in a row. The notes get closer together when a row has more of them.
+func _slot_in_row(row: Rect2, count: int, index: int) -> Vector2:
+	var spacing := minf(84.0, row.size.x / count)
+	return Vector2(row.position.x + spacing * (index + 0.5), row.get_center().y)
+
+
+func _note_size(row: Rect2, count: int) -> float:
+	return minf(84.0, row.size.x / count) - SLOT_GAP
 
 
 func _desk_slot(index: int) -> Vector2:
-	return Vector2(122 + index * 84, 246)
+	return _slot_in_row(DESK_ROW, desk_slots(), index)
+
+
+func _desk_note_size() -> float:
+	return _note_size(DESK_ROW, desk_slots())
+
+
+func _memo_note_size() -> float:
+	return _note_size(MEMO_ROW, memo_slots())
 
 
 func _memo_at(spot: Vector2) -> int:
 	for i in memos.size():
-		if _slot_rect(_memo_slot(i)).has_point(spot):
+		if _slot_rect(_memo_slot(i), _memo_note_size()).has_point(spot):
 			return i
 	return -1
 
 
 func _memo_slot(index: int) -> Vector2:
-	return Vector2(578 + index * 84, 246)
+	return _slot_in_row(MEMO_ROW, memo_slots(), index)
 
 
+## Where an offer sits in the drawer. Two offers sit in the middle, three fill the row.
 func _offer_rect(index: int) -> Rect2:
-	return Rect2(Vector2(30 + index * 230, DRAWER_TOP + 90), Vector2(OFFER_SIZE, OFFER_SIZE))
+	var left := 360.0 - (offers.size() * 230 - 30) / 2.0
+	return Rect2(Vector2(left + index * 230, DRAWER_TOP + 90), Vector2(OFFER_SIZE, OFFER_SIZE))
 
 
 func _skip_rect() -> Rect2:
@@ -649,17 +728,24 @@ func _draw_score() -> void:
 	draw_string(font, Vector2(84, 160), "Output %d  x  Synergy %s" % [output, String.num(synergy(), 2)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
 
+	# This week's boss, in red pen in the top right, so you can plan for Friday all week.
+	var heading := "Today's boss" if boss else "Friday's boss"
+	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 18), heading, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
+			16, Doodle.PENCIL)
+	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 46), week_bosses[day / DAYS.size()].title,
+			HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x, 26, Doodle.RED_PEN)
+
 
 func _draw_upgrades() -> void:
 	var font := Doodle.font()
 	draw_string(font, Vector2(84, 196), "Desk", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	draw_string(font, Vector2(540, 196), "Memos (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
-	for i in DESK_SLOTS:
+	for i in desk_slots():
 		var label := desk_items[i].label() if i < desk_items.size() else ""
-		Doodle.sticky_note(self, _desk_slot(i), SLOT_SIZE, label, i)
-	for i in MEMO_SLOTS:
+		Doodle.sticky_note(self, _desk_slot(i), _desk_note_size(), label, i)
+	for i in memo_slots():
 		var label := memos[i].title if i < memos.size() else ""
-		Doodle.sticky_note(self, _memo_slot(i), SLOT_SIZE, label, 10 + i)
+		Doodle.sticky_note(self, _memo_slot(i), _memo_note_size(), label, 10 + i)
 
 	for note in _pencil_notes():
 		draw_string(font, note.rect.position + Vector2(0, 18), note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
@@ -703,12 +789,17 @@ func _draw_hand() -> void:
 	if not stack.is_empty():
 		Doodle.text(self, "next", Vector2(590, 1060), 22, Doodle.PENCIL)
 		_draw_paper(self, Vector2(590, 1115), stack[-1].number, stack[-1].special, 0.9, 98)
+	if owns("Window Office") and stack.size() > 1:
+		_draw_paper(self, Vector2(670, 1120), stack[-2].number, stack[-2].special, 0.6, 97)
 
 
 ## A paper before it lands: a paper airplane, a wild sticky note, or a plain numbered ball.
+## During Paper Jam it's a blank ball with a "?", the size of a 1, so its size can't give it away.
 func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String, size: float, seed: int) -> void:
 	var radius := Ball.radius_for(number) * size
-	if special == "Paper Airplane":
+	if numbers_hidden():
+		Doodle.mystery_ball(canvas, spot, Ball.radius_for(1) * size, seed)
+	elif special == "Paper Airplane":
 		Doodle.paper_airplane(canvas, spot, radius * 1.3, number)
 	else:
 		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note")
@@ -769,7 +860,9 @@ func _draw_overlay() -> void:
 	if pointed and not swiping and offers.is_empty():
 		_draw_description(pointed)
 
-	if not offers.is_empty():
+	if boss_memo:
+		_draw_boss_memo()
+	elif not offers.is_empty():
 		_draw_drawer()
 	elif message != "":
 		Doodle.sticky_note(overlay, Vector2(360, 600), 380, " ", 3)
@@ -796,6 +889,23 @@ func _draw_description(item: Item) -> void:
 			380, 20, -1, Doodle.INK)
 
 
+## The red pen memo that opens a boss day: the manager's face, their name, and today's rule.
+func _draw_boss_memo() -> void:
+	overlay.draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.6))
+	overlay.draw_set_transform(Vector2(360, 600), -0.04)
+	var sheet := Rect2(-230, -260, 460, 520)
+	overlay.draw_rect(Rect2(sheet.position + Vector2(6, 8), sheet.size), Doodle.SHADOW)
+	overlay.draw_rect(sheet, Color.WHITE)
+	overlay.draw_rect(sheet.grow(-12), Doodle.RED_PEN, false, 3.0)
+	Doodle.text(overlay, "MEMO", Vector2(0, -210), 40, Doodle.RED_PEN)
+	Doodle.manager_face(overlay, Vector2(0, -95), 70)
+	Doodle.text(overlay, "From: " + boss.title, Vector2(0, 30), 36, Doodle.INK)
+	overlay.draw_multiline_string(Doodle.font(), Vector2(-190, 90), boss.about, HORIZONTAL_ALIGNMENT_CENTER, 380, 28, -1,
+			Doodle.INK)
+	Doodle.text(overlay, "Tap to start", Vector2(0, 215), 24, Doodle.PENCIL)
+	overlay.draw_set_transform(Vector2.ZERO)
+
+
 ## The desk drawer that slides up after a good day, holding three offers on sticky notes.
 func _draw_drawer() -> void:
 	var opened := ease(minf(drawer_seconds / DRAWER_SECONDS, 1.0), 0.4)  # Fast at first, then settles.
@@ -807,7 +917,10 @@ func _draw_drawer() -> void:
 	Doodle.line(overlay, box.position, box.position + Vector2(box.size.x, 0), Doodle.INK, 3.0, 31)
 	Doodle.line(overlay, box.position, box.position + Vector2(0, box.size.y), Doodle.INK, 3.0, 32)
 	Doodle.line(overlay, box.end - Vector2(0, box.size.y), box.end, Doodle.INK, 3.0, 33)
-	Doodle.text(overlay, "Quota met!  Take one for %s" % DAYS[(day + 1) % DAYS.size()], Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
+	var heading := "Quota met!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
+	if boss:
+		heading = "%s beaten!  Take an office upgrade" % boss.title
+	Doodle.text(overlay, heading, Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
 
 	for i in offers.size():
 		var item := offers[i]

@@ -242,13 +242,62 @@ func _run() -> void:
 	_click(game, game._memo_slot(0), false)
 	_check(game.memos.is_empty() and game.papers_left == game.PAPERS_PER_DAY + 3, "a quick tap uses the memo")
 
+	# Bosses: one every Friday, introduced by a memo you tap away.
+	game.start_run()
+	_check(game.boss == null and not game.is_boss_day(3), "Thursday has no boss")
+	game.start_day(4)
+	_check(game.boss.title == "Budget Cuts" and game.boss_memo, "week 1 Friday opens with Budget Cuts' memo")
+	_click(game, Vector2(360, 1150), true)
+	_check(not game.boss_memo and not game.swiping, "tapping the memo away doesn't start a throw")
+	_check(game.papers_left == game.PAPERS_PER_DAY - 4, "Budget Cuts takes 4 papers away")
+
+	game.start_day(9)
+	_check(game.boss.title == "Reply All", "week 2 Friday is Reply All")
+	game.throw((rim_middle - game.THROW_SPOT) / game.AIM_SCALE)
+	balls = game.get_balls()
+	_check(balls.size() == 1 and balls[0].number == 1, "Reply All drops an extra 1 with every throw")
+
+	game.start_day(14)
+	_check(game.boss.title == "Paper Jam" and game.numbers_hidden(), "week 3 Friday is Paper Jam, hiding numbers")
+	game.take(_item_from(Catalog.UPGRADES, "Window Office"))
+	_check(not game.numbers_hidden(), "a Window Office sees through Paper Jam")
+
+	# Beating a boss offers 2 office upgrades you don't own. Losing to one ends the run.
+	game.start_run()
+	game.take(_item_from(Catalog.UPGRADES, "Bigger Desk"))
+	game.start_day(4)
+	game.output = game.quota(4)
+	game.end_day()
+	var all_upgrades: bool = game.offers.all(func(item): return item.kind == "Office upgrade")
+	var no_owned: bool = not game.offers.any(func(item): return item.title == "Bigger Desk")
+	_check(game.offers.size() == 2 and all_upgrades and no_owned, "beating a boss offers 2 new office upgrades")
+	game.start_day(9)
+	game.output = 0
+	game.end_day()
+	_check(game.run_over and game.message == "Reply All beat you", "losing to a boss ends the run")
+
+	# Office upgrades.
+	game.start_run()
+	for title in ["Bigger Desk", "Second Inbox", "Paper Supply Contract"]:
+		game.take(_item_from(Catalog.UPGRADES, title))
+	_check(game.desk_slots() == 6 and game.memo_slots() == 3, "Bigger Desk and Second Inbox add a slot each")
+	game.start_day(0)
+	_check(game.papers_left == game.PAPERS_PER_DAY + 2, "Paper Supply Contract adds 2 papers a day")
+	var last_desk: Rect2 = game._slot_rect(game._desk_slot(5), game._desk_note_size())
+	var first_memo: Rect2 = game._slot_rect(game._memo_slot(0), game._memo_note_size())
+	_check(last_desk.end.x < first_memo.position.x, "the extra slots still fit without overlapping")
+
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)
 
 
 ## A fresh item from the catalog, by its title.
 func _item(title: String) -> Item:
-	for item in Catalog.new_items():
+	return _item_from(Catalog.ITEMS, title)
+
+
+func _item_from(scripts: Array, title: String) -> Item:
+	for item in Catalog.new_items(scripts):
 		if item.title == title:
 			return item
 	return null

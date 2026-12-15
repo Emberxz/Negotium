@@ -218,6 +218,10 @@ The order goes from easiest to understand to hardest. Budget Cuts only changes a
 
 Beating a boss gives you a free office upgrade (see section 22) and progress toward a promotion. Bosses get harder through bigger quotas, not extra rules.
 
+How a boss shows up (locked Dec 15, 2026): Friday opens with a red pen memo from the manager, showing their face, their name, and the rule. Tap it away to start. All week, the top right corner names Friday's boss in red, so you can plan for it. Hovering over or holding the name shows the rule. The memo beat a manager peeking in from the edge all day, which covered the bin, and a red-inked page, which gave the boss no face.
+
+Starting numbers, to tune by playing: Budget Cuts takes 4 of your 12 papers. Reply All drops a plain 1 at a random spot along the mouth with every throw, even a miss. Paper Jam shows a blank ball with a "?" in your hand, in the next slot, and in the air, all the size of a 1, so the size can't give the number away.
+
 Paper Jam has one risk: hidden numbers can feel random instead of fair. To keep it fair, every number shows as soon as its ball lands, so you can always see the whole bin.
 
 Ideas saved for later bosses or items: The Micromanager (the bin slides back and forth), The Merger (the bin narrows halfway through the day), Desk Fan (wind), "SEE ME" (a note blocks part of the bin), IT Outage (no aiming line), Mandatory Meeting (a lid covers the bin now and then), Hot Desking (the bin moves after every throw), and The Audit (merges score half).
@@ -294,7 +298,9 @@ Locked: five permanent upgrades, like Vouchers in Balatro. They last for the res
 | Bulk Discount | Supply closet items cost 25% less |
 | Window Office | See the numbers of your next 2 papers, even during Paper Jam |
 
-You can buy one per visit to the supply closet. Beating a boss also gives you one for free.
+You can buy one per visit to the supply closet. Beating a boss also gives you one for free: the drawer offers 2 you don't own yet, and you pick 1 (locked Dec 15, 2026). Two beat three because with only 5 upgrades, three would show most of them every time.
+
+Bigger Desk and Second Inbox add a slot, and the sticky notes shrink a little so the row still fits. Bulk Discount waits until the supply closet is built, because until then it would do nothing.
 
 Why: they give the supply closet something big to save paper clips for, and a free one after each boss makes reaching the next week feel like a step up.
 
