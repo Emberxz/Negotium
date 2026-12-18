@@ -100,6 +100,20 @@ static func rainbow(canvas: CanvasItem, center: Vector2, radius: float, spin: fl
 		canvas.draw_colored_polygon(wedge, colors[i])
 
 
+## A crumpled paper ball with nothing written on it, for Paperwork Pileup.
+static func junk_ball(canvas: CanvasItem, center: Vector2, radius: float, seed: int, spin := 0.0) -> void:
+	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)
+	canvas.draw_circle(center, radius, Color.WHITE)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in 6:  # More creases than a numbered ball, so it reads as scrap.
+		var angle := rng.randf() * TAU + spin
+		var from := center + Vector2.from_angle(angle) * radius * 0.9
+		var to := center + Vector2.from_angle(angle + rng.randf_range(0.5, 1.2)) * radius * 0.3
+		canvas.draw_line(from, to, Color(INK, 0.45), 1.5, true)
+	circle(canvas, center, radius, INK, 2.5, seed)
+
+
 ## A blank paper ball with a "?" on it, for Paper Jam.
 static func mystery_ball(canvas: CanvasItem, center: Vector2, radius: float, seed: int) -> void:
 	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)

@@ -7,9 +7,9 @@ extends Node2D
 
 # Tuning. These are starting guesses, meant to be changed after playing.
 const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-const WEEKS := 3
+const WEEKS := 4  # A month. Each run picks this many bosses at random, one for each Friday.
 # The quota jumps 5 times each new week, like Balatro's antes, and climbs a little each day within a week.
-const WEEK_QUOTAS := [20, 100, 500]  # Monday's quota in each week.
+const WEEK_QUOTAS := [20, 100, 500, 2500]  # Monday's quota in each week.
 const DAY_QUOTA_STEPS := [1.0, 1.25, 1.5, 1.75, 2.0]  # Each day's quota as a multiple of that Monday's.
 const PAPERS_PER_DAY := 12
 const NEW_PAPER_NUMBERS := [1, 1, 1, 2, 2, 4]  # Picked at random, so 1s are most common.
@@ -26,6 +26,12 @@ const HARDEST_DROP := 900.0  # A harder throw slams the pile, which can knock ba
 const SECONDS_TO_SETTLE := 3.0  # Wait after the last throw before the day ends.
 const SECONDS_OVER_RIM_TO_OVERFLOW := 1.5
 const EFFECT_SECONDS := 0.9
+# Points scored at the same moment count up one by one into spots stacked above the ball, then show their total.
+const POP_STEP := 0.25  # Seconds between each part of a count-up.
+const POP_SPOTS := 3  # A 4th part reuses the 1st spot.
+const POP_RISE := 50.0  # How far above the ball the 1st spot is.
+const POP_GAP := 36.0  # Space between spots.
+const SAME_MOMENT_SPOT := 80.0  # Points scored this close together in the same frame join one count-up.
 const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a graze still merges.
 
 # Layout on the 720 x 1280 screen, held upright in one hand.
@@ -68,7 +74,10 @@ var paper_number := 0  # The paper in your hand. 0 while one is in the air.
 var paper_special := ""  # "" for plain paper, or the special paper's title, like "Paper Airplane".
 var stack := []  # Today's papers still to come, as {number, special}. The next one is at the back.
 var flight := {}  # The paper in the air: its number, where it's aimed, its curved path, and seconds so far.
-var effects := []  # Short-lived marks on the page, like "+8" after a merge or "Short!" after a miss.
+var effects := []  # Short-lived marks on the page, like "Short!" after a miss.
+var tallies := []  # Count-ups of points scored together, as {spot, parts, frame, seconds}.
+var squeeze := 0.0  # How far each side of the bin has been pushed in (The Merger).
+var sides: Array[AnimatableBody2D] = []  # The bin's left and right walls, which can move in.
 var desk_items: Array[Item] = []
 var memos: Array[Item] = []
 var special_papers: Array[Item] = []  # Each one swaps a plain paper for a special one every day.
@@ -111,7 +120,9 @@ func start_run() -> void:
 	special_papers.clear()
 	courses.clear()
 	upgrades.clear()
-	week_bosses = Catalog.new_items(Catalog.BOSSES)
+	var bosses := Catalog.new_items(Catalog.BOSSES)
+	bosses.shuffle()
+	week_bosses = bosses.slice(0, WEEKS)
 	start_day(0)
 
 
@@ -123,7 +134,11 @@ func start_day(index: int) -> void:
 	synergy_today = 0.0
 	flight = {}
 	effects.clear()
+	tallies.clear()
 	offers.clear()
+	squeeze = 0.0
+	for side in sides:
+		side.position = Vector2.ZERO
 	shredding = false
 	day_over = false
 	run_over = false
@@ -175,10 +190,10 @@ func throw(velocity: Vector2, bend := 0.0) -> void:
 		bend = 0.0  # A paper airplane flies straight.
 	papers_left -= 1
 	var straight := THROW_SPOT + velocity * AIM_SCALE
-	var aim := straight + Vector2(bend * CURVE_SCALE, 0)
+	var aim := straight + Vector2(bend * CURVE_SCALE + wind(), 0)
 	if airplane:
 		# It glides in from anywhere, so it can't fall short or go wide.
-		aim = Vector2(clampf(aim.x, BIN_TOP_LEFT - WIDE_LIMIT, BIN_TOP_RIGHT + WIDE_LIMIT), minf(aim.y, BIN_TOP + SHORT_LIMIT))
+		aim = Vector2(clampf(aim.x, mouth_left() - WIDE_LIMIT, mouth_right() + WIDE_LIMIT), minf(aim.y, BIN_TOP + SHORT_LIMIT))
 	var end := aim
 	match landing_result(aim):
 		"in": end = wall_hit(aim, paper_number)
@@ -214,7 +229,7 @@ func throw_power(aim: Vector2) -> float:
 ## aimed a little past the side of the mouth is pulled back inside it.
 func wall_hit(aim: Vector2, number := 1) -> Vector2:
 	var radius := Ball.radius_for(number)
-	var x := clampf(aim.x, BIN_TOP_LEFT + radius, BIN_TOP_RIGHT - radius)
+	var x := clampf(aim.x, mouth_left() + radius, mouth_right() - radius)
 	return Vector2(x, lerpf(BIN_TOP + MOUTH_DEPTH * 0.5, BIN_TOP - MOUTH_DEPTH * 0.8, throw_power(aim)))
 
 
@@ -222,12 +237,26 @@ func wall_hit(aim: Vector2, number := 1) -> Vector2:
 func landing_result(aim: Vector2) -> String:
 	if aim.y > BIN_TOP + SHORT_LIMIT:
 		return "Short!"
-	if aim.x < BIN_TOP_LEFT - WIDE_LIMIT or aim.x > BIN_TOP_RIGHT + WIDE_LIMIT:
+	if aim.x < mouth_left() - WIDE_LIMIT or aim.x > mouth_right() + WIDE_LIMIT:
 		return "Wide!"
 	return "in"
 
 
-## The quota for a day of the run: 0 is week 1 Monday, 14 is week 3 Friday.
+## The left and right edges of the bin's mouth. The Merger pushes them in.
+func mouth_left() -> float:
+	return BIN_TOP_LEFT + squeeze
+
+
+func mouth_right() -> float:
+	return BIN_TOP_RIGHT - squeeze
+
+
+## How far today's wind pushes each throw sideways (Desk Fan). Negative blows left.
+func wind() -> float:
+	return boss.wind() if boss else 0.0
+
+
+## The quota for a day of the run: 0 is week 1 Monday, 19 is week 4 Friday.
 func quota(index: int) -> int:
 	return int(WEEK_QUOTAS[index / DAYS.size()] * DAY_QUOTA_STEPS[index % DAYS.size()])
 
@@ -277,7 +306,12 @@ func final_score() -> int:
 ## Adds points to Output and pops them up on the page.
 func score(points: int, spot: Vector2) -> void:
 	output += points
-	_add_effect("+%d" % points, spot, Doodle.RED_PEN)
+	var frame := Engine.get_process_frames()
+	for tally in tallies:
+		if tally.frame == frame and tally.spot.distance_to(spot) < SAME_MOMENT_SPOT:
+			tally.parts.append(points)  # Like a merge's Stapler bonus: it joins the merge's count-up.
+			return
+	tallies.append({spot = spot, parts = [points], frame = frame, seconds = 0.0})
 
 
 ## Checks the quota. If you made it, the drawer opens with three things to choose from,
@@ -288,7 +322,7 @@ func end_day() -> void:
 		_lose("Missed the quota" if boss == null else "%s beat you" % boss.title)
 	elif day == WEEKS * DAYS.size() - 1:
 		run_over = true
-		message = "You survived the quarter!"
+		message = "You survived the month!"
 		message_hint = "Tap to play again"
 	else:
 		offers = make_upgrade_offers() if boss else make_offers()
@@ -485,6 +519,9 @@ func _process(delta: float) -> void:
 	for effect in effects:
 		effect.seconds += delta
 	effects = effects.filter(func(effect): return effect.seconds < EFFECT_SECONDS)
+	for tally in tallies:
+		tally.seconds += delta
+	tallies = tallies.filter(func(tally): return tally.seconds < POP_STEP * tally.parts.size() + EFFECT_SECONDS)
 
 	if not flight.is_empty():
 		flight.seconds += delta
@@ -502,6 +539,9 @@ func _physics_process(delta: float) -> void:
 		return
 	for item in _working_items():
 		item.on_physics(self, delta)
+	if sides.size() == 2:
+		sides[0].position.x = squeeze
+		sides[1].position.x = -squeeze
 	_merge_touching_twins()
 	for ball in get_balls():
 		if ball.position.y > OFF_THE_PAGE:
@@ -509,7 +549,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if _under_floor(ball):
 			# A big crush squeezed it through the floor. Spilled balls fall outside the corners, so this one belongs inside.
-			ball.position = Vector2(clampf(ball.position.x, BIN_BOTTOM_LEFT, BIN_BOTTOM_RIGHT), BIN_BOTTOM - ball.radius())
+			ball.position = Vector2(clampf(ball.position.x, BIN_BOTTOM_LEFT + squeeze, BIN_BOTTOM_RIGHT - squeeze), BIN_BOTTOM - ball.radius())
 			ball.linear_velocity = Vector2.ZERO
 		ball.time_over_rim = ball.time_over_rim + delta if _resting_over_rim(ball) else 0.0
 		if ball.time_over_rim > SECONDS_OVER_RIM_TO_OVERFLOW:
@@ -525,6 +565,8 @@ func _merge_touching_twins() -> void:
 		for j in range(i + 1, balls.size()):
 			var a: Ball = balls[i]
 			var b: Ball = balls[j]
+			if a.junk or b.junk or (a.size > 0 and b.size > 0):
+				continue  # Junk never merges, and Reply All's big 1s only merge with your own 1s.
 			if (a.number == b.number or a.wild or b.wild) and touching(a, b):
 				_merge(a, b)
 
@@ -535,7 +577,7 @@ func _under_floor(ball: Ball) -> bool:
 
 
 func _resting_over_rim(ball: Ball) -> bool:
-	var inside_bin := ball.position.x > BIN_TOP_LEFT and ball.position.x < BIN_TOP_RIGHT
+	var inside_bin := ball.position.x > mouth_left() and ball.position.x < mouth_right()
 	var above_rim := ball.position.y - ball.radius() < BIN_TOP
 	var resting := ball.linear_velocity.length() < 30.0
 	return inside_bin and above_rim and resting
@@ -672,26 +714,36 @@ func _skip_rect() -> Rect2:
 
 
 func _build_bin() -> void:
-	var walls := StaticBody2D.new()
-	add_child(walls)
-	var pieces := []
 	for side in [[Vector2(BIN_TOP_LEFT, BIN_TOP), Vector2(BIN_BOTTOM_LEFT, BIN_BOTTOM), Vector2.LEFT],
 			[Vector2(BIN_TOP_RIGHT, BIN_TOP), Vector2(BIN_BOTTOM_RIGHT, BIN_BOTTOM), Vector2.RIGHT]]:
 		var top: Vector2 = side[0]
 		var bottom: Vector2 = side[1]
 		var outward: Vector2 = side[2] * SIDE_THICKNESS
-		pieces.append(_block([top, bottom, bottom + outward]))
-		# The corner under it, so the side and the floor leave no diagonal gap between them.
-		pieces.append(_block([bottom, bottom + outward, bottom + outward + Vector2.DOWN * FLOOR_THICKNESS, bottom + Vector2.DOWN * FLOOR_THICKNESS]))
+		# Each side is its own body so The Merger can slide it in, pushing the balls along.
+		var body := AnimatableBody2D.new()
+		add_child(body)
+		_add_blocks(body, [
+			_block([top, bottom, bottom + outward]),
+			# The corner under it, so the side and the floor leave no diagonal gap between them.
+			_block([bottom, bottom + outward, bottom + outward + Vector2.DOWN * FLOOR_THICKNESS, bottom + Vector2.DOWN * FLOOR_THICKNESS]),
+		])
+		sides.append(body)
 	# The curved floor is a chain of short straight pieces following the drawn curve.
+	var floor_body := StaticBody2D.new()
+	add_child(floor_body)
 	var curve := _floor_curve()
+	var down := Vector2.DOWN * FLOOR_THICKNESS
+	var pieces := []
 	for i in curve.size() - 1:
-		var down := Vector2.DOWN * FLOOR_THICKNESS
 		pieces.append(_block([curve[i], curve[i + 1], curve[i + 1] + down, curve[i] + down]))
-	for piece in pieces:
+	_add_blocks(floor_body, pieces)
+
+
+func _add_blocks(body: PhysicsBody2D, blocks: Array) -> void:
+	for block in blocks:
 		var shape := CollisionShape2D.new()
-		shape.shape = piece
-		walls.add_child(shape)
+		shape.shape = block
+		body.add_child(shape)
 
 
 ## A solid block with these corners.
@@ -712,7 +764,7 @@ func _floor_curve() -> PackedVector2Array:
 ## A point on the curved floor: 0 is the bottom left corner, 1 the bottom right.
 func _floor_point(t: float) -> Vector2:
 	var angle := lerpf(PI, 0.0, t)
-	var half_width := (BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0
+	var half_width := (BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0 - squeeze
 	return Vector2(360, BIN_BOTTOM) + Vector2(cos(angle) * half_width, sin(angle) * FLOOR_DIP)
 
 
@@ -776,10 +828,10 @@ func _draw_upgrades() -> void:
 
 
 func _draw_bin() -> void:
-	var top_left := Vector2(BIN_TOP_LEFT, BIN_TOP)
-	var top_right := Vector2(BIN_TOP_RIGHT, BIN_TOP)
-	var bottom_left := Vector2(BIN_BOTTOM_LEFT, BIN_BOTTOM)
-	var bottom_right := Vector2(BIN_BOTTOM_RIGHT, BIN_BOTTOM)
+	var top_left := Vector2(mouth_left(), BIN_TOP)
+	var top_right := Vector2(mouth_right(), BIN_TOP)
+	var bottom_left := Vector2(BIN_BOTTOM_LEFT + squeeze, BIN_BOTTOM)
+	var bottom_right := Vector2(BIN_BOTTOM_RIGHT - squeeze, BIN_BOTTOM)
 
 	# Faint wire mesh, the sides, the round bottom, and the far half of the oval mouth.
 	# The near half of the mouth is drawn over the balls, in _draw_overlay, so the bin looks round.
@@ -790,7 +842,7 @@ func _draw_bin() -> void:
 		draw_line(rim, _floor_point(t), Color(Doodle.INK, 0.12), 1.5)
 	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 1)
 	Doodle.line(self, top_right, bottom_right, Doodle.INK, 3.0, 2)
-	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2((BIN_BOTTOM_RIGHT - BIN_BOTTOM_LEFT) / 2.0, FLOOR_DIP), 0, PI,
+	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2((bottom_right.x - bottom_left.x) / 2.0, FLOOR_DIP), 0, PI,
 			Doodle.INK, 3.0, 3)
 	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, Doodle.INK, 3.0, 4)
 
@@ -800,11 +852,13 @@ func _draw_hand() -> void:
 		if swiping:
 			# Gray pencil aim line pointing where your finger is pulling.
 			var pull := swipe_now - swipe_start
-			if pull.length() > 10:
+			if pull.length() > 10 and not (boss and boss.hides_aim()):
 				draw_dashed_line(THROW_SPOT, THROW_SPOT + pull.normalized() * 220, Doodle.PENCIL, 2.0, 10.0)
 		_draw_paper(self, THROW_SPOT, paper_number, paper_special, IN_HAND_SCALE, 99)
 		if papers_left == PAPERS_PER_DAY and day == 0:
 			Doodle.text(self, "flick up!", THROW_SPOT + Vector2(0, 80), 26, Doodle.PENCIL)
+	if wind() != 0.0:
+		Doodle.text(self, "wind  >>>" if wind() > 0 else "<<<  wind", Vector2(360, 990), 28, Doodle.RED_PEN)
 
 	_draw_inbox_tray()
 	if not stack.is_empty():
@@ -856,7 +910,24 @@ func _draw_inbox_tray() -> void:
 
 
 func _mouth_radii() -> Vector2:
-	return Vector2((BIN_TOP_RIGHT - BIN_TOP_LEFT) / 2.0, MOUTH_DEPTH)
+	return Vector2((mouth_right() - mouth_left()) / 2.0, MOUTH_DEPTH)
+
+
+## Pops each part of a count-up into the next of the spots above the ball, one after another,
+## then shows their total once they're all in. A single part just floats up and fades.
+func _draw_tally(tally: Dictionary) -> void:
+	var parts: Array = tally.parts
+	var all_in_at := POP_STEP * parts.size()
+	if parts.size() == 1 or tally.seconds >= all_in_at:
+		var t: float = maxf(0.0, tally.seconds - all_in_at) / EFFECT_SECONDS if parts.size() > 1 else tally.seconds / EFFECT_SECONDS
+		var total: int = parts.reduce(func(sum, part): return sum + part, 0)
+		Doodle.text(overlay, "+%d" % total, tally.spot - Vector2(0, POP_RISE + 50 * t), 34 if parts.size() == 1 else 46,
+				Color(Doodle.RED_PEN, 1.0 - t))
+		return
+	var shown := mini(parts.size(), int(tally.seconds / POP_STEP) + 1)
+	for i in range(maxi(0, shown - POP_SPOTS), shown):
+		var spot: Vector2 = tally.spot - Vector2(0, POP_RISE + POP_GAP * (i % POP_SPOTS))
+		Doodle.text(overlay, "+%d" % parts[i], spot, 34, Doodle.RED_PEN)
 
 
 ## A point along the paper's curved path: 0 is your hand, 1 is where it ends.
@@ -876,6 +947,8 @@ func _draw_overlay() -> void:
 	for effect in effects:
 		var t: float = effect.seconds / EFFECT_SECONDS
 		Doodle.text(overlay, effect.words, effect.spot - Vector2(0, 50 * t), 34, Color(effect.color, 1.0 - t))
+	for tally in tallies:
+		_draw_tally(tally)
 
 	var pointed := item_at(pointer)
 	if pointed and not swiping and offers.is_empty():

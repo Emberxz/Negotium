@@ -68,7 +68,7 @@ Locked: an office.
 
 | Game part | Office version |
 |---|---|
-| One run | One quarter at Negotium Inc. |
+| One run | One month at Negotium Inc. |
 | One round | One workday |
 | Target score | The daily quota, written in red pen |
 | Merge ladder (small to big) | Sticky note, memo, report, binder, archive box |
@@ -178,8 +178,8 @@ Locked:
 
 Locked:
 
-- A run is one quarter: three work weeks, with a boss every Friday.
-- You win by beating all three bosses in a row. Losing to any boss ends the run.
+- A run is one month: four work weeks, with a boss every Friday.
+- You win by beating all four bosses in a row. Losing to any boss ends the run.
 - After a win you can keep playing in Overtime, an infinite mode. Each week the quotas rise and bosses return in harder combinations. Overtime ends when you lose, and your score is how many weeks you lasted.
 
 ### 16. How you get upgrades
@@ -206,15 +206,20 @@ Why: between them, the three types cover the score, the bin, and the throw, so e
 
 ### 18. Bosses
 
-Locked: three bosses. Each one is a manager drawn in red pen, like a teacher grading a test, who changes one rule for Friday.
+Locked: eight bosses. Each one is a manager drawn in red pen, like a teacher grading a test, who changes one rule for Friday.
 
-| Week | Boss | Rule | What it tests |
-|---|---|---|---|
-| 1 | Budget Cuts | You get fewer papers today | Making every throw count |
-| 2 | Reply All | Every throw also drops a 1 as big as a 16 into the bin | Clearing clutter before the bin fills up |
-| 3 | Paper Jam | You can't see a ball's number until it lands in the bin | Reading the bin and adapting on the fly |
+| Boss | Rule | What it tests |
+|---|---|---|
+| Budget Cuts | You get 4 fewer papers today | Making every throw count |
+| Reply All | Every throw also drops a 1 as big as a 16 into the bin | Clearing clutter before the bin fills up |
+| Paper Jam | You can't see a ball's number until it lands in the bin | Reading the bin and adapting on the fly |
+| The Merger | Halfway through the day, both sides of the bin push in 40 px | Keeping the pile low before it gets squeezed |
+| Desk Fan | Wind pushes every throw 90 px to one side, the same way all day | Aiming into the wind |
+| IT Outage | No aiming line while you swipe | Throwing by feel |
+| Coffee Spill | The bin is sticky, so balls stay where they land | Placing each throw instead of letting balls roll together |
+| Paperwork Pileup | The day starts with 3 blank scraps, each as big as an 8, that never merge | Working around junk (Shred can clear one) |
 
-The order goes from easiest to understand to hardest. Budget Cuts only changes a number on screen. Reply All adds clutter you have to deal with. Paper Jam takes away information, so it needs everything you learned in the first two weeks.
+Random bosses (locked Dec 17, 2026): each run picks 4 different bosses at random, one for each Friday, in any order. The user picked fully random over random sorted from easy to hard, so every run plays differently. The top right corner names Friday's boss all week, so you can still plan for it. The user picked the five new bosses from a list of twelve.
 
 Beating a boss gives you a free office upgrade (see section 22) and progress toward a promotion. Bosses get harder through bigger quotas, not extra rules.
 
@@ -222,11 +227,11 @@ How a boss shows up (locked Dec 15, 2026): Friday opens with a red pen memo from
 
 Starting numbers, to tune by playing: Budget Cuts takes 4 of your 12 papers. Reply All drops a 1 at a random spot along the mouth with every throw, even a miss. Paper Jam shows a blank ball with a "?" in your hand, in the next slot, and in the air, all the size of a 1, so the size can't give the number away.
 
-Reply All change (locked Dec 17, 2026): its 1s are now as big as a 16. Playtesters found the plain 1s made the day easier, since every throw got a free 1 to merge. A big 1 still merges with any 1, and the result is a normal-sized 2, but until then it takes up the room of a 16 and pushes the pile toward the rim.
+Reply All change (locked Dec 17, 2026): its 1s are now as big as a 16. Playtesters found the plain 1s made the day easier, since every throw got a free 1 to merge. A big 1 merges only with your own 1s, not with another big 1, and the result is a normal-sized 2. Until then it takes up the room of a 16 and pushes the pile toward the rim.
 
 Paper Jam has one risk: hidden numbers can feel random instead of fair. To keep it fair, every number shows as soon as its ball lands, so you can always see the whole bin.
 
-Ideas saved for later bosses or items: The Micromanager (the bin slides back and forth), The Merger (the bin narrows halfway through the day), Desk Fan (wind), "SEE ME" (a note blocks part of the bin), IT Outage (no aiming line), Mandatory Meeting (a lid covers the bin now and then), Hot Desking (the bin moves after every throw), and The Audit (merges score half).
+Ideas saved for later bosses: The Micromanager (the bin slides back and forth), "SEE ME" (a note blocks part of the bin), Mandatory Meeting (a lid covers the bin now and then), Hot Desking (the bin moves after every throw), The Audit (merges score half), Hiring Freeze (your desk items are off), and Performance Review (Friday's quota is x1.5).
 
 ### 19. Adding new items and bosses
 
@@ -263,6 +268,10 @@ Items that build your score:
 Every boss has at least two answers. Copy Machine, Rush Order, and Coffee Mug help against Budget Cuts. Magnet, Org Chart, Shred, and Wild Sticky Note help against Reply All. Magnet and Wild Sticky Note help against Paper Jam.
 
 Synergy starts at 1. Training adds to it, and Coffee Mug and Houseplant multiply it, so they stack: both together make ×1.65 on the first day. These are starting guesses, to be tuned by playing.
+
+Score pop-ups count up (locked Dec 17, 2026). Points scored at the same moment, like a merge plus its Stapler and Training bonuses, used to pop up on top of each other. Now they pop one after another into three spots stacked above the ball, a quarter second apart, with a 4th reusing the 1st spot, then the total shows. The user picked this over a stack with the total underneath, a single total, bonuses popping on their own sticky notes, and a tally by the score.
+
+Copy Machine's copy now lands across the bin (locked Dec 17, 2026). It used to drop right on top of the paper it copied, so the two always merged at once.
 
 Counts start over every day (locked Dec 17, 2026). Copy Machine's every 4th paper and Org Chart's every 3rd merge count from zero each morning, so a day can't start halfway to a bonus. This holds for every "every Nth" item from now on: the game clears these counts at the start of each day. Houseplant is the exception on purpose, because growing day after day is its whole effect.
 
@@ -333,6 +342,9 @@ The quota jumps 5 times at the start of each week and climbs a little each day w
 | 1 | 20 | 40 |
 | 2 | 100 | 200 |
 | 3 | 500 | 1,000 |
+| 4 | 2,500 | 5,000 |
+
+Week 4 (locked Dec 17, 2026): a run is now a month, so there's a 4th week with the same x5 jump.
 
 Your score keeps up through the two things Balatro uses: multipliers that stack (Coffee Mug and Houseplant multiply Synergy) and levels that double (Training).
 

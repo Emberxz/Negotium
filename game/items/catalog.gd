@@ -28,11 +28,16 @@ const UPGRADES := [
 	preload("res://game/upgrades/window_office.gd"),
 ]
 
-# One boss each Friday, in this order.
+# Each run picks one of these at random for each Friday, never the same one twice.
 const BOSSES := [
 	preload("res://game/bosses/budget_cuts.gd"),
 	preload("res://game/bosses/reply_all.gd"),
 	preload("res://game/bosses/paper_jam.gd"),
+	preload("res://game/bosses/the_merger.gd"),
+	preload("res://game/bosses/desk_fan.gd"),
+	preload("res://game/bosses/it_outage.gd"),
+	preload("res://game/bosses/coffee_spill.gd"),
+	preload("res://game/bosses/paperwork_pileup.gd"),
 ]
 
 

@@ -16,6 +16,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
+	_set_bosses(["Budget Cuts", "Reply All", "Paper Jam", "The Merger"])
 	await create_timer(0.5).timeout
 
 	# Monday: plain throws at the bin until the papers run out.
@@ -91,7 +92,46 @@ func _run() -> void:
 	for i in 3:
 		await _throw_at(Vector2(300 + i * 60, game.BIN_TOP))
 	await _screenshot("reply_all_big_ones")
+
+	# The Merger: halfway through the day the bin narrows.
+	game.start_day(19)
+	game.boss_memo = false
+	for i in 3:
+		await _throw_at(Vector2(280 + i * 80, game.BIN_TOP))
+	game.papers_left = 1
+	await create_timer(1.5).timeout
+	await _screenshot("the_merger_narrows_the_bin")
+
+	# The other new bosses, and a merge's bonuses counting up.
+	_set_bosses(["Desk Fan", "IT Outage", "Coffee Spill", "Paperwork Pileup"])
+	game.start_day(4)
+	await create_timer(0.3).timeout
+	await _screenshot("desk_fan_memo")
+	game.boss_memo = false
+	await create_timer(0.2).timeout
+	await _screenshot("desk_fan_wind")
+	game.start_day(19)
+	game.boss_memo = false
+	await create_timer(1.0).timeout
+	await _screenshot("paperwork_pileup_scraps")
+	game.take(_item("Stapler"))
+	game.take(_item("Filing 101"))
+	game.start_day(1)
+	game.spawn_ball(4, Vector2(330, game.BIN_BOTTOM - 40))
+	game.spawn_ball(4, Vector2(390, game.BIN_BOTTOM - 40))
+	await create_timer(0.6).timeout
+	await _screenshot("count_up_bonuses")
+	await create_timer(0.3).timeout
+	await _screenshot("count_up_total")
 	quit()
+
+
+func _set_bosses(titles: Array) -> void:
+	game.week_bosses.clear()
+	for title in titles:
+		for boss in Catalog.new_items(Catalog.BOSSES):
+			if boss.title == title:
+				game.week_bosses.append(boss)
 
 
 ## Throws the paper in hand at this spot and waits for it to land.

@@ -1,5 +1,5 @@
 extends Item
-## Week 1 boss: fewer papers today.
+## Friday boss: fewer papers today.
 
 const CUT := 4
 

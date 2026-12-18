@@ -95,11 +95,7 @@ func _run() -> void:
 
 	# The quota starts small and jumps 5 times each week. Meeting the last one wins the run.
 	_check(game.quota(0) == 20 and game.quota(4) == 40, "week 1 quotas go from 20 to 40")
-	_check(game.quota(5) == 100 and game.quota(14) == 1000, "each week jumps 5 times, up to 1,000")
-	game.start_day(14)
-	game.output = 1000
-	game.end_day()
-	_check(game.run_over and game.message.contains("survived"), "meeting week 3 Friday's quota wins the run")
+	_check(game.quota(5) == 100 and game.quota(19) == 5000, "each week jumps 5 times, up to 5,000 on week 4 Friday")
 
 	# The drawer mixes kinds, and never offers a desk item you own or one you have no room for.
 	game.start_run()
@@ -207,6 +203,8 @@ func _run() -> void:
 	for i in 4:
 		copier.on_land(game, landed)
 	_check(game.get_balls().size() == 2, "Copy Machine copies the 4th paper")
+	var copy: Ball = game.get_balls().filter(func(ball): return ball != landed)[0]
+	_check(absf(copy.position.x - landed.position.x) > 4 * Ball.radius_for(1), "and the copy lands across the bin, not on the paper")
 	for i in 3:
 		copier.on_land(game, landed)
 	game.start_day(1)
@@ -257,8 +255,21 @@ func _run() -> void:
 	_click(game, game._memo_slot(0), false)
 	_check(game.memos.is_empty() and game.papers_left == game.PAPERS_PER_DAY + 3, "a quick tap uses the memo")
 
-	# Bosses: one every Friday, introduced by a memo you tap away.
+	# A run is a month, with 4 different bosses picked at random from all of them.
 	game.start_run()
+	var picked: Array = game.week_bosses.map(func(item): return item.title)
+	var unique := {}
+	for title in picked:
+		unique[title] = true
+	_check(game.WEEKS == 4 and picked.size() == 4 and unique.size() == 4, "a run picks 4 different bosses")
+	_check(Catalog.BOSSES.size() == 8, "there are 8 bosses to pick from")
+	game.start_day(19)
+	game.output = game.quota(19)
+	game.end_day()
+	_check(game.run_over and game.message == "You survived the month!", "beating week 4 Friday wins the run")
+
+	# Bosses: one every Friday, introduced by a memo you tap away.
+	_set_bosses(game, ["Budget Cuts", "Reply All", "Paper Jam", "The Merger"])
 	_check(game.boss == null and not game.is_boss_day(3), "Thursday has no boss")
 	game.start_day(4)
 	_check(game.boss.title == "Budget Cuts" and game.boss_memo, "week 1 Friday opens with Budget Cuts' memo")
@@ -267,19 +278,64 @@ func _run() -> void:
 	_check(game.papers_left == game.PAPERS_PER_DAY - 4, "Budget Cuts takes 4 papers away")
 
 	game.start_day(9)
-	_check(game.boss.title == "Reply All", "week 2 Friday is Reply All")
 	game.throw((rim_middle - game.THROW_SPOT) / game.AIM_SCALE)
 	balls = game.get_balls()
 	_check(balls.size() == 1 and balls[0].number == 1, "Reply All drops an extra 1 with every throw")
 	_check(balls[0].radius() == Ball.radius_for(16), "and it's as big as a 16, so it crowds the bin")
+	await create_timer(game.FLIGHT_SECONDS + 0.2).timeout
+	game.start_day(9)
+	game.boss_memo = false
+	game.spawn_ball(1, Vector2(330, floor_y - 20), 16)
+	game.spawn_ball(1, Vector2(400, floor_y - 20), 16)
+	for i in 60:
+		await physics_frame
+	_check(game.get_balls().size() == 2, "two big 1s don't merge with each other")
+	game.spawn_ball(1, Vector2(365, game.BIN_TOP + 30))
+	await _wait_for(func(): return game.get_balls().size() == 2 and game.get_balls().any(func(ball): return ball.number == 2))
+	_check(game.get_balls().any(func(ball): return ball.number == 2), "but a big 1 merges with your own 1")
 
 	game.start_day(14)
-	_check(game.boss.title == "Paper Jam" and game.numbers_hidden(), "week 3 Friday is Paper Jam, hiding numbers")
+	_check(game.boss.title == "Paper Jam" and game.numbers_hidden(), "Paper Jam hides numbers")
 	game.take(_item_from(Catalog.UPGRADES, "Window Office"))
 	_check(not game.numbers_hidden(), "a Window Office sees through Paper Jam")
 
+	game.start_day(19)
+	game.boss_memo = false
+	var full_width: float = game.mouth_right() - game.mouth_left()
+	game.papers_left = 1
+	for i in 120:
+		await physics_frame
+	_check(game.mouth_right() - game.mouth_left() < full_width - 60, "The Merger narrows the bin halfway through the day")
+	_check(game.sides[0].position.x > 30, "and the left wall really moves in")
+	game.start_day(18)
+	await physics_frame  # The walls move on the next physics step.
+	await physics_frame
+	_check(game.squeeze == 0.0 and game.sides[0].position.x == 0.0, "the bin is back to full width the next day")
+
+	_set_bosses(game, ["Desk Fan", "IT Outage", "Coffee Spill", "Paperwork Pileup"])
+	game.start_day(4)
+	game.boss_memo = false
+	var blown: float = game.wind()
+	game.throw((rim_middle - game.THROW_SPOT) / game.AIM_SCALE)
+	_check(absf(blown) > 0 and is_equal_approx(game.flight.aim.x, rim_middle.x + blown), "Desk Fan blows every throw sideways")
+	await create_timer(game.FLIGHT_SECONDS + 0.2).timeout
+	game.start_day(9)
+	_check(game.boss.hides_aim() and game.wind() == 0.0, "IT Outage hides the aiming line")
+	game.start_day(14)
+	game.boss_memo = false
+	var spilled: Ball = game.spawn_ball(4, Vector2(360, floor_y))
+	await physics_frame
+	await physics_frame
+	_check(spilled.physics_material_override.friction == 1.0 and spilled.angular_damp >= 30.0, "Coffee Spill makes balls sticky")
+	game.start_day(19)
+	game.boss_memo = false
+	for i in 90:
+		await physics_frame
+	var scraps: Array = game.get_balls().filter(func(ball): return ball.junk)
+	_check(scraps.size() == 3, "Paperwork Pileup starts the day with 3 scraps that never merge")
+
 	# Beating a boss offers 2 office upgrades you don't own. Losing to one ends the run.
-	game.start_run()
+	_set_bosses(game, ["Budget Cuts", "Reply All", "Paper Jam", "The Merger"])
 	game.take(_item_from(Catalog.UPGRADES, "Bigger Desk"))
 	game.start_day(4)
 	game.output = game.quota(4)
@@ -291,6 +347,16 @@ func _run() -> void:
 	game.output = 0
 	game.end_day()
 	_check(game.run_over and game.message == "Reply All beat you", "losing to a boss ends the run")
+
+	# Points scored at the same moment count up together; the total shows once they're all in.
+	game.start_day(0)
+	game.score(8, Vector2(360, 700))
+	game.score(5, Vector2(360, 740))
+	game.score(2, Vector2(360, 740))
+	_check(game.tallies.size() == 1 and game.tallies[0].parts == [8, 5, 2], "a merge's bonuses join one count-up")
+	await create_timer(0.05).timeout
+	game.score(4, Vector2(360, 700))
+	_check(game.tallies.size() == 2, "points a moment later start their own count-up")
 
 	# Office upgrades.
 	game.start_run()
@@ -305,6 +371,14 @@ func _run() -> void:
 
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)
+
+
+## Starts a new run with these bosses on the 4 Fridays, in order.
+func _set_bosses(game: Game, titles: Array) -> void:
+	game.start_run()
+	game.week_bosses.clear()
+	for title in titles:
+		game.week_bosses.append(_item_from(Catalog.BOSSES, title))
 
 
 ## A fresh item from the catalog, by its title.

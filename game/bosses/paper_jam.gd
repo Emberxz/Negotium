@@ -1,5 +1,5 @@
 extends Item
-## Week 3 boss: you can't see a paper's number until it lands in the bin.
+## Friday boss: you can't see a paper's number until it lands in the bin.
 
 
 func _init() -> void:

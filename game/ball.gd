@@ -4,7 +4,8 @@ extends RigidBody2D
 
 var number := 1
 var size := 0  # Drawn and pushed around as big as this number's ball. 0 means its own size.
-var wild := false  # A Wild Sticky Note: merges with any number.
+var wild := false
+var junk := false  # Paperwork Pileup's blank paper: no number, never merges.  # A Wild Sticky Note: merges with any number.
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
 var time_over_rim := 0.0  # How long the ball has been resting above the bin's rim.
 
@@ -44,4 +45,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	# Undo the ball's spin for the drawing, so the number stays upright, then spin only the creases.
 	draw_set_transform(Vector2.ZERO, -rotation)
+	if junk:
+		Doodle.junk_ball(self, Vector2.ZERO, radius(), get_instance_id(), rotation)
+		return
 	Doodle.paper_ball(self, Vector2.ZERO, radius(), number, get_instance_id(), rotation, wild)

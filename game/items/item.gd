@@ -66,6 +66,16 @@ func hides_numbers() -> bool:
 	return false
 
 
+## Bosses only: how far the wind pushes each throw sideways, in pixels. Negative blows left.
+func wind() -> float:
+	return 0.0
+
+
+## Bosses only: whether the aiming line is hidden while you swipe.
+func hides_aim() -> bool:
+	return false
+
+
 ## Memos only: what happens when you tap it. A memo is used up after this.
 func use(_game: Game) -> void:
 	pass
