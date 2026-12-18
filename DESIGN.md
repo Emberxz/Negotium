@@ -390,9 +390,9 @@ The quota jumps at the start of each week and climbs a little each day within a 
 
 | Week | Monday | Friday |
 |---|---|---|
-| 1 | 30 | 60 |
-| 2 | 90 | 180 |
-| 3 | 250 | 500 |
+| 1 | 35 | 70 |
+| 2 | 110 | 220 |
+| 3 | 300 | 600 |
 | 4 | 650 | 1,300 |
 
 Re-tuned Dec 18, 2026, after chains went in. The old quotas jumped 5 times a week (20, 100, 500, 2,500). The balancing bot's scores grow only about 2.2 times a week, so it never won a run: 0 of 90 runs at Intern, nearly all lost in weeks 3 and 4. Each option below got 30 bot runs at three skill levels, with chains on and the bot picking good drawer items.
@@ -401,10 +401,12 @@ Re-tuned Dec 18, 2026, after chains went in. The old quotas jumped 5 times a wee
 |---|---|---|---|
 | Old | 20, 100, 500, 2,500 | 0% | Weeks 3 and 4 |
 | Gentle | 30, 75, 190, 470 | 63 to 73% | Weeks 3 and 4 |
-| Middle (picked) | 30, 90, 250, 650 | 33 to 47% | Mostly weeks 3 and 4, never week 1 |
+| Middle | 30, 90, 250, 650 | 33 to 47% | Mostly weeks 3 and 4, never week 1 |
 | Tight | 40, 110, 280, 700 | 27 to 37% | Every week, even week 1 |
 
-Why the middle: week 1 is safe for learning, and runs are mostly decided in weeks 3 and 4, where the bosses are. A person plans merges better than the bot, so real players should win more often than it does. Temp and VP raise quotas by a quarter and a half, which takes those titles close to the tight curve, so there's still a climb. Gentle was too easy at Intern, and tight ended runs in week 1. The bot's aim is noisy, so its skill setting barely changes the result. These numbers test the shape of the curve, and playing will fine-tune it.
+Why the middle: week 1 is safe for learning, and runs are mostly decided in weeks 3 and 4, where the bosses are. A person plans merges better than the bot, so real players should win more often than it does. Temp and VP raise quotas by a quarter and a half, which takes those titles close to the tight curve, so there's still a climb. Gentle was too easy at Intern, and tight ended runs in week 1. These numbers test the shape of the curve, and playing will fine-tune it.
+
+Adjusted the same day, after fixing the bot's skill setting. A skilled bot used to aim at the highest matching ball, which stacked balls up to the rim, so more skill meant fewer wins. Now it aims at the lowest matching ball, or the lowest spot in the bin. With that fix, weeks 1 to 3 on the middle quotas were too easy: the bot scored about 1.85 times the quota and every run was decided in week 4. Weeks 1 to 3 went up by about a fifth, to Mondays of 35, 110, 300 and 650. Over 20 runs at each skill level, the bot now wins 25% at skill 0.4, 40% at 0.7 and 45% at 1.0, and runs end across weeks 2, 3 and 4.
 
 Week 4 (locked Dec 17, 2026): a run is now a month, so there's a 4th week.
 

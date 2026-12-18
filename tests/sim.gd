@@ -105,18 +105,30 @@ func _use_memos() -> void:
 			game.use_memo(i)
 
 
-## Where to throw: onto the highest twin of the paper in hand, or else the lowest spot in the bin.
+## Where to throw: onto the lowest twin of the paper in hand, or else the lowest spot in the bin.
+## Aiming low keeps the pile flat, so a skilled bot doesn't stack balls up to the rim.
 func _target_x() -> float:
 	var left := game.mouth_left() + 40
 	var right := game.mouth_right() - 40
-	if randf() < skill:
-		var best: Ball = null
+	if randf() >= skill:
+		return randf_range(left, right)
+	var best: Ball = null
+	for ball in game.get_balls():
+		if ball.number == game.paper_number and not ball.junk and (best == null or ball.position.y > best.position.y):
+			best = ball
+	if best:
+		return clampf(best.position.x + randf_range(-15, 15), left, right)
+	var lowest_x := randf_range(left, right)
+	var lowest_top := -INF
+	for x in range(int(left), int(right) + 1, 20):
+		var top := game.BIN_BOTTOM
 		for ball in game.get_balls():
-			if ball.number == game.paper_number and not ball.junk and (best == null or ball.position.y < best.position.y):
-				best = ball
-		if best:
-			return clampf(best.position.x + randf_range(-15, 15), left, right)
-	return randf_range(left, right)
+			if absf(ball.position.x - x) < ball.radius():
+				top = minf(top, ball.position.y - ball.radius())
+		if top > lowest_top:
+			lowest_top = top
+			lowest_x = x
+	return lowest_x
 
 
 ## The swipe speed that aims a throw at this x. A throw aims at the throw spot plus the swipe speed times AIM_SCALE.
