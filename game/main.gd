@@ -105,9 +105,14 @@ const MESH_BAND_HEIGHT := 12.0  # The metal band around the top of the mesh bin.
 const HALLWAY_LINK := Rect2(220, 690, 280, 50)  # On the end-of-run note, under its hint.
 const HOME_SCENE := "res://game/home.tscn"
 
-# Mockup: which way back to the hallway to draw while the user picks one. Drawing only.
-var exit_look := ""  # "", "exit_door", "page_corner", "door_hanger" or "lunch_clock".
-var show_leave_note := false
+# The way back to the hallway mid-run: peel up the page's bottom-left corner.
+const PEEL_SIZE := 100.0  # How far the peeled corner reaches along each edge.
+const PEEL_REACH := 0.82  # How far the flap's tip folds back onto the page, as a share of PEEL_SIZE.
+const PEEL_TAP_REACH := 1.3  # Taps this far past the fold still count, since the corner is small for a thumb.
+const UNDER_PAGE := Color("e9e4d6")  # The desk showing under the peeled corner.
+const LEAVE_GO := Rect2(190, 670, 160, 56)
+const LEAVE_STAY := Rect2(370, 670, 160, 56)
+const HALLWAY_LAYER := 10  # Above everything in the game.
 const WOOD := Color("f4e8d2")
 const WOOD_EDGE := Color("e6d2ae")
 const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
@@ -160,6 +165,9 @@ var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer'
 var run_over := false
 var message := ""  # The big note shown when the run ends.
 var message_hint := ""
+var leaving := false  # The "Head to the hallway?" note is up and the run is paused.
+var hallway: CanvasLayer  # The hallway, open over the paused run. Null when you're at work.
+var leave_input := Node.new()  # Takes taps on the note while the rest of the game is paused.
 var overlay := Node2D.new()  # Draws above the balls: the paper in flight, effects, the drawer, and notes.
 
 
@@ -169,6 +177,9 @@ func _ready() -> void:
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
+	leave_input.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	leave_input.set_script(preload("res://game/leave_input.gd"))
+	add_child(leave_input)
 	title = Career.highest()
 	start_run()
 	open_title_picker()
@@ -884,6 +895,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		swipe_points.append(spot)
 		var seconds := maxf(now - swipe_start_time, 0.05)
 		throw((spot - swipe_start) / seconds, bend_of(swipe_points))
+	elif event.pressed and can_leave() and on_peeled_corner(spot):
+		open_leave_note()
 	elif event.pressed and can_clock_out() and CLOCK_OUT.has_point(spot):
 		clock_out()
 	elif event.pressed and shredding:
@@ -1329,7 +1342,8 @@ func _draw_hand() -> void:
 
 	if can_clock_out():
 		_draw_clock_out()
-	_draw_way_out()
+	if can_leave():
+		_draw_peeled_corner()
 
 	_draw_inbox_tray()
 	if not stack.is_empty():
@@ -1339,75 +1353,76 @@ func _draw_hand() -> void:
 		_draw_paper(self, Vector2(670, 1120), stack[-2].number, stack[-2].special, 0.6, 97)
 
 
-## Mockup: the way back to the hallway, in the look being tried. Drawing only, not wired to taps yet.
-func _draw_way_out() -> void:
-	match exit_look:
-		"exit_door":  # A small office door in the corner with a lit EXIT sign over it.
-			var door := Rect2(632, 1176, 64, 98)
-			var sign := Rect2(630, 1144, 68, 24)
-			draw_rect(sign, Color(Doodle.HIGHLIGHTERS[3].darkened(0.35)))
-			draw_rect(sign, Doodle.INK, false, 2.0)
-			Doodle.text(self, "EXIT", sign.get_center(), 18, Color.WHITE)
-			draw_rect(door.grow_individual(6, 6, 6, 0), WOOD_EDGE)
-			draw_rect(door, WOOD)
-			for box in [door.grow_individual(6, 6, 6, 0), door]:
-				var corners := [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
-				for i in 3:  # No line along the floor.
-					Doodle.line(self, corners[(i + 3) % 4], corners[i], Doodle.INK, 2.5, 140 + i)
-			draw_circle(door.position + Vector2(52, 54), 4.0, Doodle.GOLD)
-			draw_arc(door.position + Vector2(52, 54), 4.0, 0, TAU, 10, Doodle.GOLD_EDGE, 1.5, true)
-		"page_corner":  # The page's bottom corner folded up, with the hallway written under the fold.
-			var size := 110.0
-			var corner := Vector2(720, 1280)
-			draw_colored_polygon(PackedVector2Array([corner, corner - Vector2(size, 0), corner - Vector2(0, size)]), Color("e9e4d6"))
-			var fold := PackedVector2Array([corner - Vector2(size, 0), corner - Vector2(0, size), corner - Vector2(size, size) * 0.82])
-			draw_colored_polygon(DeskDoodles._moved(fold, Vector2(-3, -3)), Doodle.SHADOW)
-			draw_colored_polygon(fold, Color.WHITE)
-			for i in 3:
-				Doodle.line(self, fold[i], fold[(i + 1) % 3], Doodle.INK, 2.0, 150 + i)
-			Doodle.text(self, "hallway", corner - Vector2(30, 34), 18, Doodle.PENCIL)
-		"door_hanger":  # A "back in 5" door hanger hooked through the page's middle hole punch.
-			var hole := Vector2(26, 640)
-			var hanger := Rect2(4, 652, 44, 128)
-			draw_rect(Rect2(hanger.position + Vector2(3, 4), hanger.size), Doodle.SHADOW)
-			draw_rect(hanger, Doodle.HIGHLIGHTERS[1])
-			draw_rect(Rect2(hole - Vector2(18, 20), Vector2(36, 34)), Doodle.HIGHLIGHTERS[1])
-			draw_circle(hole, 11, Color("e6e2d6"))
-			draw_arc(hole, 11, 0, TAU, 16, Doodle.INK, 2.0, true)
-			var outline := PackedVector2Array([hole + Vector2(-18, -20), hole + Vector2(18, -20), Vector2(hanger.end.x, hanger.position.y),
-					hanger.end, Vector2(hanger.position.x, hanger.end.y), hanger.position, hole + Vector2(-18, -20)])
-			draw_polyline(outline, Doodle.INK, 2.0, true)
-			for i in 3:
-				Doodle.text(self, ["back", "in", "5"][i], Vector2(26, 690 + i * 28), 20, Doodle.INK)
-		"lunch_clock":  # A wall clock over the in-tray, stopped at noon: tap it for a lunch break.
-			var face := Vector2(96, 990)
-			draw_circle(face + Vector2(2, 3), 30, Doodle.SHADOW)
-			DeskDoodles._oval(self, face, Vector2(30, 30), Color.WHITE, 160)
-			for hour in 12:
-				var out := Vector2.from_angle(TAU * hour / 12.0)
-				draw_line(face + out * 22, face + out * (26 if hour % 3 else 18), Doodle.INK, 1.5)
-			draw_line(face, face + Vector2(0, -20), Doodle.INK, 2.5)  # Noon.
-			draw_line(face, face + Vector2(0, -14), Doodle.INK, 3.5)
-			draw_circle(face, 3, Doodle.INK)
-			Doodle.text(self, "lunch", face + Vector2(66, -10), 20, Doodle.PENCIL)
-			Doodle.text(self, "break", face + Vector2(66, 14), 20, Doodle.PENCIL)
+## The bottom-left corner of the page, peeled up, with "hallway" written on the desk under it. Tap it to leave.
+func _draw_peeled_corner() -> void:
+	var corner := Vector2(0, 1280)
+	var along := corner + Vector2(PEEL_SIZE, 0)
+	var up := corner - Vector2(0, PEEL_SIZE)
+	draw_colored_polygon(PackedVector2Array([corner, along, up]), UNDER_PAGE)
+	Doodle.text(self, "hallway", corner + Vector2(32, -30), 18, Doodle.PENCIL)
+	# The flap is the corner folded over the line from `along` to `up`, so its tip lands on the page.
+	var flap := PackedVector2Array([along, up, corner + Vector2(PEEL_SIZE, -PEEL_SIZE) * PEEL_REACH])
+	draw_colored_polygon(DeskDoodles._moved(flap, Vector2(3, -3)), Doodle.SHADOW)
+	draw_colored_polygon(flap, Color.WHITE)
+	for i in 3:
+		Doodle.line(self, flap[i], flap[(i + 1) % 3], Doodle.INK, 2.0, 150 + i)
 
 
-## Mockup: the note that asks before you leave. The run waits exactly as it is while the game stays open.
+## Whether this spot is on the peeled corner. A little past the fold counts, so a thumb finds it.
+func on_peeled_corner(spot: Vector2) -> bool:
+	return spot.x + (1280.0 - spot.y) < PEEL_SIZE * PEEL_TAP_REACH
+
+
+## Whether you can leave for the hallway now: only while you're throwing, not mid-swipe or on a note.
+func can_leave() -> bool:
+	return not day_over and not boss_memo and not picking_title and not swiping and not leaving
+
+
+## Pauses the run and asks whether to head to the hallway.
+func open_leave_note() -> void:
+	leaving = true
+	get_tree().paused = true
+	overlay.queue_redraw()
+
+
+## "go" opens the hallway over the paused run. Anywhere else goes back to work.
+func tap_leave_note(spot: Vector2) -> void:
+	leaving = false
+	if LEAVE_GO.has_point(spot):
+		hallway = CanvasLayer.new()
+		hallway.layer = HALLWAY_LAYER
+		hallway.process_mode = Node.PROCESS_MODE_ALWAYS  # The run stays paused under it.
+		var home: Home = load(HOME_SCENE).instantiate()
+		home.back_to_run = back_to_work
+		hallway.add_child(home)
+		add_child(hallway)
+	else:
+		get_tree().paused = false
+	overlay.queue_redraw()
+
+
+## Closes the hallway and carries on with the run exactly where it was.
+func back_to_work() -> void:
+	if hallway:
+		hallway.queue_free()
+		hallway = null
+	get_tree().paused = false
+	RenderingServer.set_default_clear_color(Doodle.PAPER)
+
+
+## The note that asks before you leave. The run waits under it, paused, until you clock back in.
 func _draw_leave_note() -> void:
 	overlay.draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.6))
 	Doodle.sticky_note(overlay, Vector2(360, 620), 400, " ", 6)
 	Doodle.text(overlay, "Head to the hallway?", Vector2(360, 530), 34, Doodle.INK)
 	Doodle.text(overlay, "Your run waits right here", Vector2(360, 585), 22, Doodle.PENCIL)
 	Doodle.text(overlay, "until you clock back in.", Vector2(360, 615), 22, Doodle.PENCIL)
-	var go := Rect2(190, 670, 160, 56)
-	var stay := Rect2(370, 670, 160, 56)
-	overlay.draw_rect(go, Color.WHITE)
-	overlay.draw_rect(go, Doodle.INK, false, 2.0)
-	Doodle.text(overlay, "go", go.get_center(), 28, Doodle.INK)
-	overlay.draw_rect(stay, Doodle.HIGHLIGHTERS[1])
-	overlay.draw_rect(stay, Doodle.INK, false, 2.0)
-	Doodle.text(overlay, "keep working", stay.get_center(), 22, Doodle.INK)
+	overlay.draw_rect(LEAVE_GO, Color.WHITE)
+	overlay.draw_rect(LEAVE_GO, Doodle.INK, false, 2.0)
+	Doodle.text(overlay, "go", LEAVE_GO.get_center(), 28, Doodle.INK)
+	overlay.draw_rect(LEAVE_STAY, Doodle.HIGHLIGHTERS[1])
+	overlay.draw_rect(LEAVE_STAY, Doodle.INK, false, 2.0)
+	Doodle.text(overlay, "keep working", LEAVE_STAY.get_center(), 22, Doodle.INK)
 
 
 ## A time card: tap it to end the day and save the papers you haven't thrown.
@@ -1526,7 +1541,7 @@ func _draw_overlay() -> void:
 	if shown and not swiping and offers.is_empty():
 		_draw_description(shown)
 
-	if show_leave_note:
+	if leaving:
 		_draw_leave_note()
 	if picking_title:
 		_draw_title_picker()

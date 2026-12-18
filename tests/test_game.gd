@@ -718,6 +718,26 @@ func _run() -> void:
 	home.tap(Vector2(home.DOOR.get_center().x, home.DOOR.get_center().y))
 	_check(home.screen == "hallway" and home.clocking >= 0.0, "tapping the door clocks in")
 	home.queue_free()
+
+	# Peeling up the page's corner mid-run asks first, then opens the hallway over the paused run.
+	game.start_run()
+	game.boss_memo = false
+	var papers_before: int = game.papers_left
+	_check(game.can_leave() and game.on_peeled_corner(Vector2(20, 1260)) and not game.on_peeled_corner(Vector2(360, 1135)),
+			"the peeled corner is at the bottom left, away from the throw")
+	game.open_leave_note()
+	_check(game.leaving and paused, "peeling the corner asks first and pauses the run")
+	game.tap_leave_note(game.LEAVE_STAY.get_center())
+	_check(not game.leaving and not paused and game.hallway == null, "keep working goes back to the run")
+	game.open_leave_note()
+	game.tap_leave_note(game.LEAVE_GO.get_center())
+	await process_frame
+	var hall: Home = game.hallway.get_child(0)
+	_check(paused and hall.screen == "hallway", "go opens the hallway with the run paused under it")
+	hall.clock_in()
+	hall._process(hall.SQUASH_SECONDS)
+	_check(not paused and game.hallway == null and game.papers_left == papers_before and game.day == 0,
+			"clocking back in carries on with the same run")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
