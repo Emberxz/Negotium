@@ -446,11 +446,51 @@ func _run() -> void:
 	var before: int = game.output
 	game.combine(game.spawn_ball(4, Vector2(300, 900)), game.spawn_ball(4, Vector2(340, 900)), 8)
 	_check(game.output - before == 12, "Calculator makes an 8 merge score 12")
-	game.desk_items.assign([_item("Newton's Cradle")])
+	before = game.output
+	game.combine(game.spawn_ball(4, Vector2(300, 800)), game.spawn_ball(4, Vector2(340, 800)), 8)
+	_check(game.output - before == 24, "in a chain, Calculator's half again comes after the chain: an 8 at x2 scores 16 + 8")
+
+	# Chains: each quick merge after the first multiplies its points by its place in the chain.
+	game.start_day(0)
+	game.desk_items.clear()
 	before = game.output
 	game.combine(game.spawn_ball(1, Vector2(300, 900)), game.spawn_ball(1, Vector2(340, 900)), 2)
+	_check(game.output - before == 2 and game.chain == 1, "a first merge scores x1 and starts a chain")
 	game.combine(game.spawn_ball(1, Vector2(300, 800)), game.spawn_ball(1, Vector2(340, 800)), 2)
-	_check(game.output - before == 2 + 2 + 10, "Newton's Cradle adds 10 for a quick second merge")
+	_check(game.output - before == 2 + 4 and game.chain == 2, "a quick second merge scores x2")
+	game.combine(game.spawn_ball(2, Vector2(300, 700)), game.spawn_ball(2, Vector2(340, 700)), 4)
+	_check(game.output - before == 2 + 4 + 12, "a third scores x3")
+	await _wait_for(func(): return game.chain == 0)
+	_check(game.chain == 0, "the chain runs out after a second with no merge")
+	before = game.output
+	game.combine(game.spawn_ball(1, Vector2(300, 600)), game.spawn_ball(1, Vector2(340, 600)), 2)
+	_check(game.output - before == 2, "and the next merge starts over at x1")
+	game.start_day(0)
+	_check(game.chain == 0, "a new day starts with no chain")
+	game.desk_items.assign([_item("Newton's Cradle")])
+	_check(game.chain_seconds() == 2.0, "Newton's Cradle makes chains last 2 seconds")
+	game.combine(game.spawn_ball(1, Vector2(300, 900)), game.spawn_ball(1, Vector2(340, 900)), 2)
+	for i in 90:  # 1.5 seconds: longer than a normal chain, shorter than Newton's Cradle's.
+		await physics_frame
+	before = game.output
+	game.combine(game.spawn_ball(1, Vector2(300, 800)), game.spawn_ball(1, Vector2(340, 800)), 2)
+	_check(game.output - before == 4, "so a merge 1.5 seconds later still counts as x2")
+
+	# Clock Out: once the quota is met, end the day early and save unthrown papers for tomorrow.
+	game.desk_items.clear()
+	game.start_day(0)
+	_check(not game.can_clock_out(), "you can't clock out before the quota is met")
+	game.output = game.day_quota()
+	_check(game.can_clock_out(), "you can once it's met")
+	var left: int = game.papers_left
+	_click(game, game.CLOCK_OUT.get_center(), true)
+	_click(game, game.CLOCK_OUT.get_center(), false)
+	_check(game.day_over and not game.offers.is_empty(), "tapping Clock Out ends the day and opens the drawer")
+	_check(game.carried == mini(game.MOST_CARRIED, left), "it saves up to %d unthrown papers" % game.MOST_CARRIED)
+	game.start_day(1)
+	_check(game.papers_left == game.PAPERS_PER_DAY + mini(game.MOST_CARRIED, left), "and they're added to tomorrow's stack")
+	game.start_day(2)
+	_check(game.papers_left == game.PAPERS_PER_DAY, "only for one day")
 	game.desk_items.assign([_item("Water Cooler")])
 	var papers: int = game.papers_left
 	for i in 5:

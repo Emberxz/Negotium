@@ -2,7 +2,7 @@
 
 This file lists every decision made for the game so far and the reason for each one. It gets updated each time we make a new choice.
 
-Last updated: December 14, 2026
+Last updated: December 18, 2026
 
 ## The game in one paragraph
 
@@ -163,6 +163,7 @@ Locked: two scores. Points come from landing paper and from merging it.
 
 - Landing points (added Dec 15, 2026): every paper that goes in the bin scores its own number right away. A 2 that goes in adds 2. This makes every good throw feel rewarding, not just the ones that cause a merge.
 - Merge points: every time two balls merge, the new ball's number is added to the score. Two 4s make an 8, so the score goes up by 8. Two 1s make a 2 and add 2. Bigger merges are worth more, and a chain of merges adds each step. This is exactly how the original 2048 does it (its source code says `score += merged.value`).
+- Chains (added Dec 18, 2026): merges that come close together multiply. See section 26.
 - Output is landing points plus merge points. Final score is Output times Synergy, the bonuses from your items and upgrades.
 
 ### 13. Run length
@@ -283,7 +284,7 @@ The second batch (locked Dec 17, 2026), picked to round out the basics the way B
 | Item | Type | What it does |
 |---|---|---|
 | Calculator | Desk item | Merges score x1.5 |
-| Newton's Cradle | Desk item | A merge within 1 second of another gives +10 Output |
+| Newton's Cradle | Desk item | Chains last 2 seconds instead of 1 (changed Dec 18, 2026, see section 26) |
 | Hole Punch | Desk item | Making a 16 drops a tiny paper dot |
 | Neat Freak | Desk item | x2 Synergy while 5 or fewer balls are in the bin |
 | Closing Time | Desk item | The last paper of the day scores x5 |
@@ -424,6 +425,36 @@ VP and CEO are harsher versions of the earlier rules, so the climb has eight ste
 Progress is saved on the device, in the app on iPhone and in the browser on the web, so it lasts through refreshes and updates without any account. It doesn't move between devices, and on the web it's lost if site data is cleared (Safari also clears it after 7 days without a visit). The save has a version number, so an update can fill in anything an older save is missing instead of wiping it. Accounts could come later with the App Store version.
 
 The picker was chosen from four looks: a clipboard, an org chart, elevator buttons, and an ID badge. The clipboard won because all eight titles show at once with room to explain each rule.
+
+### 26. Chains
+
+Locked Dec 18, 2026: merges that come quickly one after another build a chain, and the chain multiplies each merge's points.
+
+- The first merge scores x1. A merge within 1 second of the last one carries the chain on: the 2nd scores x2, the 3rd x3, and so on.
+- After a second with no merge, the chain is over and the next merge starts again at x1.
+- While a chain is going, "CHAIN x3" shows above the bin in red pen, over a yellow highlighter bar that shrinks as the time runs out.
+- The chain multiplies the merge's own points. Landing points and flat bonuses like Stapler's +5 are not multiplied. Calculator's half again comes after the chain, so it grows with it.
+- Newton's Cradle used to give +10 Output for a quick second merge. Now it makes chains last 2 seconds instead of 1.
+
+Why: Synergy mostly comes from items you own, so it stays the same all day. A chain is a multiplier you earn while you play, and it rewards setting up cascades. It beat a chain that adds Synergy for the day (too slow to feel), a flat bonus that grows each step (it stops mattering once quotas reach the hundreds), and a chain that multiplies the whole score (too swingy, and it drowns out items). The idea came from the ground-up rebuild experiment.
+
+In bot runs, chains about double the score. The bot's middle score in week 1 went from 2.6 times the quota to 5.2 times, and it missed far fewer days in week 2. Quotas are unchanged for now, because the bot picks drawer items at random and doesn't build toward anything.
+
+### 27. Clock Out early
+
+Locked Dec 18, 2026: once you've met the day's quota, a Clock Out time card shows under the right side of the bin. Tap it to end the day right away. Papers you haven't thrown, up to 6, go into tomorrow's stack as plain papers. They only last one day.
+
+Why: it's a choice at the end of every good day. You can bank papers for Friday's boss, or keep throwing for a higher score. It also cuts the wait when you're already well ahead. It beat turning unthrown papers into paper clips (the supply closet isn't built yet), ending the day by itself at the quota (that would undo the rule that late merges count), and a button that saves time but gives nothing.
+
+The cap of 6 keeps it from making Budget Cuts too easy.
+
+### 28. The balancing bot
+
+Locked Dec 18, 2026: `tests/sim.gd` plays whole runs by itself, as fast as the computer can, and prints every day's score against its quota. It aims for twins as often as you tell it to, picks drawer items at random, and clocks out at a score you choose. It can also turn chains off, to compare. Ten runs take about a minute.
+
+Run it with `godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- 10 0.7`. The numbers after `--` are runs, skill (0 to 1), title, the score (as a multiple of the quota) to clock out at, and chains (1 on, 0 off).
+
+Why: every number in this doc is marked "to tune by playing", and playing by hand is slow. The bot uses its own save file, so it never touches your real job titles.
 
 ## Still to decide
 

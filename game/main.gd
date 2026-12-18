@@ -44,6 +44,12 @@ const GEAR_GRAB_MARGIN := 6.0  # Balls this close to the gear when it lands get 
 const GEAR_FLING := 2.0  # Grabbed balls are let go this many times faster than they were spinning.
 const SPREAD_PAPERS := {"Confetti": 4, "Envelope of 1s": 3}  # Special papers that land as this many balls.
 const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a graze still merges.
+# Chains: a merge within this long of the last one carries the chain on. The 1st merge scores x1, the 2nd x2, and so on.
+const CHAIN_SECONDS := 1.0  # Newton's Cradle makes it 2.
+const CHAIN_SPOT := Vector2(360, 368)  # The CHAIN banner, just above the bin's mouth.
+# Clock Out: once the quota is met you can end the day early. Unthrown papers, up to this many, carry over to tomorrow.
+const MOST_CARRIED := 6
+const CLOCK_OUT := Rect2(512, 884, 188, 62)  # Below the bin's right side, above the throwing area.
 
 # Layout on the 720 x 1280 screen, held upright in one hand.
 const THROW_SPOT := Vector2(360, 1110)
@@ -141,6 +147,10 @@ var swipe_points := PackedVector2Array()  # Every spot the finger passed, to mea
 var swipe_start_time := 0.0
 var day_over := false
 var seconds_since_merge := 0.0
+var chain := 0  # Merges in the current chain. 0 once it has run out.
+var chain_left := 0.0  # Seconds until the chain runs out.
+var carried := 0  # Papers saved by clocking out, waiting for tomorrow's stack.
+var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer's heading.
 var run_over := false
 var message := ""  # The big note shown when the run ends.
 var message_hint := ""
@@ -192,6 +202,9 @@ func start_day(index: int) -> void:
 	offers.clear()
 	spinning.clear()
 	quota_scale = 1.0
+	chain = 0
+	chain_left = 0.0
+	clocked_out = 0
 	squeeze = base_squeeze()
 	if sides.size() == 2:
 		sides[0].position.x = squeeze
@@ -223,6 +236,12 @@ func start_day(index: int) -> void:
 		if blanks > 0 and stack[i].special == "":
 			stack[i] = {number = 1, special = "Blank"}
 			blanks -= 1
+	# Papers saved by clocking out early yesterday.
+	for i in carried:
+		stack.append({number = NEW_PAPER_NUMBERS.pick_random(), special = ""})
+	if carried > 0:
+		_add_effect("+%d saved papers" % carried, Vector2(360, 1000), Doodle.INK)
+	carried = 0
 	stack.shuffle()
 	papers_left = stack.size()
 	_deal_paper()
@@ -331,7 +350,20 @@ func day_quota() -> int:
 	return int(quota(day) * quota_scale)
 
 
-## What a ball's merge scores: its number, or a tenth of it for a tiny dot.
+## What a merge scores once the chain multiplies it. Calculator uses this too, so its bonus grows with the chain.
+func chain_points(ball: Ball) -> int:
+	return merge_points(ball) * maxi(chain, 1)
+
+
+## How long a chain waits for the next merge. Newton's Cradle makes it longer.
+func chain_seconds() -> float:
+	var seconds := CHAIN_SECONDS
+	for item in _working_items():
+		seconds = item.chain_seconds(self, seconds)
+	return seconds
+
+
+## What a ball's merge scores before the chain: its number, or a tenth of it for a tiny dot.
 func merge_points(ball: Ball) -> int:
 	return ceili(ball.number * DOT_SCORE) if ball.dot else ball.number
 
@@ -426,6 +458,23 @@ func score(points: int, spot: Vector2) -> void:
 			tally.parts.append(points)  # Like a merge's Stapler bonus: it joins the merge's count-up.
 			return
 	tallies.append({spot = spot, parts = [points], frame = frame, seconds = 0.0})
+
+
+## The Clock Out button shows once today's quota is met and there's paper left to save.
+func can_clock_out() -> bool:
+	return not day_over and not boss_memo and not picking_title and flight.is_empty() and papers_left > 0 \
+			and final_score() >= day_quota()
+
+
+## Ends the day now. Unthrown papers, up to MOST_CARRIED, go into tomorrow's stack.
+func clock_out() -> void:
+	carried = mini(MOST_CARRIED, papers_left)
+	clocked_out = carried
+	stack.clear()
+	papers_left = 0
+	paper_number = 0
+	paper_special = ""
+	end_day()
 
 
 ## Checks the quota. If you made it, the drawer opens with three things to choose from,
@@ -578,7 +627,10 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0 + Vector2(0, -MERGE_POP)
 	a.queue_free()
 	b.queue_free()
-	score(merge_points(ball), spot)  # Same rule as 2048: a merge scores the new number.
+	# Same rule as 2048 (a merge scores the new number), times the chain: x1, then x2, x3 for each quick merge after it.
+	chain = chain + 1 if chain_left > 0.0 else 1
+	chain_left = chain_seconds()
+	score(chain_points(ball), spot)
 	if a.glitter or b.glitter:
 		synergy_today += GLITTER_BONUS
 		_add_effect("+%s Synergy" % GLITTER_BONUS, SYNERGY_NOTE_SPOT, Doodle.RED_PEN)
@@ -691,6 +743,9 @@ func _physics_process(delta: float) -> void:
 	if day_over:
 		return
 	seconds_since_merge += delta
+	chain_left = maxf(0.0, chain_left - delta)
+	if chain_left == 0.0:
+		chain = 0
 	for item in _working_items():
 		item.on_physics(self, delta)
 	_spin_gears(delta)
@@ -823,6 +878,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		swipe_points.append(spot)
 		var seconds := maxf(now - swipe_start_time, 0.05)
 		throw((spot - swipe_start) / seconds, bend_of(swipe_points))
+	elif event.pressed and can_clock_out() and CLOCK_OUT.has_point(spot):
+		clock_out()
 	elif event.pressed and shredding:
 		shred_at(spot)
 	elif event.pressed and pinned and pinned.kind == "Memo" and _use_rect(pinned).has_point(spot):
@@ -1265,12 +1322,27 @@ func _draw_hand() -> void:
 	if wind() != 0.0:
 		Doodle.text(self, "wind  >>>" if wind() > 0 else "<<<  wind", Vector2(360, 990), 28, Doodle.RED_PEN)
 
+	if can_clock_out():
+		_draw_clock_out()
+
 	_draw_inbox_tray()
 	if not stack.is_empty():
 		Doodle.text(self, "next", Vector2(590, 1060), 22, Doodle.PENCIL)
 		_draw_paper(self, Vector2(590, 1115), stack[-1].number, stack[-1].special, 0.9, 98)
 	if owns("Window Office") and stack.size() > 1:
 		_draw_paper(self, Vector2(670, 1120), stack[-2].number, stack[-2].special, 0.6, 97)
+
+
+## A time card: tap it to end the day and save the papers you haven't thrown.
+func _draw_clock_out() -> void:
+	var card := CLOCK_OUT
+	var saved := mini(MOST_CARRIED, papers_left)
+	draw_rect(Rect2(card.position + Vector2(4, 5), card.size), Doodle.SHADOW)
+	draw_rect(card, Color("fffdf5"))
+	draw_rect(Rect2(card.position, Vector2(card.size.x, 8)), Color(Doodle.HIGHLIGHTERS[3], 0.9))
+	draw_rect(card, Color(Doodle.INK, 0.8), false, 2.0)
+	Doodle.text(self, "Clock out", card.get_center() + Vector2(0, -6), 26, Doodle.INK)
+	Doodle.text(self, "save %d paper%s" % [saved, "" if saved == 1 else "s"], card.get_center() + Vector2(0, 19), 16, Doodle.PENCIL)
 
 
 ## A paper before it lands: a paper airplane, a wild sticky note, or a plain numbered ball.
@@ -1370,6 +1442,8 @@ func _draw_overlay() -> void:
 		Doodle.text(overlay, effect.words, effect.spot - Vector2(0, 50 * t), 34, Color(effect.color, 1.0 - t))
 	for tally in tallies:
 		_draw_tally(tally)
+	if chain >= 2 and not day_over:
+		_draw_chain()
 
 	var shown := pinned if pinned else item_at(pointer)
 	if shown and not swiping and offers.is_empty():
@@ -1385,6 +1459,14 @@ func _draw_overlay() -> void:
 		Doodle.sticky_note(overlay, Vector2(360, 600), 380, " ", 3)
 		Doodle.text(overlay, message, Vector2(360, 570), 40, Doodle.INK)
 		Doodle.text(overlay, message_hint, Vector2(360, 640), 26, Doodle.PENCIL)
+
+
+## CHAIN x3 in red pen over a yellow highlighter bar that shrinks as the chain runs out.
+func _draw_chain() -> void:
+	var width := 220.0 * chain_left / chain_seconds()
+	overlay.draw_line(CHAIN_SPOT + Vector2(-width / 2.0, 14), CHAIN_SPOT + Vector2(width / 2.0, 14),
+			Color(Doodle.HIGHLIGHTERS[1], 0.9), 14.0)
+	Doodle.text(overlay, "CHAIN x%d" % chain, CHAIN_SPOT, 34 + mini(chain, 8) * 3, Doodle.RED_PEN)
 
 
 ## The index card saying what an item does. An open memo's card has room for its Use button.
@@ -1495,6 +1577,9 @@ func _draw_drawer() -> void:
 	elif boss:
 		heading = "%s beaten!  Take one for %s" % [boss.title, DAYS[(day + 1) % DAYS.size()]]
 	Doodle.text(overlay, heading, Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
+	if clocked_out > 0:
+		Doodle.text(overlay, "Clocked out early: %d paper%s saved for tomorrow" % [clocked_out, "" if clocked_out == 1 else "s"],
+				_skip_rect().get_center() + Vector2(0, 40), 18, Doodle.PENCIL)
 
 	var k := _offer_size() / OFFER_SIZE  # Everything on a note shrinks with it.
 	for i in offers.size():

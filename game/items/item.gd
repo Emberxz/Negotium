@@ -46,6 +46,11 @@ func on_physics(_game: Game, _delta: float) -> void:
 	pass
 
 
+## How long a chain waits for the next merge, given how long it would wait without this item.
+func chain_seconds(_game: Game, seconds: float) -> float:
+	return seconds
+
+
 ## What this desk item multiplies Synergy by.
 func synergy_times(_game: Game) -> float:
 	return 1.0
