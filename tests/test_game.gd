@@ -664,6 +664,56 @@ func _run() -> void:
 	Career.promote_from(4)
 	old_save.load(TEST_SAVE)
 	_check(Career.highest() == 5 and old_save.get_value("career", "best_day") == 12, "and promoting keeps what else was saved")
+
+	# Settings live in their own section of the same save, next to the career.
+	_check(Settings.is_on("sound") and not Settings.is_on("left_handed"), "settings start at their defaults")
+	Settings.set_on("sound", false)
+	Settings.flip("left_handed")
+	var saved := ConfigFile.new()
+	saved.load(TEST_SAVE)
+	_check(not Settings.is_on("sound") and Settings.is_on("left_handed") and saved.get_value("settings", "sound") == false,
+			"switching a setting saves it and it loads back")
+	_check(Career.highest() == 5, "and saving settings keeps the career")
+	Career.remember_title(2)
+	_check(Career.last_title() == 2, "the title you picked last is remembered for the door")
+
+	# The Hall of fame: everything in the game today counts as found, titles up to your best, no secrets yet.
+	var items := Catalog.ITEMS.size() + Catalog.UPGRADES.size()
+	var everything := items + Catalog.BOSSES.size() + Career.TITLES.size() + Collection.SECRET_COUNT
+	_check(Collection.total() == everything, "the collection lists every item, boss, title and secret")
+	_check(Collection.found_count() == items + Catalog.BOSSES.size() + 6, "found counts items, bosses, and titles up to Director")
+	Collection.unlock("secret:1")
+	Collection.unlock("secret:1")
+	_check(Collection.found_count() == items + Catalog.BOSSES.size() + 7 and Collection.unlocked().size() == 1,
+			"unlocking a secret counts once")
+
+	# The hallway: tap the thermostat for settings, pull the fire alarm, and confirm before the save is wiped.
+	var home: Home = load("res://game/home.tscn").instantiate()
+	root.add_child(home)
+	home.tap(home.THERMOSTAT)
+	_check(home.screen == "settings", "the thermostat opens settings")
+	home.tap(home.FIRE_ALARM.get_center())
+	_check(home.confirming_reset and Career.highest() == 5, "pulling the fire alarm asks first and keeps the save")
+	home.tap(home.CONFIRM_NO.get_center())
+	_check(not home.confirming_reset and Career.highest() == 5, "cancel keeps the save")
+	home.tap(home.FIRE_ALARM.get_center())
+	home.tap(home.CONFIRM_YES.get_center())
+	_check(Career.highest() == 0 and Collection.unlocked().is_empty() and not Settings.is_on("sound"),
+			"yes wipes the career and finds but keeps the settings")
+	home.tap(home.BACK_LINK.get_center())
+	home.tap(home.HALL_OF_FAME.get_center())
+	_check(home.screen == "collection", "the plaques open the Hall of fame")
+	home.tap(home._tab_rect(2).get_center())
+	home.tap(home._cell_rect(7).get_center())  # CEO, still locked.
+	_check(home.tab == "Titles" and home.shown_entry.is_empty(), "a locked title doesn't open")
+	home.tap(home._cell_rect(0).get_center())
+	_check(home.shown_entry.get("name") == "Intern", "a found title opens its description")
+	home.tap(home.BACK_LINK.get_center())  # Closes the description first.
+	home.tap(home.BACK_LINK.get_center())
+	home.set_process(false)  # So clocking in below doesn't really leave for the game.
+	home.tap(Vector2(home.DOOR.get_center().x, home.DOOR.get_center().y))
+	_check(home.screen == "hallway" and home.clocking >= 0.0, "tapping the door clocks in")
+	home.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)

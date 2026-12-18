@@ -102,6 +102,8 @@ const CALENDAR := Rect2(70, 18, 108, 118)  # The desk calendar showing the day.
 const SCORE_LINE_WIDTH := 436.0
 const MESH_BAND := Color("dfe4ec")
 const MESH_BAND_HEIGHT := 12.0  # The metal band around the top of the mesh bin.
+const HALLWAY_LINK := Rect2(220, 690, 280, 50)  # On the end-of-run note, under its hint.
+const HOME_SCENE := "res://game/home.tscn"
 const WOOD := Color("f4e8d2")
 const WOOD_EDGE := Color("e6d2ae")
 const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
@@ -905,6 +907,7 @@ func _tap_title_picker(spot: Vector2) -> void:
 			picked_title = i
 	if CLOCK_IN.has_point(spot):
 		title = picked_title
+		Career.remember_title(title)
 		start_run()
 
 
@@ -915,7 +918,9 @@ func _title_row(index: int) -> Rect2:
 
 
 func _tap_after_day(spot: Vector2) -> void:
-	if run_over:
+	if run_over and HALLWAY_LINK.has_point(spot):
+		get_tree().change_scene_to_file(HOME_SCENE)
+	elif run_over:
 		open_title_picker()
 		return
 	if drawer_seconds < DRAWER_SECONDS:
@@ -1100,11 +1105,7 @@ func _draw() -> void:
 
 
 func _draw_page() -> void:
-	for y in range(80, 1280, 40):
-		draw_line(Vector2(0, y), Vector2(720, y), Doodle.RULED_LINE, 2.0)
-	draw_line(Vector2(56, 0), Vector2(56, 1280), Doodle.MARGIN_LINE, 3.0)
-	for y in [160, 640, 1120]:
-		draw_circle(Vector2(26, y), 11, Color("e6e2d6"))  # Hole punches.
+	Doodle.notebook_page(self)
 	_draw_shelf()
 
 
@@ -1459,6 +1460,7 @@ func _draw_overlay() -> void:
 		Doodle.sticky_note(overlay, Vector2(360, 600), 380, " ", 3)
 		Doodle.text(overlay, message, Vector2(360, 570), 40, Doodle.INK)
 		Doodle.text(overlay, message_hint, Vector2(360, 640), 26, Doodle.PENCIL)
+		Doodle.back_link(overlay, HALLWAY_LINK, "or go to the hallway")
 
 
 ## CHAIN x3 in red pen over a yellow highlighter bar that shrinks as the chain runs out.

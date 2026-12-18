@@ -36,3 +36,18 @@ static func promote_from(title: int) -> bool:
 	save.set_value("career", "highest", title + 1)
 	save.save(save_path)
 	return true
+
+
+## The title you picked last time, for the nameplate on the office door. Your highest one if you haven't picked yet.
+static func last_title() -> int:
+	var save := ConfigFile.new()
+	if save.load(save_path) != OK:
+		return 0
+	return clampi(int(save.get_value("career", "last_title", highest())), 0, highest())
+
+
+static func remember_title(title: int) -> void:
+	var save := ConfigFile.new()
+	save.load(save_path)
+	save.set_value("career", "last_title", title)
+	save.save(save_path)

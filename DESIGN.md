@@ -163,7 +163,7 @@ Locked: two scores. Points come from landing paper and from merging it.
 
 - Landing points (added Dec 15, 2026): every paper that goes in the bin scores its own number right away. A 2 that goes in adds 2. This makes every good throw feel rewarding, not just the ones that cause a merge.
 - Merge points: every time two balls merge, the new ball's number is added to the score. Two 4s make an 8, so the score goes up by 8. Two 1s make a 2 and add 2. Bigger merges are worth more, and a chain of merges adds each step. This is exactly how the original 2048 does it (its source code says `score += merged.value`).
-- Chains (added Dec 18, 2026): merges that come close together multiply. See section 26.
+- Chains (added Dec 18, 2026): merges that come close together multiply. See section 27.
 - Output is landing points plus merge points. Final score is Output times Synergy, the bonuses from your items and upgrades.
 
 ### 13. Run length
@@ -284,7 +284,7 @@ The second batch (locked Dec 17, 2026), picked to round out the basics the way B
 | Item | Type | What it does |
 |---|---|---|
 | Calculator | Desk item | Merges score x1.5 |
-| Newton's Cradle | Desk item | Chains last 2 seconds instead of 1 (changed Dec 18, 2026, see section 26) |
+| Newton's Cradle | Desk item | Chains last 2 seconds instead of 1 (changed Dec 18, 2026, see section 27) |
 | Hole Punch | Desk item | Making a 16 drops a tiny paper dot |
 | Neat Freak | Desk item | x2 Synergy while 5 or fewer balls are in the bin |
 | Closing Time | Desk item | The last paper of the day scores x5 |
@@ -426,7 +426,23 @@ Progress is saved on the device, in the app on iPhone and in the browser on the 
 
 The picker was chosen from four looks: a clipboard, an org chart, elevator buttons, and an ID badge. The clipboard won because all eight titles show at once with room to explain each rule.
 
-### 26. Chains
+### 26. Home screen
+
+Locked Dec 18, 2026: the game opens in a hallway outside your office door, drawn in pen on the notebook paper, with the same wood as the shelf. The user picked this door idea (design B) from the home screen ideas.
+
+- The door has a frosted glass window lettered in gold: "NEGOTIUM", "suite 2048", and "toss it · merge it · get promoted". A brass nameplate says "You" and the title you picked last.
+- A sign above the door, like an elevator's floor number, shows your best title.
+- Tap the door, or swipe down on it, to clock in. The door squashes for a moment, then the job title clipboard opens and the run starts.
+- The plaques on the left wall are the Hall of fame. The thermostat on the right wall opens the settings. The doormat, plant and crumpled ball are only decoration.
+- The note at the end of a run has a link back to the hallway, under "Tap to pick a title".
+
+Settings is a "Building maintenance" clipboard with four light switches: Sound, Music, Vibration and Left-handed. A switch flipped up is on. They are saved, but none of them does anything yet, because the game has no sound and the other two need more work. A red fire alarm resets the save after an "Are you sure?" note. It forgets your titles and finds but keeps your switches. A sticky note holds the credits, including "Gear idea -AW".
+
+The Hall of fame has tabs for Items, Bosses, Titles and Secrets, with a count like "49 of 57 found". Each thing is a picture frame. A found frame shows its drawing and opens its description when tapped. A title you haven't reached is gray with a padlock, and a secret stays covered with a "?". For now everything in the game counts as found, titles count up to your best, and the 4 secrets are placeholders. Real unlocks are saved as one list, so new unlocks and achievements only need new entries.
+
+Settings and finds live in the same save file as your career, each in its own section.
+
+### 27. Chains
 
 Locked Dec 18, 2026: merges that come quickly one after another build a chain, and the chain multiplies each merge's points.
 
@@ -440,7 +456,7 @@ Why: Synergy mostly comes from items you own, so it stays the same all day. A ch
 
 In bot runs, chains about double the score. The bot's middle score in week 1 went from 2.6 times the quota to 5.2 times, and it missed far fewer days in week 2. Quotas are unchanged for now, because the bot picks drawer items at random and doesn't build toward anything.
 
-### 27. Clock Out early
+### 28. Clock Out early
 
 Locked Dec 18, 2026: once you've met the day's quota, a Clock Out time card shows under the right side of the bin. Tap it to end the day right away. Papers you haven't thrown, up to 6, go into tomorrow's stack as plain papers. They only last one day.
 
@@ -448,7 +464,7 @@ Why: it's a choice at the end of every good day. You can bank papers for Friday'
 
 The cap of 6 keeps it from making Budget Cuts too easy.
 
-### 28. The balancing bot
+### 29. The balancing bot
 
 Locked Dec 18, 2026: `tests/sim.gd` plays whole runs by itself, as fast as the computer can, and prints every day's score against its quota. It aims for twins as often as you tell it to, picks drawer items at random, and clocks out at a score you choose. It can also turn chains off, to compare. Ten runs take about a minute.
 
