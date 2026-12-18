@@ -211,7 +211,7 @@ Locked: three bosses. Each one is a manager drawn in red pen, like a teacher gra
 | Week | Boss | Rule | What it tests |
 |---|---|---|---|
 | 1 | Budget Cuts | You get fewer papers today | Making every throw count |
-| 2 | Reply All | Every throw also drops an extra 1 into the bin | Merging small numbers before the bin fills up |
+| 2 | Reply All | Every throw also drops a 1 as big as a 16 into the bin | Clearing clutter before the bin fills up |
 | 3 | Paper Jam | You can't see a ball's number until it lands in the bin | Reading the bin and adapting on the fly |
 
 The order goes from easiest to understand to hardest. Budget Cuts only changes a number on screen. Reply All adds clutter you have to deal with. Paper Jam takes away information, so it needs everything you learned in the first two weeks.
@@ -220,7 +220,9 @@ Beating a boss gives you a free office upgrade (see section 22) and progress tow
 
 How a boss shows up (locked Dec 15, 2026): Friday opens with a red pen memo from the manager, showing their face, their name, and the rule. Tap it away to start. All week, the top right corner names Friday's boss in red, so you can plan for it. Hovering over or holding the name shows the rule. The memo beat a manager peeking in from the edge all day, which covered the bin, and a red-inked page, which gave the boss no face.
 
-Starting numbers, to tune by playing: Budget Cuts takes 4 of your 12 papers. Reply All drops a plain 1 at a random spot along the mouth with every throw, even a miss. Paper Jam shows a blank ball with a "?" in your hand, in the next slot, and in the air, all the size of a 1, so the size can't give the number away.
+Starting numbers, to tune by playing: Budget Cuts takes 4 of your 12 papers. Reply All drops a 1 at a random spot along the mouth with every throw, even a miss. Paper Jam shows a blank ball with a "?" in your hand, in the next slot, and in the air, all the size of a 1, so the size can't give the number away.
+
+Reply All change (locked Dec 17, 2026): its 1s are now as big as a 16. Playtesters found the plain 1s made the day easier, since every throw got a free 1 to merge. A big 1 still merges with any 1, and the result is a normal-sized 2, but until then it takes up the room of a 16 and pushes the pile toward the rim.
 
 Paper Jam has one risk: hidden numbers can feel random instead of fair. To keep it fair, every number shows as soon as its ball lands, so you can always see the whole bin.
 
@@ -261,6 +263,8 @@ Items that build your score:
 Every boss has at least two answers. Copy Machine, Rush Order, and Coffee Mug help against Budget Cuts. Magnet, Org Chart, Shred, and Wild Sticky Note help against Reply All. Magnet and Wild Sticky Note help against Paper Jam.
 
 Synergy starts at 1. Training adds to it, and Coffee Mug and Houseplant multiply it, so they stack: both together make ×1.65 on the first day. These are starting guesses, to be tuned by playing.
+
+Counts start over every day (locked Dec 17, 2026). Copy Machine's every 4th paper and Org Chart's every 3rd merge count from zero each morning, so a day can't start halfway to a bonus. This holds for every "every Nth" item from now on: the game clears these counts at the start of each day. Houseplant is the exception on purpose, because growing day after day is its whole effect.
 
 Org Chart's first rule (three matching balls touching) almost never fired, because two matching balls merge the instant they touch. In a test, a 2 dropped between two 2s merged with one of them every time. The every-3rd-merge rule always works, and its sticky note shows the count, like "8s 1/3".
 

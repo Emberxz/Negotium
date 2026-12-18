@@ -40,6 +40,9 @@ const BIN_TOP_RIGHT := 570.0
 const BIN_BOTTOM_LEFT := 200.0
 const BIN_BOTTOM_RIGHT := 520.0
 const FLOOR_DIP := 22.0  # The bin's floor curves down this much in the middle, so balls roll together.
+# The bin is solid blocks, not thin lines: a ball squeezed past a thin line gets pushed out the far side.
+const FLOOR_THICKNESS := 200.0
+const SIDE_THICKNESS := 60.0  # At the bottom. The sides taper to a point at the rim, so spilled balls still fall off.
 const MERGE_POP := 250.0  # A merged ball hops up this fast, jostling its neighbors.
 const OFF_THE_PAGE := 1400.0
 const DESK_SLOTS := 5  # Bigger Desk adds one more.
@@ -143,6 +146,8 @@ func start_day(index: int) -> void:
 	papers_left = stack.size()
 	_deal_paper()
 
+	for item in desk_items + memos + special_papers + courses + upgrades + week_bosses:
+		item.today.clear()  # "Every Nth" counts start over each day.
 	for item in _working_items():
 		item.on_day_start(self)
 
@@ -151,9 +156,10 @@ func get_balls() -> Array:
 	return get_children().filter(func(child): return child is Ball and not child.is_queued_for_deletion())
 
 
-func spawn_ball(number: int, spot: Vector2) -> Ball:
+func spawn_ball(number: int, spot: Vector2, size := 0) -> Ball:
 	var ball := Ball.new()
 	ball.number = number
+	ball.size = size
 	ball.position = spot
 	add_child(ball)
 	return ball
@@ -390,7 +396,7 @@ func add_papers(count: int) -> void:
 ## Removes the ball under this spot (Shred). Says whether it hit one.
 func shred_at(spot: Vector2) -> bool:
 	for ball in get_balls():
-		if ball.position.distance_to(spot) < Ball.radius_for(ball.number) + 8:
+		if ball.position.distance_to(spot) < ball.radius() + 8:
 			_add_effect("shred!", ball.position, Doodle.PENCIL)
 			ball.queue_free()
 			shredding = false
@@ -399,7 +405,7 @@ func shred_at(spot: Vector2) -> bool:
 
 
 func touching(a: Ball, b: Ball, margin := TOUCH_MARGIN) -> bool:
-	var gap := a.position.distance_to(b.position) - Ball.radius_for(a.number) - Ball.radius_for(b.number)
+	var gap := a.position.distance_to(b.position) - a.radius() - b.radius()
 	return gap < margin
 
 
@@ -501,6 +507,10 @@ func _physics_process(delta: float) -> void:
 		if ball.position.y > OFF_THE_PAGE:
 			ball.queue_free()  # Spilled out of the bin and fell off the page.
 			continue
+		if _under_floor(ball):
+			# A big crush squeezed it through the floor. Spilled balls fall outside the corners, so this one belongs inside.
+			ball.position = Vector2(clampf(ball.position.x, BIN_BOTTOM_LEFT, BIN_BOTTOM_RIGHT), BIN_BOTTOM - ball.radius())
+			ball.linear_velocity = Vector2.ZERO
 		ball.time_over_rim = ball.time_over_rim + delta if _resting_over_rim(ball) else 0.0
 		if ball.time_over_rim > SECONDS_OVER_RIM_TO_OVERFLOW:
 			_lose("The bin overflowed")
@@ -519,9 +529,14 @@ func _merge_touching_twins() -> void:
 				_merge(a, b)
 
 
+func _under_floor(ball: Ball) -> bool:
+	var under_bin := ball.position.x > BIN_BOTTOM_LEFT - SIDE_THICKNESS and ball.position.x < BIN_BOTTOM_RIGHT + SIDE_THICKNESS
+	return under_bin and ball.position.y > BIN_BOTTOM + FLOOR_DIP + ball.radius()
+
+
 func _resting_over_rim(ball: Ball) -> bool:
 	var inside_bin := ball.position.x > BIN_TOP_LEFT and ball.position.x < BIN_TOP_RIGHT
-	var above_rim := ball.position.y - Ball.radius_for(ball.number) < BIN_TOP
+	var above_rim := ball.position.y - ball.radius() < BIN_TOP
 	var resting := ball.linear_velocity.length() < 30.0
 	return inside_bin and above_rim and resting
 
@@ -659,24 +674,31 @@ func _skip_rect() -> Rect2:
 func _build_bin() -> void:
 	var walls := StaticBody2D.new()
 	add_child(walls)
-	var left_wall := SegmentShape2D.new()
-	left_wall.a = Vector2(BIN_TOP_LEFT, BIN_TOP)
-	left_wall.b = Vector2(BIN_BOTTOM_LEFT, BIN_BOTTOM)
-	var right_wall := SegmentShape2D.new()
-	right_wall.a = Vector2(BIN_TOP_RIGHT, BIN_TOP)
-	right_wall.b = Vector2(BIN_BOTTOM_RIGHT, BIN_BOTTOM)
-	var segments := [left_wall, right_wall]
+	var pieces := []
+	for side in [[Vector2(BIN_TOP_LEFT, BIN_TOP), Vector2(BIN_BOTTOM_LEFT, BIN_BOTTOM), Vector2.LEFT],
+			[Vector2(BIN_TOP_RIGHT, BIN_TOP), Vector2(BIN_BOTTOM_RIGHT, BIN_BOTTOM), Vector2.RIGHT]]:
+		var top: Vector2 = side[0]
+		var bottom: Vector2 = side[1]
+		var outward: Vector2 = side[2] * SIDE_THICKNESS
+		pieces.append(_block([top, bottom, bottom + outward]))
+		# The corner under it, so the side and the floor leave no diagonal gap between them.
+		pieces.append(_block([bottom, bottom + outward, bottom + outward + Vector2.DOWN * FLOOR_THICKNESS, bottom + Vector2.DOWN * FLOOR_THICKNESS]))
 	# The curved floor is a chain of short straight pieces following the drawn curve.
 	var curve := _floor_curve()
 	for i in curve.size() - 1:
-		var piece := SegmentShape2D.new()
-		piece.a = curve[i]
-		piece.b = curve[i + 1]
-		segments.append(piece)
-	for segment in segments:
+		var down := Vector2.DOWN * FLOOR_THICKNESS
+		pieces.append(_block([curve[i], curve[i + 1], curve[i + 1] + down, curve[i] + down]))
+	for piece in pieces:
 		var shape := CollisionShape2D.new()
-		shape.shape = segment
+		shape.shape = piece
 		walls.add_child(shape)
+
+
+## A solid block with these corners.
+func _block(corners: Array) -> ConvexPolygonShape2D:
+	var block := ConvexPolygonShape2D.new()
+	block.points = PackedVector2Array(corners)
+	return block
 
 
 ## Points along the bin's curved floor, from the bottom left corner to the bottom right.

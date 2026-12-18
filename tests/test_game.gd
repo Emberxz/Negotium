@@ -166,17 +166,26 @@ func _run() -> void:
 	balls = game.get_balls()
 	_check(balls.size() == 1 and balls[0].number == 8, "a wild sticky note turns a 4 into an 8")
 
-	# Org Chart: the 3rd time you make a 2, you get a 4 instead.
+	# Org Chart: the 3rd time you make a 2 in a day, you get a 4 instead.
 	game.start_run()
-	game.take(_item("Org Chart"))
-	for i in 3:
-		game.start_day(0)
-		game.spawn_ball(1, Vector2(336, floor_y))
-		game.spawn_ball(1, Vector2(384, floor_y))
-		await _wait_for(func(): return game.get_balls().size() == 1)
-		await physics_frame
-	balls = game.get_balls()
-	_check(balls.size() == 1 and balls[0].number == 4, "Org Chart turns the 3rd 2 you make into a 4")
+	var org_chart := _item("Org Chart")
+	game.take(org_chart)
+	game.spawn_ball(1, Vector2(336, floor_y))
+	game.spawn_ball(1, Vector2(384, floor_y))
+	await _wait_for(func(): return game.get_balls().size() == 1)
+	_check(game.get_balls()[0].number == 2, "Org Chart leaves the 1st 2 you make alone")
+	_check(org_chart.merge_number(game, 2) == 2 and org_chart.merge_number(game, 2) == 4, "Org Chart turns the 3rd 2 you make into a 4")
+	org_chart.merge_number(game, 2)
+	org_chart.merge_number(game, 2)
+	game.start_day(1)
+	_check(org_chart.merge_number(game, 2) == 2 and org_chart.merge_number(game, 2) == 2, "Org Chart's count starts over every day")
+
+	# A ball crushed through the bin's floor gets put back inside.
+	game.start_day(0)
+	var crushed: Ball = game.spawn_ball(1, Vector2(360, game.BIN_BOTTOM + 60))
+	await physics_frame
+	await physics_frame
+	_check(crushed.position.y < game.BIN_BOTTOM, "a ball crushed through the floor is put back in the bin")
 
 	# Magnet pulls two floating 1s together. Without it they stay apart.
 	for with_magnet in [false, true]:
@@ -198,6 +207,12 @@ func _run() -> void:
 	for i in 4:
 		copier.on_land(game, landed)
 	_check(game.get_balls().size() == 2, "Copy Machine copies the 4th paper")
+	for i in 3:
+		copier.on_land(game, landed)
+	game.start_day(1)
+	landed = game.spawn_ball(1, Vector2(360, floor_y))
+	copier.on_land(game, landed)
+	_check(game.get_balls().size() == 1, "Copy Machine's count starts over every day")
 
 	# A paper airplane can't fall short.
 	game.start_run()
@@ -256,6 +271,7 @@ func _run() -> void:
 	game.throw((rim_middle - game.THROW_SPOT) / game.AIM_SCALE)
 	balls = game.get_balls()
 	_check(balls.size() == 1 and balls[0].number == 1, "Reply All drops an extra 1 with every throw")
+	_check(balls[0].radius() == Ball.radius_for(16), "and it's as big as a 16, so it crowds the bin")
 
 	game.start_day(14)
 	_check(game.boss.title == "Paper Jam" and game.numbers_hidden(), "week 3 Friday is Paper Jam, hiding numbers")

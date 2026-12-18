@@ -84,6 +84,13 @@ func _run() -> void:
 	for i in 3:
 		await _throw_at(Vector2(300 + i * 60, game.BIN_TOP))
 	await _screenshot("paper_jam_hides_numbers")
+
+	# Reply All drops a 1 as big as a 16 with every throw.
+	game.start_day(9)
+	game.boss_memo = false
+	for i in 3:
+		await _throw_at(Vector2(300 + i * 60, game.BIN_TOP))
+	await _screenshot("reply_all_big_ones")
 	quit()
 
 

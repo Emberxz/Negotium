@@ -7,6 +7,13 @@ var title := ""
 var kind := ""  # "Desk item", "Memo", "Special paper", "Training", "Office upgrade", or "Boss".
 var about := ""  # One short line saying what it does, shown in the drawer.
 var level := 1  # Only Training uses this. Taking a course again raises its level.
+var today := {}  # Counts for "every Nth" effects. The game clears them every morning, so they never carry over.
+
+
+## Adds one to today's count for this key and returns the new count. Starts over every day.
+func count_today(key: Variant) -> int:
+	today[key] = today.get(key, 0) + 1
+	return today[key]
 
 
 ## A new day starts.
