@@ -666,13 +666,17 @@ func _run() -> void:
 	_check(Career.highest() == 5 and old_save.get_value("career", "best_day") == 12, "and promoting keeps what else was saved")
 
 	# Settings live in their own section of the same save, next to the career.
-	_check(Settings.is_on("sound") and not Settings.is_on("left_handed"), "settings start at their defaults")
+	_check(Settings.is_on("sound") and Settings.is_on("vibration"), "settings start at their defaults")
 	Settings.set_on("sound", false)
-	Settings.flip("left_handed")
+	Settings.flip("vibration")
 	var saved := ConfigFile.new()
 	saved.load(TEST_SAVE)
-	_check(not Settings.is_on("sound") and Settings.is_on("left_handed") and saved.get_value("settings", "sound") == false,
+	_check(not Settings.is_on("sound") and not Settings.is_on("vibration") and saved.get_value("settings", "sound") == false,
 			"switching a setting saves it and it loads back")
+	saved.set_value("settings", "left_handed", true)  # A save from when there was a Left-handed switch.
+	saved.save(TEST_SAVE)
+	_check("left_handed" not in Settings.SWITCHES and Settings.is_on("music") and not Settings.is_on("vibration"),
+			"an old save with the removed Left-handed switch still loads")
 	_check(Career.highest() == 5, "and saving settings keeps the career")
 	Career.remember_title(2)
 	_check(Career.last_title() == 2, "the title you picked last is remembered for the door")

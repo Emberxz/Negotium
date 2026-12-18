@@ -8,8 +8,10 @@ const FLOOR_Y := 990.0
 const DOOR := Rect2(220, 250, 280, 740)
 const CASING := 18.0
 const GLASS := Rect2(250, 290, 220, 250)
+const GLASS_PADDING := 18.0  # The lettering stays this far inside the window on each side.
 const NAMEPLATE := Rect2(285, 570, 150, 40)
 const HANDLE := Vector2(462, 700)
+const CLOCK_IN_SPOT := Vector2(392, 742)  # "clock in" in red pen, left of the handle so the handle stays clear.
 const LOWER_PANEL := Rect2(250, 805, 220, 160)
 const FLOOR_SIGN := Rect2(270, 160, 180, 52)
 const HALL_OF_FAME := Rect2(66, 300, 150, 470)  # The plaques, and where a tap opens the collection.
@@ -24,8 +26,8 @@ const BACK_LINK := Rect2(70, 36, 220, 56)
 const CLIPBOARD := Rect2(80, 120, 560, 1090)
 const SWITCH_TOP := 300.0
 const SWITCH_STEP := 105.0
-const FIRE_ALARM := Rect2(160, 800, 140, 170)
-const CREDITS := Vector2(480, 885)
+const FIRE_ALARM := Rect2(160, 720, 140, 170)
+const CREDITS := Vector2(480, 805)
 const CONFIRM_YES := Rect2(180, 690, 170, 56)
 const CONFIRM_NO := Rect2(370, 690, 170, 56)
 
@@ -217,10 +219,7 @@ func _draw_door() -> void:
 		var start := GLASS.position + Vector2(20 + i * 55, GLASS.size.y - 10)
 		draw_line(start, start + Vector2(60, -90), Color(1, 1, 1, 0.7), 4.0, true)
 	_outline(GLASS, 12)
-	_gold_text("NEGOTIUM", GLASS.position + Vector2(GLASS.size.x / 2, 70), 44)
-	_gold_text("suite 2048", GLASS.position + Vector2(GLASS.size.x / 2, 125), 24)
-	var tagline := "toss it · merge it · get promoted"
-	_gold_text(tagline, GLASS.position + Vector2(GLASS.size.x / 2, 190), Doodle.fitting_size(tagline, 18, GLASS.size.x - 20))
+	_gold_text("NEGOTIUM", GLASS.get_center() - Vector2(0, 20), Doodle.fitting_size("NEGOTIUM", 44, GLASS.size.x - GLASS_PADDING * 2))
 
 	# The brass nameplate with whoever is going to work today.
 	draw_rect(NAMEPLATE, Doodle.GOLD)
@@ -234,15 +233,60 @@ func _draw_door() -> void:
 	_outline(LOWER_PANEL, 16)
 	_outline(LOWER_PANEL.grow(-10), 20)
 
-	# The brass lever handle, and "clock in" in red pen under it.
-	draw_line(HANDLE, HANDLE + Vector2(-48, 0), Doodle.GOLD_EDGE, 12.0, true)
-	draw_line(HANDLE, HANDLE + Vector2(-48, 0), Doodle.GOLD, 7.0, true)
-	draw_circle(HANDLE, 14, Doodle.GOLD)
-	draw_arc(HANDLE, 14, 0, TAU, 16, Doodle.GOLD_EDGE, 2.5, true)
-	draw_circle(HANDLE + Vector2(0, 26), 3.5, Doodle.INK)  # Keyhole.
-	draw_line(HANDLE + Vector2(0, 26), HANDLE + Vector2(0, 34), Doodle.INK, 2.5)
-	Doodle.text(self, "clock in", HANDLE + Vector2(-26, 58), 28, Doodle.RED_PEN)
-	draw_line(HANDLE + Vector2(-60, 76), HANDLE + Vector2(10, 76), Doodle.RED_PEN, 2.0, true)
+	# The brass handle, and "clock in" in red pen beside it.
+	_draw_handle()
+	Doodle.text(self, "clock in", CLOCK_IN_SPOT, 28, Doodle.RED_PEN)
+	draw_line(CLOCK_IN_SPOT + Vector2(-44, 18), CLOCK_IN_SPOT + Vector2(44, 18), Doodle.RED_PEN, 2.0, true)
+
+
+## A brass lever on a tall back plate, with the keyhole in the plate under it.
+func _draw_handle() -> void:
+	_brass_plate(Rect2(HANDLE + Vector2(-12, -30), Vector2(24, 96)))
+	var pivot := HANDLE + Vector2(0, -8)
+	var tip := pivot + Vector2(-54, 4)
+	draw_line(pivot, tip, Doodle.GOLD_EDGE, 14.0, true)
+	draw_line(pivot, tip, Doodle.GOLD, 9.0, true)
+	draw_circle(tip, 7.0, Doodle.GOLD_EDGE)
+	draw_circle(tip, 5.0, Doodle.GOLD)
+	draw_line(pivot + Vector2(-4, -2), tip + Vector2(6, -2), Doodle.GOLD_SHINE, 2.0, true)
+	_brass_knob(pivot, 10)
+	_keyhole(HANDLE + Vector2(0, 40), 1.0)
+
+
+## A domed brass circle with a darker rim and a shine, where the lever meets the plate.
+func _brass_knob(center: Vector2, radius: float) -> void:
+	draw_circle(center + Vector2(1.5, 2.5), radius, Doodle.SHADOW)
+	draw_circle(center, radius, Doodle.GOLD)
+	draw_circle(center + Vector2(radius, radius) * 0.15, radius * 0.8, Color(Doodle.GOLD_EDGE, 0.35))
+	draw_circle(center - Vector2(radius, radius) * 0.1, radius * 0.75, Doodle.GOLD)
+	draw_circle(center - Vector2(radius, radius) * 0.35, radius * 0.22, Color(1, 1, 1, 0.8))
+	draw_arc(center, radius, 0, TAU, 24, Doodle.GOLD_EDGE, 2.5, true)
+
+
+## A flat brass plate with rounded corners and two screws.
+func _brass_plate(box: Rect2) -> void:
+	draw_rect(Rect2(box.position + Vector2(2, 3), box.size), Doodle.SHADOW)
+	var corner := minf(8.0, box.size.x / 2.0)
+	var points := PackedVector2Array()
+	for i in 4:
+		var middle: Vector2 = [box.position + Vector2(corner, corner), Vector2(box.end.x - corner, box.position.y + corner),
+				box.end - Vector2(corner, corner), Vector2(box.position.x + corner, box.end.y - corner)][i]
+		for step in 5:
+			points.append(middle + Vector2.from_angle(PI + PI / 2 * (i + step / 4.0)) * corner)
+	draw_colored_polygon(points, Doodle.GOLD)
+	draw_line(box.position + Vector2(4, corner), Vector2(box.position.x + 4, box.end.y - corner), Doodle.GOLD_SHINE, 2.0)
+	points.append(points[0])
+	draw_polyline(points, Doodle.GOLD_EDGE, 2.0, true)
+	if box.size.y > 60:
+		for y in [box.position.y + 7, box.end.y - 7]:
+			draw_circle(Vector2(box.get_center().x, y), 2.0, Doodle.GOLD_EDGE)
+
+
+## A keyhole: a round top over a narrow tapered slot, cut dark into the brass.
+func _keyhole(top: Vector2, size: float) -> void:
+	draw_circle(top, 4.5 * size, Doodle.INK)
+	draw_colored_polygon(PackedVector2Array([top + Vector2(-2, 2) * size, top + Vector2(2, 2) * size,
+			top + Vector2(3.5, 13) * size, top + Vector2(-3.5, 13) * size]), Doodle.INK)
 
 
 func _draw_doormat() -> void:
@@ -276,20 +320,21 @@ func _draw_hall_of_fame() -> void:
 	Doodle.text(self, "tap to look", Vector2(HALL_OF_FAME.get_center().x, HALL_OF_FAME.end.y - 10), 18, Doodle.PENCIL)
 
 
-## A round thermostat on a wall plate. It opens the settings.
+## The thermostat on the right wall, which opens the settings: a metal dial with a gear in the middle,
+## so it plainly means settings, and a red marker on the ring.
 func _draw_thermostat() -> void:
-	var plate := Rect2(THERMOSTAT - Vector2(56, 56), Vector2(112, 112))
-	draw_rect(Rect2(plate.position + Vector2(3, 4), plate.size), Doodle.SHADOW)
-	draw_rect(plate, Color.WHITE)
-	_outline(plate, 50)
-	DeskDoodles._oval(self, THERMOSTAT, Vector2(42, 42), Color("eef1f6"), 51)
-	for i in 9:
-		var out := Vector2.from_angle(PI * 0.75 + i * PI * 1.5 / 8)
-		draw_line(THERMOSTAT + out * 32, THERMOSTAT + out * 38, Doodle.INK, 2.0)
-	draw_line(THERMOSTAT, THERMOSTAT + Vector2.from_angle(-PI * 0.3) * 30, Doodle.RED_PEN, 3.0, true)
-	draw_circle(THERMOSTAT, 4, Doodle.INK)
-	Doodle.text(self, "70", THERMOSTAT + Vector2(0, 20), 16, Doodle.PENCIL)
-	Doodle.text(self, "settings", THERMOSTAT + Vector2(0, 86), 24, Doodle.PENCIL)
+	draw_circle(THERMOSTAT + Vector2(3, 5), 54, Doodle.SHADOW)
+	DeskDoodles._oval(self, THERMOSTAT, Vector2(54, 54), DeskDoodles.METAL, 50)
+	DeskDoodles._oval(self, THERMOSTAT, Vector2(42, 42), Color.WHITE, 51, 2.0)
+	draw_arc(THERMOSTAT + Vector2(-2, -2), 50, PI * 1.05, PI * 1.45, 10, Color(1, 1, 1, 0.9), 3.0, true)  # Shine on the ring.
+	for i in 13:
+		var out := Vector2.from_angle(PI * 0.75 + i * PI * 1.5 / 12)
+		draw_line(THERMOSTAT + out * (34 if i % 3 else 30), THERMOSTAT + out * 39, Doodle.INK, 1.5 if i % 3 else 2.5)
+	draw_circle(THERMOSTAT + Vector2.from_angle(-PI * 0.3) * 48, 5, Doodle.RED_PEN)
+	Doodle.gear_teeth(self, THERMOSTAT, 17, 0.2)
+	draw_circle(THERMOSTAT, 17, Color(Doodle.INK, 0.8))
+	draw_circle(THERMOSTAT, 7, Color.WHITE)
+	Doodle.text(self, "settings", THERMOSTAT + Vector2(0, 80), 24, Doodle.PENCIL)
 
 
 # Settings.
@@ -312,7 +357,8 @@ func _draw_settings() -> void:
 		draw_rect(toggle, Doodle.INK, false, 2.0)
 		draw_string(Doodle.font(), row.position + Vector2(110, 52), Settings.LABELS[key], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Doodle.INK)
 		Doodle.text(self, "on" if on else "off", row.position + Vector2(410, 42), 28, Doodle.INK if on else Doodle.PENCIL)
-	draw_multiline_string(Doodle.font(), Vector2(130, 735), "Saved for later: the game has no sound yet, and vibration and left-handed play are coming.",
+	var note_y := SWITCH_TOP + Settings.SWITCHES.size() * SWITCH_STEP + 30
+	draw_multiline_string(Doodle.font(), Vector2(130, note_y), "Saved for later: the game has no sound or vibration yet.",
 			HORIZONTAL_ALIGNMENT_CENTER, 460, 18, -1, Doodle.PENCIL)
 
 	# The red fire alarm pull station that resets your save.

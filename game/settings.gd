@@ -1,11 +1,11 @@
 class_name Settings
-## The player's switches (sound, music, vibration, left-handed) and the reset button. They live in the
+## The player's switches (sound, music, vibration) and the reset button. They live in the
 ## "settings" section of the same save file as Career, so one file holds everything.
 
 const SECTION := "settings"
-const SWITCHES := ["sound", "music", "vibration", "left_handed"]
-const LABELS := {"sound": "Sound", "music": "Music", "vibration": "Vibration", "left_handed": "Left-handed"}
-const DEFAULTS := {"sound": true, "music": true, "vibration": true, "left_handed": false}
+const SWITCHES := ["sound", "music", "vibration"]  # An old save may also have "left_handed". It is ignored.
+const LABELS := {"sound": "Sound", "music": "Music", "vibration": "Vibration"}
+const DEFAULTS := {"sound": true, "music": true, "vibration": true}
 
 
 ## Whether this switch is on. A missing save means its default.
