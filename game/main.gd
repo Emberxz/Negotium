@@ -81,6 +81,7 @@ const ITEM_NAME_Y := 285.0  # Each desk item's name, on the shelf's front edge.
 const SHELF := Rect2(66, 254, 460, 20)  # The shelf's top, from its back edge to its front edge.
 const SHELF_EDGE := 22.0  # How thick the shelf's front edge is drawn.
 const SHELF_BRACKETS := [112.0, 480.0]
+const POLAROID_LIFT := 8.0
 const DESK_BACK := 200.0  # The desk shelf option's far edge, just under the "Memos" heading.
 const CALENDAR := Rect2(70, 18, 108, 118)  # The desk calendar showing the day.
 const SCORE_LINE_WIDTH := 436.0
@@ -91,6 +92,7 @@ const WOOD_EDGE := Color("e6d2ae")
 const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
 
 # Visual remodel prototype: which shelf to draw. Once one is picked, the others get deleted.
+var desk_look := "objects"  # "objects": drawn objects with name labels. "polaroids": a photo of each, with its name on it.
 var shelf_look := "plank"  # "plank": pen on paper. "wood": the same plank, tinted. "desk": a pen-drawn desk top.
 
 var day := 0
@@ -1091,6 +1093,8 @@ func _draw_upgrades() -> void:
 		var size := _desk_note_size()
 		if i >= desk_items.size():
 			Doodle.sticky_note(self, center, size, "", i)  # An empty, dashed slot.
+		elif desk_look == "polaroids":  # Raised a little so the photo's bottom edge rests on the shelf.
+			DeskDoodles.polaroid(self, desk_items[i].title, desk_items[i].label(), center - Vector2(0, POLAROID_LIFT), size, i)
 		else:
 			DeskDoodles.desk_item(self, desk_items[i].title, center, size, i)
 			_draw_item_name(desk_items[i].label(), center.x, size + SLOT_GAP)

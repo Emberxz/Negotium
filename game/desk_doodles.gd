@@ -73,6 +73,25 @@ static func memo(canvas: CanvasItem, center: Vector2, size: float, title: String
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
+## A polaroid photo of this desk item, standing on the shelf with tape on top, with its name on the bottom strip.
+static func polaroid(canvas: CanvasItem, title: String, caption: String, center: Vector2, size: float, seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var tilt := rng.randf_range(-0.07, 0.07)
+	canvas.draw_set_transform(center, tilt)
+	var card := Rect2(-Vector2(size, size * 1.12) / 2.0, Vector2(size, size * 1.12))
+	canvas.draw_rect(Rect2(card.position + Vector2(3, 4), card.size), Doodle.SHADOW)
+	canvas.draw_rect(card, Color.WHITE)
+	canvas.draw_rect(card, Color(Doodle.INK, 0.7), false, 1.5)
+	var photo := Rect2(card.position + Vector2.ONE * size * 0.07, Vector2.ONE * size * 0.86)
+	canvas.draw_rect(photo, Color("f1eee4"))
+	canvas.draw_rect(Rect2(-size * 0.15, card.position.y - 6, size * 0.3, 12), Color(Doodle.HIGHLIGHTERS[1], 0.7))  # Tape.
+	var font_size := Doodle.fitting_size(caption, int(size * 0.17), size * 0.9)
+	Doodle.text(canvas, caption, Vector2(0, card.end.y - size * 0.1), font_size, Doodle.INK)
+	canvas.draw_set_transform(Vector2.ZERO)
+	desk_item(canvas, title, center + Vector2.from_angle(tilt + PI / 2) * -size * 0.07, size * 0.78, seed, tilt)
+
+
 # Each object below draws in the 100 x 100 box, so 0, 0 is the middle and the desk is at y = 44.
 
 static func _mug(canvas: CanvasItem, seed: int) -> void:
