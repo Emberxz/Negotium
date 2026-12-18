@@ -169,13 +169,14 @@ static func mystery_ball(canvas: CanvasItem, center: Vector2, radius: float, see
 
 ## A cross manager's face in red pen, for a boss's memo: frowning, with angry eyebrows and a tie.
 static func manager_face(canvas: CanvasItem, center: Vector2, size: float) -> void:
-	circle(canvas, center, size, RED_PEN, 4.0, 7)
+	var pen := maxf(1.5, size * 0.057)  # 4 px on the boss memo, thinner on the small face by the boss's name.
+	circle(canvas, center, size, RED_PEN, pen, 7)
 	var eye := size * 0.35
 	for side in [-1, 1]:
 		canvas.draw_circle(center + Vector2(side * eye, -size * 0.1), size * 0.07, RED_PEN)
 		line(canvas, center + Vector2(side * eye * 1.6, -size * 0.38), center + Vector2(side * eye * 0.4, -size * 0.25),
-				RED_PEN, 4.0, 8 + side)
-	arc(canvas, center + Vector2(0, size * 0.55), Vector2(size * 0.35, size * 0.2), PI * 1.15, PI * 1.85, RED_PEN, 4.0, 9)
+				RED_PEN, pen, 8 + side)
+	arc(canvas, center + Vector2(0, size * 0.55), Vector2(size * 0.35, size * 0.2), PI * 1.15, PI * 1.85, RED_PEN, pen, 9)
 	var tie_top := center + Vector2(0, size)
 	canvas.draw_colored_polygon(PackedVector2Array([tie_top, tie_top + Vector2(-size * 0.15, size * 0.5),
 			tie_top + Vector2(0, size * 0.65), tie_top + Vector2(size * 0.15, size * 0.5)]), RED_PEN)

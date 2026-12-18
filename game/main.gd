@@ -65,8 +65,8 @@ const OFF_THE_PAGE := 1400.0
 const DESK_SLOTS := 5  # Bigger Desk adds one more.
 const MEMO_SLOTS := 2  # Second Inbox adds one more.
 const SLOT_GAP := 12.0  # Space between sticky notes. The notes shrink to fit when an upgrade adds a slot.
-const DESK_ROW := Rect2(86, 210, 420, 72)  # Where the desk item notes sit.
-const MEMO_ROW := Rect2(542, 210, 168, 72)
+const DESK_ROW := Rect2(76, 196, 440, 80)  # Where the desk items stand.
+const MEMO_ROW := Rect2(542, 196, 168, 80)
 const BOSS_PREVIEW := Rect2(420, 26, 280, 56)  # Top right corner, naming this week's boss.
 const EXTRA_PAPERS := 2  # Paper Supply Contract.
 const BOSS_REWARD_CHOICES := 2
@@ -76,7 +76,25 @@ const OFFER_SIZE := 200.0
 const OFFER_GAP := 30.0
 const DRAWER_ROW_WIDTH := 660.0  # Offers shrink to fit this wide, so Expense Account's 4 fit.
 const HOLD_TO_READ := 0.35  # Holding a memo this long shows what it does instead of using it.
-const NOTES_LINE_Y := 312.0  # The pencil line under the sticky notes listing Training and special paper.
+const NOTES_LINE_Y := 336.0  # The pencil line under the desk listing Training and special paper.
+const ITEM_NAME_Y := 290.0  # Each desk item's name, on the desk's front edge.
+const SHELF_BACK := 176.0  # The far edge of the desk the items stand on.
+const SHELF_FRONT := 280.0  # Its near edge, where the item names are.
+const DESK_EDGE := 20.0  # How thick the desk's front edge is drawn.
+const LOWER_DESK_TOP := 1010.0  # Where the desk in front of you starts, holding the in-tray and your paper.
+const CALENDAR := Rect2(70, 18, 108, 118)  # The desk calendar showing the day.
+const SCORE_LINE_WIDTH := 436.0
+const BLOTTER := Rect2(270, 1045, 180, 130)  # The desk pad you throw from.
+const WOOD := Color("f4e8d2")
+const WOOD_EDGE := Color("e6d2ae")
+const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
+const BLOTTER_GREEN := Color("e1eed9")
+
+# Visual remodel prototype: which option of each choice to draw. Only drawing reads these.
+# Once one of each is picked, the others get deleted.
+var desk_look := "objects"  # "objects": real objects with names on the desk edge. "polaroids": photos taped up.
+var bin_look := "mesh"  # "mesh", "metal" or "wicker".
+var page_look := "desk"  # "desk": a drawn desk top and bottom, and a desk calendar. "notebook": plain lined page.
 
 var day := 0
 var day_id := 0  # Changes every new day, so timers left over from an old day do nothing.
@@ -964,70 +982,243 @@ func _draw_page() -> void:
 	draw_line(Vector2(56, 0), Vector2(56, 1280), Doodle.MARGIN_LINE, 3.0)
 	for y in [160, 640, 1120]:
 		draw_circle(Vector2(26, y), 11, Color("e6e2d6"))  # Hole punches.
+	if page_look == "desk":
+		_draw_desk(SHELF_BACK, SHELF_FRONT)
+		_draw_desk(LOWER_DESK_TOP, 1280.0)
+
+
+## A stretch of desk top from its far edge to its near edge, with wood grain and a front edge.
+func _draw_desk(far: float, near: float) -> void:
+	draw_rect(Rect2(0, far, 720, near - far), WOOD)
+	for i in 4:  # Grain: long, lazy waves.
+		var y := far + (near - far) * (i + 0.6) / 4.5
+		var grain := PackedVector2Array()
+		for x in range(0, 740, 20):
+			grain.append(Vector2(x, y + sin(x / 90.0 + i * 2.0) * 4.0))
+		draw_polyline(grain, WOOD_GRAIN, 2.0, true)
+	Doodle.line(self, Vector2(0, far), Vector2(720, far), Doodle.INK, 2.5, int(far))
+	if near < 1280.0:
+		draw_rect(Rect2(0, near, 720, DESK_EDGE), WOOD_EDGE)
+		draw_rect(Rect2(0, near + DESK_EDGE, 720, 6), Doodle.SHADOW)
+		Doodle.line(self, Vector2(0, near), Vector2(720, near), Doodle.INK, 2.5, int(near))
+		Doodle.line(self, Vector2(0, near + DESK_EDGE), Vector2(720, near + DESK_EDGE), Doodle.INK, 2.5, int(near) + 1)
 
 
 func _draw_score() -> void:
 	var font := Doodle.font()
-	draw_string(font, Vector2(76, 70), day_name(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
+	var left := 84.0
+	var baseline := 130.0
+	if page_look == "desk":
+		_draw_calendar()
+		left = CALENDAR.end.x + 22
+		baseline = 104.0
+	else:
+		draw_string(font, Vector2(76, 70), day_name(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
 	var target := day_quota()
 	var total := final_score()
 
 	# A pencil underline shows progress. The highlighter only goes on once the quota is met,
 	# so it never looks done before it is.
 	if total >= target:
-		draw_line(Vector2(80, 120), Vector2(520, 120), Color(Doodle.HIGHLIGHTERS[1], 0.85), 26.0)
+		draw_line(Vector2(left - 4, baseline - 10), Vector2(left + SCORE_LINE_WIDTH, baseline - 10), Color(Doodle.HIGHLIGHTERS[1], 0.85), 26.0)
 	else:
-		draw_line(Vector2(84, 138), Vector2(84 + 436.0 * total / target, 138), Doodle.PENCIL, 3.0)
-	draw_string(font, Vector2(84, 130), "Score  %d / %d" % [total, target], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Doodle.INK)
-	draw_string(font, Vector2(84, 160), "Output %d  x  Synergy %s" % [output, String.num(synergy(), 2)],
+		draw_line(Vector2(left, baseline + 8), Vector2(left + SCORE_LINE_WIDTH * total / target, baseline + 8), Doodle.PENCIL, 3.0)
+	draw_string(font, Vector2(left, baseline), "Score  %d / %d" % [total, target], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Doodle.INK)
+	draw_string(font, Vector2(left, baseline + 30), "Output %d  x  Synergy %s" % [output, String.num(synergy(), 2)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
 
 	# This week's boss, in red pen in the top right, so you can plan for Friday all week.
 	var heading := "Today's boss" if boss else "Friday's boss"
+	var boss_name: String = week_bosses[day / DAYS.size()].title
 	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 18), heading, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
 			16, Doodle.PENCIL)
-	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 46), week_bosses[day / DAYS.size()].title,
-			HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x, 26, Doodle.RED_PEN)
+	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 46), boss_name, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
+			26, Doodle.RED_PEN)
+	var name_width := font.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	Doodle.manager_face(self, Vector2(BOSS_PREVIEW.end.x - name_width - 22, BOSS_PREVIEW.position.y + 30), 12)
+
+
+## A tear-off desk calendar: the week on a red band, and the day under it. Fridays are red.
+func _draw_calendar() -> void:
+	draw_rect(Rect2(CALENDAR.position + Vector2(4, 5), CALENDAR.size), Doodle.SHADOW)
+	draw_rect(CALENDAR, Color.WHITE)
+	var band := Rect2(CALENDAR.position, Vector2(CALENDAR.size.x, 30))
+	draw_rect(band, Doodle.RED_PEN)
+	Doodle.text(self, "Week %d" % (day / DAYS.size() + 1), band.get_center(), 18, Color.WHITE)
+	var weekday: String = DAYS[day % DAYS.size()]
+	Doodle.text(self, weekday.substr(0, 3), CALENDAR.get_center() + Vector2(0, 8), 44,
+			Doodle.RED_PEN if is_boss_day(day) else Doodle.INK)
+	Doodle.text(self, "day %d of 5" % (day % DAYS.size() + 1), CALENDAR.get_center() + Vector2(0, 44), 14, Doodle.PENCIL)
+	var corners := [CALENDAR.position, Vector2(CALENDAR.end.x, CALENDAR.position.y), CALENDAR.end, Vector2(CALENDAR.position.x, CALENDAR.end.y)]
+	for i in 4:
+		Doodle.line(self, corners[i], corners[(i + 1) % 4], Doodle.INK, 2.5, 60 + i)
+	for x in [CALENDAR.position.x + 26, CALENDAR.end.x - 26]:  # The binding rings.
+		draw_arc(Vector2(x, CALENDAR.position.y), 7, PI * 0.9, TAU * 1.05, 10, Doodle.INK, 2.5, true)
 
 
 func _draw_upgrades() -> void:
 	var font := Doodle.font()
-	draw_string(font, Vector2(84, 196), "Desk", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
-	draw_string(font, Vector2(540, 196), "Memos (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
+	if page_look == "notebook":
+		draw_string(font, Vector2(84, 192), "Desk", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
+	draw_string(font, Vector2(540, 192), "Memos (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
+	if page_look == "notebook":
+		Doodle.line(self, Vector2(70, SHELF_FRONT - 8), Vector2(520, SHELF_FRONT - 8), Doodle.INK, 2.5, 50)  # A shelf to stand on.
 	for i in desk_slots():
-		var label := desk_items[i].label() if i < desk_items.size() else ""
-		Doodle.sticky_note(self, _desk_slot(i), _desk_note_size(), label, i)
+		var center := _desk_slot(i)
+		var size := _desk_note_size()
+		if i >= desk_items.size():
+			Doodle.sticky_note(self, center, size, "", i)  # An empty, dashed slot.
+		elif desk_look == "polaroids":
+			DeskDoodles.polaroid(self, desk_items[i].title, desk_items[i].label(), center, size, i)
+		else:
+			DeskDoodles.desk_item(self, desk_items[i].title, center, size, i)
+			_draw_item_name(desk_items[i].label(), center.x, size + SLOT_GAP)
 	for i in memo_slots():
-		var label := memos[i].title if i < memos.size() else ""
-		Doodle.sticky_note(self, _memo_slot(i), _memo_note_size(), label, 10 + i)
+		var title := memos[i].title if i < memos.size() else ""
+		DeskDoodles.memo(self, _memo_slot(i), _memo_note_size(), title, 10 + i)
 
 	for note in _pencil_notes():
 		draw_string(font, note.rect.position + Vector2(0, 18), note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	if shredding:
-		Doodle.text(self, "Tap a ball to shred it", Vector2(360, 345), 26, Doodle.RED_PEN)
+		Doodle.text(self, "Tap a ball to shred it", Vector2(360, 358), 26, Doodle.RED_PEN)
 
 
+## A desk item's name under it: a little white label on the desk's edge, or pencil on a plain page.
+func _draw_item_name(words: String, x: float, width: float) -> void:
+	var size := Doodle.fitting_size(words, 15, width - 10)
+	if page_look == "desk":
+		var wide := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 8
+		var tag := Rect2(x - wide / 2.0, ITEM_NAME_Y - 9, wide, 18)
+		draw_rect(tag, Color.WHITE)
+		draw_rect(tag, Color(Doodle.INK, 0.6), false, 1.0)
+	Doodle.text(self, words, Vector2(x, ITEM_NAME_Y), size, Doodle.INK if page_look == "desk" else Doodle.PENCIL)
+
+
+## The back of the bin, drawn under the balls. The front rim is drawn over them, in _draw_bin_front.
 func _draw_bin() -> void:
-	var top_left := Vector2(mouth_left(), BIN_TOP)
-	var top_right := Vector2(mouth_right(), BIN_TOP)
-	var bottom_left := Vector2(BIN_BOTTOM_LEFT + squeeze, BIN_BOTTOM)
-	var bottom_right := Vector2(BIN_BOTTOM_RIGHT - squeeze, BIN_BOTTOM)
+	var body := _bin_outline()
+	match bin_look:
+		"metal":
+			draw_colored_polygon(body, Color("e8ecf2"))
+			for i in range(1, 18):  # Corrugated ribs, each a dark groove with a shine next to it.
+				_bin_seam(i / 18.0, Color(Doodle.INK, 0.28), 1.5)
+				_bin_seam(i / 18.0 + 0.012, Color(1, 1, 1, 0.9), 2.0)
+			for i in 16:  # Pencil shading down the right side.
+				var down := 0.04 + i * 0.058
+				draw_line(_bin_front(0.84, down), _bin_front(0.97, down + 0.06), Color(Doodle.INK, 0.35), 1.5)
+			for down in [0.25, 0.75]:  # Two pressed rings around the can.
+				_bin_ring(down, Doodle.INK, 2.5)
+				_bin_ring(down + 0.025, Color(1, 1, 1, 0.9), 3.0)
+			_bin_back_rim(7.0, DeskDoodles.METAL)
+		"wicker":
+			draw_colored_polygon(body, Color("f6e7c8"))
+			for i in range(1, 16):  # Upright stakes.
+				_bin_seam(i / 16.0, Color(Doodle.INK, 0.22), 1.5)
+			for row in range(1, 12):  # Woven strands, going over and under the stakes.
+				for i in 16:
+					if (i + row) % 2 == 0:
+						var down := row / 12.0
+						draw_line(_bin_front(i / 16.0, down), _bin_front((i + 1) / 16.0, down), Color(Doodle.INK, 0.4), 3.0)
+			_bin_back_rim(6.0, Color("e9cf9c"))
+		_:  # Mesh: a see-through wire diamond pattern.
+			for i in range(-4, 17):
+				var start := i / 16.0
+				_bin_mesh_wire(start, 0.25)
+				_bin_mesh_wire(start, -0.25)
+			_bin_back_rim(6.0, Color("dfe4ec"))
+	Doodle.line(self, body[0], body[25], Doodle.INK, 3.0, 1)  # Left side, rim to floor.
+	Doodle.line(self, body[12], body[13], Doodle.INK, 3.0, 2)
+	var floor_width := (_floor_point(1.0).x - _floor_point(0.0).x) / 2.0
+	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2(floor_width, FLOOR_DIP), 0, PI, Doodle.INK, 3.0, 3)
+	if bin_look == "mesh":  # A solid band around the bottom.
+		_bin_ring(0.96, Doodle.INK, 2.0)
+	elif bin_look == "metal":  # A little foot ring under the can.
+		Doodle.arc(self, Vector2(360, BIN_BOTTOM + 6), Vector2(floor_width - 4, FLOOR_DIP), 0.15, PI - 0.15, Doodle.INK, 2.0, 6)
 
-	# Faint wire mesh, the sides, the round bottom, and the far half of the oval mouth.
-	# The near half of the mouth is drawn over the balls, in _draw_overlay, so the bin looks round.
-	for i in range(1, 10):
-		var t := i / 10.0
-		# Each wire starts on the back rim of the oval mouth, which curves up above BIN_TOP.
-		var rim := Vector2(360, BIN_TOP) + Vector2(-cos(PI * t), -sin(PI * t)) * _mouth_radii()
-		draw_line(rim, _floor_point(t), Color(Doodle.INK, 0.12), 1.5)
-	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 1)
-	Doodle.line(self, top_right, bottom_right, Doodle.INK, 3.0, 2)
-	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2((bottom_right.x - bottom_left.x) / 2.0, FLOOR_DIP), 0, PI,
-			Doodle.INK, 3.0, 3)
-	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, Doodle.INK, 3.0, 4)
+
+## The front half of the rim, over the balls, so the bin looks round.
+func _draw_bin_front() -> void:
+	var center := Vector2(360, BIN_TOP)
+	match bin_look:
+		"metal":  # A rolled rim, like a tube.
+			Doodle.arc(overlay, center, _mouth_radii(), 0, PI, Doodle.INK, 10.0, 5)
+			overlay.draw_polyline(_rim_points(0.0), DeskDoodles.METAL, 5.0, true)
+		"wicker":  # A thick braided rim.
+			Doodle.arc(overlay, center, _mouth_radii(), 0, PI, Doodle.INK, 11.0, 5)
+			overlay.draw_polyline(_rim_points(0.0), Color("e9cf9c"), 7.0, true)
+			for i in range(1, 24):
+				var spot := _rim_points(0.0)[i]
+				overlay.draw_line(spot + Vector2(-3, -3), spot + Vector2(3, 3), Doodle.INK, 1.5)
+		_:  # A solid band of metal around the top of the mesh.
+			var band := _rim_points(0.0)
+			var lower := _rim_points(12.0)
+			lower.reverse()
+			overlay.draw_colored_polygon(band + lower, Color("dfe4ec"))
+			Doodle.arc(overlay, center, _mouth_radii(), 0, PI, Doodle.INK, 4.0, 5)
+			Doodle.arc(overlay, center + Vector2(0, 12), _mouth_radii(), 0.04, PI - 0.04, Doodle.INK, 2.5, 6)
+
+
+## The bin's outline: the back of the rim from left to right, then the floor from right to left.
+func _bin_outline() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 13:
+		points.append(Vector2(360, BIN_TOP) + Vector2.from_angle(PI + PI * i / 12.0) * _mouth_radii())
+	for i in 13:
+		points.append(_floor_point(1.0 - i / 12.0))
+	return points
+
+
+## A point on the front of the bin. Across goes 0 to 1 from the left side to the right; down goes 0 to 1 from rim to floor.
+func _bin_front(across: float, down: float) -> Vector2:
+	var rim := Vector2(360, BIN_TOP) + Vector2(-cos(PI * across), sin(PI * across)) * _mouth_radii()
+	return rim.lerp(_floor_point(across), down)
+
+
+## Points along the front of the rim, from right to left, moved down this far.
+func _rim_points(drop: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 25:
+		points.append(Vector2(360, BIN_TOP + drop) + Vector2.from_angle(PI * i / 24.0) * _mouth_radii())
+	return points
+
+
+## The back of the rim as a band: an ink line with a lighter stripe inside it.
+func _bin_back_rim(width: float, fill: Color) -> void:
+	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, Doodle.INK, width, 4)
+	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, fill, width - 4.0, 4)
+
+
+## A line around the bin this far down, across its front.
+func _bin_ring(down: float, color: Color, width: float) -> void:
+	var points := PackedVector2Array()
+	for i in 17:
+		points.append(_bin_front(i / 16.0, down))
+	draw_polyline(points, color, width, true)
+
+
+## A line from rim to floor, this far across the front.
+func _bin_seam(across: float, color: Color, width: float) -> void:
+	draw_line(_bin_front(across, 0.0), _bin_front(across, 1.0), color, width, true)
+
+
+## One diagonal wire of the mesh: starts this far across at the rim and slants by this much on the way down.
+## Only the part on the bin's front is drawn.
+func _bin_mesh_wire(start: float, slant: float) -> void:
+	var points := PackedVector2Array()
+	for i in 21:
+		var down := i / 20.0
+		var across := start + slant * down
+		if across >= 0.0 and across <= 1.0:
+			points.append(_bin_front(across, down))
+	if points.size() > 1:
+		draw_polyline(points, Color(Doodle.INK, 0.22), 1.5, true)
 
 
 func _draw_hand() -> void:
+	if page_look == "desk":
+		_draw_blotter()
+	else:  # A pencil circle marks where you throw from.
+		Doodle.arc(self, THROW_SPOT + Vector2(0, 40), Vector2(70, 16), 0, TAU + 0.3, Color(Doodle.PENCIL, 0.6), 2.0, 70)
 	if paper_number != 0 and not day_over:
 		if swiping:
 			# Gray pencil aim line pointing where your finger is pulling.
@@ -1046,6 +1237,19 @@ func _draw_hand() -> void:
 		_draw_paper(self, Vector2(590, 1115), stack[-1].number, stack[-1].special, 0.9, 98)
 	if owns("Window Office") and stack.size() > 1:
 		_draw_paper(self, Vector2(670, 1120), stack[-2].number, stack[-2].special, 0.6, 97)
+
+
+## The desk pad you throw from, with dark corner pockets.
+func _draw_blotter() -> void:
+	draw_rect(Rect2(BLOTTER.position + Vector2(4, 5), BLOTTER.size), Doodle.SHADOW)
+	draw_rect(BLOTTER, BLOTTER_GREEN)
+	var corners := [BLOTTER.position, Vector2(BLOTTER.end.x, BLOTTER.position.y), BLOTTER.end, Vector2(BLOTTER.position.x, BLOTTER.end.y)]
+	for i in 4:
+		var corner: Vector2 = corners[i]
+		var inward := (BLOTTER.get_center() - corner).sign() * 26
+		draw_colored_polygon(PackedVector2Array([corner, corner + Vector2(inward.x, 0), corner + Vector2(0, inward.y)]),
+				Color(Doodle.INK, 0.75))
+		Doodle.line(self, corner, corners[(i + 1) % 4], Doodle.INK, 2.5, 80 + i)
 
 
 ## A paper before it lands: a paper airplane, a wild sticky note, or a plain numbered ball.
@@ -1069,6 +1273,14 @@ func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String
 ## The wire in-tray on the left. It holds one sheet per paper left, so the stack shrinks as you throw.
 func _draw_inbox_tray() -> void:
 	var tray_bottom := 1150.0
+	# The tray's back and sides, behind the sheets, so it reads as a box and not a flat frame.
+	var back_left := Vector2(88, 1082)
+	var back_right := Vector2(216, 1082)
+	draw_colored_polygon(PackedVector2Array([Vector2(70, 1104), back_left, back_right, Vector2(234, 1104),
+			Vector2(224, tray_bottom), Vector2(80, tray_bottom)]), Color(Doodle.INK, 0.06))
+	Doodle.line(self, back_left, back_right, Color(Doodle.INK, 0.7), 2.0, 25)
+	Doodle.line(self, Vector2(70, 1104), back_left, Color(Doodle.INK, 0.7), 2.0, 26)
+	Doodle.line(self, Vector2(234, 1104), back_right, Color(Doodle.INK, 0.7), 2.0, 27)
 	for i in mini(papers_left, 14):
 		# Each sheet sits a little off from the one below, like a real messy stack.
 		var sheet := Rect2(Vector2(84 + (i % 3) * 4, tray_bottom - 10 - i * 7), Vector2(128, 7))
@@ -1122,7 +1334,7 @@ func _flight_point(t: float) -> Vector2:
 
 
 func _draw_overlay() -> void:
-	Doodle.arc(overlay, Vector2(360, BIN_TOP), _mouth_radii(), 0, PI, Doodle.INK, 5.0, 5)
+	_draw_bin_front()
 
 	if not flight.is_empty():
 		var t: float = flight.seconds / FLIGHT_SECONDS
