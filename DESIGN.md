@@ -57,8 +57,12 @@ Locked: blue ballpoint pen doodles on notebook paper.
 | Yellow highlighter | Combos and multipliers |
 | Red pen | Scores, warnings, and bosses |
 | Gray pencil | The aiming line (drawn like a geometry sketch, with an angle mark), previews, and anything disabled |
-| Sticky notes | Items sit on sticky notes in the margin, and the shop is a stack of them |
+| Desk items | Each one is its own pen-and-pencil drawing of the real object (a mug, a stapler, a houseplant) standing on a shelf, with its name on a small label |
+| Memos | Small white memos with a red "MEMO" heading, a paper clip, and a folded corner |
+| Sticky notes | The shop is still a stack of them |
 | Movement | Lines wobble a little all the time, merges scribble together, and doodles in the margin react to what happens |
+
+Remodel picks (Dec 18, 2026, on the remodel branch): desk items became drawn objects instead of sticky notes, memos became real memos, the bin became a wire mesh office bin with a metal band at the top and bottom, and the day shows on a tear-off desk calendar (the week on a red band, the day under it, red on Fridays). The user liked how the pencil-style objects stay in theme, and said the calendar makes it easier to follow the days and weeks. The mesh bin beat a ribbed metal can and a wicker basket, which are saved for later, maybe as bin upgrades. Polaroid photos of the items lost to plain objects. A wooden desk across the bottom of the screen was turned down because it didn't look good, so the bottom is still open.
 
 Why: it scored highest of ten styles. It is made of paper like the game itself, it is cheap to draw, numbers stay easy to read on a phone, and the ink colors double as signals (blue is normal, yellow is good, red is danger). Two ideas came from runner-up styles: sticky notes for items and a pencil line for aiming.
 

@@ -77,24 +77,21 @@ const OFFER_GAP := 30.0
 const DRAWER_ROW_WIDTH := 660.0  # Offers shrink to fit this wide, so Expense Account's 4 fit.
 const HOLD_TO_READ := 0.35  # Holding a memo this long shows what it does instead of using it.
 const NOTES_LINE_Y := 336.0  # The pencil line under the desk listing Training and special paper.
-const ITEM_NAME_Y := 290.0  # Each desk item's name, on the desk's front edge.
-const SHELF_BACK := 176.0  # The far edge of the desk the items stand on.
-const SHELF_FRONT := 280.0  # Its near edge, where the item names are.
-const DESK_EDGE := 20.0  # How thick the desk's front edge is drawn.
-const LOWER_DESK_TOP := 1010.0  # Where the desk in front of you starts, holding the in-tray and your paper.
+const ITEM_NAME_Y := 285.0  # Each desk item's name, on the shelf's front edge.
+const SHELF := Rect2(66, 254, 460, 20)  # The shelf's top, from its back edge to its front edge.
+const SHELF_EDGE := 22.0  # How thick the shelf's front edge is drawn.
+const SHELF_BRACKETS := [112.0, 480.0]
+const DESK_BACK := 200.0  # The desk shelf option's far edge, just under the "Memos" heading.
 const CALENDAR := Rect2(70, 18, 108, 118)  # The desk calendar showing the day.
 const SCORE_LINE_WIDTH := 436.0
-const BLOTTER := Rect2(270, 1045, 180, 130)  # The desk pad you throw from.
+const MESH_BAND := Color("dfe4ec")
+const MESH_BAND_HEIGHT := 12.0  # The metal band around the top of the mesh bin.
 const WOOD := Color("f4e8d2")
 const WOOD_EDGE := Color("e6d2ae")
 const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
-const BLOTTER_GREEN := Color("e1eed9")
 
-# Visual remodel prototype: which option of each choice to draw. Only drawing reads these.
-# Once one of each is picked, the others get deleted.
-var desk_look := "objects"  # "objects": real objects with names on the desk edge. "polaroids": photos taped up.
-var bin_look := "mesh"  # "mesh", "metal" or "wicker".
-var page_look := "desk"  # "desk": a drawn desk top and bottom, and a desk calendar. "notebook": plain lined page.
+# Visual remodel prototype: which shelf to draw. Once one is picked, the others get deleted.
+var shelf_look := "plank"  # "plank": pen on paper. "wood": the same plank, tinted. "desk": a pen-drawn desk top.
 
 var day := 0
 var day_id := 0  # Changes every new day, so timers left over from an old day do nothing.
@@ -982,38 +979,68 @@ func _draw_page() -> void:
 	draw_line(Vector2(56, 0), Vector2(56, 1280), Doodle.MARGIN_LINE, 3.0)
 	for y in [160, 640, 1120]:
 		draw_circle(Vector2(26, y), 11, Color("e6e2d6"))  # Hole punches.
-	if page_look == "desk":
-		_draw_desk(SHELF_BACK, SHELF_FRONT)
-		_draw_desk(LOWER_DESK_TOP, 1280.0)
+	_draw_shelf()
 
 
-## A stretch of desk top from its far edge to its near edge, with wood grain and a front edge.
-func _draw_desk(far: float, near: float) -> void:
-	draw_rect(Rect2(0, far, 720, near - far), WOOD)
-	for i in 4:  # Grain: long, lazy waves.
-		var y := far + (near - far) * (i + 0.6) / 4.5
+## The shelf the desk items stand on: a plank on two brackets, or a desk top with a drawer.
+func _draw_shelf() -> void:
+	var top := SHELF
+	var left := top.position.x
+	var right := top.end.x
+	var front := top.end.y
+	var face := Rect2(left, front, right - left, SHELF_EDGE)
+	if shelf_look == "desk":  # Wider and deeper, running off both sides of the page like a real desk.
+		top = Rect2(0, DESK_BACK, 720, front - DESK_BACK)
+		face = Rect2(0, front, 720, SHELF_EDGE)
+		left = 0.0
+		right = 720.0
+	var surface := WOOD if shelf_look == "wood" else Doodle.PAPER
+	var edge := WOOD_EDGE if shelf_look == "wood" else Color.WHITE
+	draw_rect(Rect2(face.position + Vector2(4, face.size.y), Vector2(face.size.x - 4, 7)), Doodle.SHADOW)
+
+	if shelf_look != "desk":  # Two brackets under the plank, with screws.
+		for x in SHELF_BRACKETS:
+			var bracket := PackedVector2Array([Vector2(x - 12, face.end.y), Vector2(x + 12, face.end.y), Vector2(x - 12, face.end.y + 26)])
+			draw_colored_polygon(bracket, edge)
+			for i in 3:
+				Doodle.line(self, bracket[i], bracket[(i + 1) % 3], Doodle.INK, 2.5, 90 + i + int(x))
+			draw_circle(Vector2(x - 6, face.end.y + 7), 2.0, Doodle.INK)
+
+	# The top: inset at the back, so it reads as a flat surface seen from a little above.
+	var inset := 12.0 if shelf_look != "desk" else 0.0
+	var surface_points := PackedVector2Array([Vector2(left + inset, top.position.y), Vector2(right - inset, top.position.y),
+			Vector2(right, front), Vector2(left, front)])
+	draw_colored_polygon(surface_points, surface)
+	draw_rect(face, edge)
+	for i in 2:  # Pencil grain along the front edge.
 		var grain := PackedVector2Array()
-		for x in range(0, 740, 20):
-			grain.append(Vector2(x, y + sin(x / 90.0 + i * 2.0) * 4.0))
-		draw_polyline(grain, WOOD_GRAIN, 2.0, true)
-	Doodle.line(self, Vector2(0, far), Vector2(720, far), Doodle.INK, 2.5, int(far))
-	if near < 1280.0:
-		draw_rect(Rect2(0, near, 720, DESK_EDGE), WOOD_EDGE)
-		draw_rect(Rect2(0, near + DESK_EDGE, 720, 6), Doodle.SHADOW)
-		Doodle.line(self, Vector2(0, near), Vector2(720, near), Doodle.INK, 2.5, int(near))
-		Doodle.line(self, Vector2(0, near + DESK_EDGE), Vector2(720, near + DESK_EDGE), Doodle.INK, 2.5, int(near) + 1)
+		for x in range(int(face.position.x) + 8, int(face.end.x) - 6, 12):
+			grain.append(Vector2(x, face.position.y + 7 + i * 8 + sin(x / 40.0 + i * 3.0) * 2.0))
+		draw_polyline(grain, WOOD_GRAIN if shelf_look == "wood" else Color(Doodle.PENCIL, 0.35), 1.5, true)
+	if shelf_look == "desk":
+		for i in 9:  # Pencil shading on the desk top, darker toward the back.
+			var y := top.position.y + 4 + i * 3.0
+			draw_line(Vector2(0, y), Vector2(720, y), Color(Doodle.PENCIL, 0.12), 1.0)
+		var handle := Rect2(600, face.position.y + 6, 40, 9)  # A drawer under the memos.
+		draw_rect(handle, Color.WHITE)
+		draw_rect(handle, Doodle.INK, false, 2.0)
+		Doodle.line(self, Vector2(560, face.position.y), Vector2(560, face.end.y), Doodle.INK, 2.0, 95)
+	for i in 4:
+		var from := surface_points[i]
+		var to := surface_points[(i + 1) % 4]
+		if shelf_look != "desk" or i % 2 == 0:  # The desk runs off the page, so it has no side edges.
+			Doodle.line(self, from, to, Doodle.INK, 2.5, 100 + i)
+	Doodle.line(self, Vector2(face.position.x, face.end.y), face.end, Doodle.INK, 2.5, 105)
+	if shelf_look != "desk":
+		Doodle.line(self, Vector2(face.position.x, face.position.y), Vector2(face.position.x, face.end.y), Doodle.INK, 2.5, 106)
+		Doodle.line(self, Vector2(face.end.x, face.position.y), face.end, Doodle.INK, 2.5, 107)
 
 
 func _draw_score() -> void:
 	var font := Doodle.font()
-	var left := 84.0
-	var baseline := 130.0
-	if page_look == "desk":
-		_draw_calendar()
-		left = CALENDAR.end.x + 22
-		baseline = 104.0
-	else:
-		draw_string(font, Vector2(76, 70), day_name(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
+	_draw_calendar()
+	var left := CALENDAR.end.x + 22
+	var baseline := 104.0
 	var target := day_quota()
 	var total := final_score()
 
@@ -1058,18 +1085,12 @@ func _draw_calendar() -> void:
 
 func _draw_upgrades() -> void:
 	var font := Doodle.font()
-	if page_look == "notebook":
-		draw_string(font, Vector2(84, 192), "Desk", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	draw_string(font, Vector2(540, 192), "Memos (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
-	if page_look == "notebook":
-		Doodle.line(self, Vector2(70, SHELF_FRONT - 8), Vector2(520, SHELF_FRONT - 8), Doodle.INK, 2.5, 50)  # A shelf to stand on.
 	for i in desk_slots():
 		var center := _desk_slot(i)
 		var size := _desk_note_size()
 		if i >= desk_items.size():
 			Doodle.sticky_note(self, center, size, "", i)  # An empty, dashed slot.
-		elif desk_look == "polaroids":
-			DeskDoodles.polaroid(self, desk_items[i].title, desk_items[i].label(), center, size, i)
 		else:
 			DeskDoodles.desk_item(self, desk_items[i].title, center, size, i)
 			_draw_item_name(desk_items[i].label(), center.x, size + SLOT_GAP)
@@ -1083,79 +1104,39 @@ func _draw_upgrades() -> void:
 		Doodle.text(self, "Tap a ball to shred it", Vector2(360, 358), 26, Doodle.RED_PEN)
 
 
-## A desk item's name under it: a little white label on the desk's edge, or pencil on a plain page.
+## A desk item's name under it, on a little white label stuck to the shelf's edge.
 func _draw_item_name(words: String, x: float, width: float) -> void:
 	var size := Doodle.fitting_size(words, 15, width - 10)
-	if page_look == "desk":
-		var wide := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 8
-		var tag := Rect2(x - wide / 2.0, ITEM_NAME_Y - 9, wide, 18)
-		draw_rect(tag, Color.WHITE)
-		draw_rect(tag, Color(Doodle.INK, 0.6), false, 1.0)
-	Doodle.text(self, words, Vector2(x, ITEM_NAME_Y), size, Doodle.INK if page_look == "desk" else Doodle.PENCIL)
+	var wide := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 8
+	var tag := Rect2(x - wide / 2.0, ITEM_NAME_Y - 9, wide, 18)
+	draw_rect(tag, Color.WHITE)
+	draw_rect(tag, Color(Doodle.INK, 0.6), false, 1.0)
+	Doodle.text(self, words, Vector2(x, ITEM_NAME_Y), size, Doodle.INK)
 
 
 ## The back of the bin, drawn under the balls. The front rim is drawn over them, in _draw_bin_front.
 func _draw_bin() -> void:
 	var body := _bin_outline()
-	match bin_look:
-		"metal":
-			draw_colored_polygon(body, Color("e8ecf2"))
-			for i in range(1, 18):  # Corrugated ribs, each a dark groove with a shine next to it.
-				_bin_seam(i / 18.0, Color(Doodle.INK, 0.28), 1.5)
-				_bin_seam(i / 18.0 + 0.012, Color(1, 1, 1, 0.9), 2.0)
-			for i in 16:  # Pencil shading down the right side.
-				var down := 0.04 + i * 0.058
-				draw_line(_bin_front(0.84, down), _bin_front(0.97, down + 0.06), Color(Doodle.INK, 0.35), 1.5)
-			for down in [0.25, 0.75]:  # Two pressed rings around the can.
-				_bin_ring(down, Doodle.INK, 2.5)
-				_bin_ring(down + 0.025, Color(1, 1, 1, 0.9), 3.0)
-			_bin_back_rim(7.0, DeskDoodles.METAL)
-		"wicker":
-			draw_colored_polygon(body, Color("f6e7c8"))
-			for i in range(1, 16):  # Upright stakes.
-				_bin_seam(i / 16.0, Color(Doodle.INK, 0.22), 1.5)
-			for row in range(1, 12):  # Woven strands, going over and under the stakes.
-				for i in 16:
-					if (i + row) % 2 == 0:
-						var down := row / 12.0
-						draw_line(_bin_front(i / 16.0, down), _bin_front((i + 1) / 16.0, down), Color(Doodle.INK, 0.4), 3.0)
-			_bin_back_rim(6.0, Color("e9cf9c"))
-		_:  # Mesh: a see-through wire diamond pattern.
-			for i in range(-4, 17):
-				var start := i / 16.0
-				_bin_mesh_wire(start, 0.25)
-				_bin_mesh_wire(start, -0.25)
-			_bin_back_rim(6.0, Color("dfe4ec"))
+	for i in range(-4, 17):  # See-through wire diamonds.
+		_bin_mesh_wire(i / 16.0, 0.25)
+		_bin_mesh_wire(i / 16.0, -0.25)
+	_bin_back_rim(6.0, MESH_BAND)
 	Doodle.line(self, body[0], body[25], Doodle.INK, 3.0, 1)  # Left side, rim to floor.
 	Doodle.line(self, body[12], body[13], Doodle.INK, 3.0, 2)
 	var floor_width := (_floor_point(1.0).x - _floor_point(0.0).x) / 2.0
 	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2(floor_width, FLOOR_DIP), 0, PI, Doodle.INK, 3.0, 3)
-	if bin_look == "mesh":  # A solid band around the bottom.
-		_bin_ring(0.96, Doodle.INK, 2.0)
-	elif bin_look == "metal":  # A little foot ring under the can.
-		Doodle.arc(self, Vector2(360, BIN_BOTTOM + 6), Vector2(floor_width - 4, FLOOR_DIP), 0.15, PI - 0.15, Doodle.INK, 2.0, 6)
+	_bin_ring(0.96, Doodle.INK, 2.0)  # A solid band around the bottom.
 
 
 ## The front half of the rim, over the balls, so the bin looks round.
 func _draw_bin_front() -> void:
 	var center := Vector2(360, BIN_TOP)
-	match bin_look:
-		"metal":  # A rolled rim, like a tube.
-			Doodle.arc(overlay, center, _mouth_radii(), 0, PI, Doodle.INK, 10.0, 5)
-			overlay.draw_polyline(_rim_points(0.0), DeskDoodles.METAL, 5.0, true)
-		"wicker":  # A thick braided rim.
-			Doodle.arc(overlay, center, _mouth_radii(), 0, PI, Doodle.INK, 11.0, 5)
-			overlay.draw_polyline(_rim_points(0.0), Color("e9cf9c"), 7.0, true)
-			for i in range(1, 24):
-				var spot := _rim_points(0.0)[i]
-				overlay.draw_line(spot + Vector2(-3, -3), spot + Vector2(3, 3), Doodle.INK, 1.5)
-		_:  # A solid band of metal around the top of the mesh.
-			var band := _rim_points(0.0)
-			var lower := _rim_points(12.0)
-			lower.reverse()
-			overlay.draw_colored_polygon(band + lower, Color("dfe4ec"))
-			Doodle.arc(overlay, center, _mouth_radii(), 0, PI, Doodle.INK, 4.0, 5)
-			Doodle.arc(overlay, center + Vector2(0, 12), _mouth_radii(), 0.04, PI - 0.04, Doodle.INK, 2.5, 6)
+	var band := _rim_points(0.0)  # A solid band of metal around the top of the mesh.
+	var lower := _rim_points(MESH_BAND_HEIGHT)
+	lower.reverse()
+	overlay.draw_colored_polygon(band + lower, MESH_BAND)
+	Doodle.arc(overlay, center, _mouth_radii(), 0, PI, Doodle.INK, 4.0, 5)
+	Doodle.arc(overlay, center + Vector2(0, MESH_BAND_HEIGHT), _mouth_radii(), 0.04, PI - 0.04, Doodle.INK, 2.5, 6)
 
 
 ## The bin's outline: the back of the rim from left to right, then the floor from right to left.
@@ -1196,11 +1177,6 @@ func _bin_ring(down: float, color: Color, width: float) -> void:
 	draw_polyline(points, color, width, true)
 
 
-## A line from rim to floor, this far across the front.
-func _bin_seam(across: float, color: Color, width: float) -> void:
-	draw_line(_bin_front(across, 0.0), _bin_front(across, 1.0), color, width, true)
-
-
 ## One diagonal wire of the mesh: starts this far across at the rim and slants by this much on the way down.
 ## Only the part on the bin's front is drawn.
 func _bin_mesh_wire(start: float, slant: float) -> void:
@@ -1215,10 +1191,8 @@ func _bin_mesh_wire(start: float, slant: float) -> void:
 
 
 func _draw_hand() -> void:
-	if page_look == "desk":
-		_draw_blotter()
-	else:  # A pencil circle marks where you throw from.
-		Doodle.arc(self, THROW_SPOT + Vector2(0, 40), Vector2(70, 16), 0, TAU + 0.3, Color(Doodle.PENCIL, 0.6), 2.0, 70)
+	# A pencil circle marks where you throw from.
+	Doodle.arc(self, THROW_SPOT + Vector2(0, 40), Vector2(70, 16), 0, TAU + 0.3, Color(Doodle.PENCIL, 0.6), 2.0, 70)
 	if paper_number != 0 and not day_over:
 		if swiping:
 			# Gray pencil aim line pointing where your finger is pulling.
@@ -1237,19 +1211,6 @@ func _draw_hand() -> void:
 		_draw_paper(self, Vector2(590, 1115), stack[-1].number, stack[-1].special, 0.9, 98)
 	if owns("Window Office") and stack.size() > 1:
 		_draw_paper(self, Vector2(670, 1120), stack[-2].number, stack[-2].special, 0.6, 97)
-
-
-## The desk pad you throw from, with dark corner pockets.
-func _draw_blotter() -> void:
-	draw_rect(Rect2(BLOTTER.position + Vector2(4, 5), BLOTTER.size), Doodle.SHADOW)
-	draw_rect(BLOTTER, BLOTTER_GREEN)
-	var corners := [BLOTTER.position, Vector2(BLOTTER.end.x, BLOTTER.position.y), BLOTTER.end, Vector2(BLOTTER.position.x, BLOTTER.end.y)]
-	for i in 4:
-		var corner: Vector2 = corners[i]
-		var inward := (BLOTTER.get_center() - corner).sign() * 26
-		draw_colored_polygon(PackedVector2Array([corner, corner + Vector2(inward.x, 0), corner + Vector2(0, inward.y)]),
-				Color(Doodle.INK, 0.75))
-		Doodle.line(self, corner, corners[(i + 1) % 4], Doodle.INK, 2.5, 80 + i)
 
 
 ## A paper before it lands: a paper airplane, a wild sticky note, or a plain numbered ball.
