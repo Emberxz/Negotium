@@ -81,11 +81,8 @@ const ITEM_NAME_Y := 285.0  # Each desk item's name, on the shelf's front edge.
 const SHELF := Rect2(66, 254, 460, 20)  # The shelf's top, from its back edge to its front edge.
 const SHELF_EDGE := 22.0  # How thick the shelf's front edge is drawn.
 const SHELF_INSET := 12.0  # The shelf's back corners sit in this far, for a little perspective.
-const SHELF_HANGERS := [112.0, 480.0]  # Where the brackets are.
+const SHELF_BRACKETS := [112.0, 480.0]
 const BRACKET_SIZE := 26.0
-const ROPE_INSET := 16.0  # The ropes and wire go through the shelf this far in from each end.
-const HANGER_NAIL_Y := 176.0  # The nails the ropes or wire hang from.
-const ROPE := Color("e6cf9f")
 const CALENDAR := Rect2(70, 18, 108, 118)  # The desk calendar showing the day.
 const SCORE_LINE_WIDTH := 436.0
 const MESH_BAND := Color("dfe4ec")
@@ -94,8 +91,6 @@ const WOOD := Color("f4e8d2")
 const WOOD_EDGE := Color("e6d2ae")
 const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
 
-# Visual remodel prototype: which shelf to draw. Once one is picked, the others get deleted.
-var shelf_look := "brackets"  # How the wooden shelf hangs: "brackets", "ropes" or "wire".
 
 var day := 0
 var day_id := 0  # Changes every new day, so timers left over from an old day do nothing.
@@ -986,16 +981,13 @@ func _draw_page() -> void:
 	_draw_shelf()
 
 
-## The wooden shelf the desk items stand on, hung on the wall by brackets, ropes or a picture wire.
+## The wooden shelf the desk items stand on, held up by two brackets on the wall.
 func _draw_shelf() -> void:
 	var face := Rect2(SHELF.position.x, SHELF.end.y, SHELF.size.x, SHELF_EDGE)
 	# A soft shadow on the wall under the shelf, so it looks like it sticks out from the page.
 	draw_rect(Rect2(face.position + Vector2(8, face.size.y), Vector2(face.size.x - 4, 12)), Color(Doodle.SHADOW, 0.08))
 	draw_rect(Rect2(face.position + Vector2(5, face.size.y), Vector2(face.size.x - 2, 6)), Doodle.SHADOW)
-	match shelf_look:
-		"ropes": _draw_shelf_ropes(face, true)
-		"wire": _draw_shelf_wire()
-		_: _draw_shelf_brackets(face)
+	_draw_shelf_brackets(face)
 
 	# The top: inset at the back, so it reads as a flat surface seen from a little above.
 	var surface := PackedVector2Array([SHELF.position + Vector2(SHELF_INSET, 0), Vector2(SHELF.end.x - SHELF_INSET, SHELF.position.y),
@@ -1012,13 +1004,11 @@ func _draw_shelf() -> void:
 	Doodle.line(self, Vector2(face.position.x, face.end.y), face.end, Doodle.INK, 2.5, 105)
 	Doodle.line(self, face.position, Vector2(face.position.x, face.end.y), Doodle.INK, 2.5, 106)
 	Doodle.line(self, Vector2(face.end.x, face.position.y), face.end, Doodle.INK, 2.5, 107)
-	if shelf_look == "ropes":
-		_draw_shelf_ropes(face, false)
 
 
 ## Two wooden brackets screwed to the wall under the shelf, each with a curved brace.
 func _draw_shelf_brackets(face: Rect2) -> void:
-	for x in SHELF_HANGERS:
+	for x in SHELF_BRACKETS:
 		var top := Vector2(x, face.end.y)
 		var bracket := PackedVector2Array([top + Vector2(-BRACKET_SIZE / 2, 0), top + Vector2(BRACKET_SIZE / 2, 0)])
 		for i in 9:  # The brace curves in from the outer corner down to the wall strip.
@@ -1032,45 +1022,6 @@ func _draw_shelf_brackets(face: Rect2) -> void:
 			draw_circle(top + Vector2(-BRACKET_SIZE / 2 + 6, y), 3.0, Color.WHITE)
 			draw_arc(top + Vector2(-BRACKET_SIZE / 2 + 6, y), 3.0, 0, TAU, 10, Doodle.INK, 1.5, true)
 			draw_line(top + Vector2(-BRACKET_SIZE / 2 + 4, y), top + Vector2(-BRACKET_SIZE / 2 + 8, y), Doodle.INK, 1.5)
-
-
-## Two ropes from nails above, through holes in the shelf, knotted underneath. The part above the
-## shelf is drawn first, behind it; the knots and loose ends are drawn after, in front.
-func _draw_shelf_ropes(face: Rect2, behind: bool) -> void:
-	for x in [SHELF.position.x + ROPE_INSET, SHELF.end.x - ROPE_INSET]:
-		if behind:
-			var nail := Vector2(x, HANGER_NAIL_Y)
-			_draw_rope(nail, Vector2(x, SHELF.get_center().y))
-			_draw_nail(nail)
-		else:
-			_draw_rope(Vector2(x, face.end.y - 2), Vector2(x, face.end.y + 10))
-			draw_circle(Vector2(x, face.end.y + 10), 5.0, ROPE)
-			draw_arc(Vector2(x, face.end.y + 10), 5.0, 0, TAU, 12, Doodle.INK, 2.0, true)
-			_draw_rope(Vector2(x, face.end.y + 14), Vector2(x - 3, face.end.y + 26))  # The loose end.
-
-
-## A picture wire from both ends of the shelf up to one nail in the middle, behind the items.
-func _draw_shelf_wire() -> void:
-	var nail := Vector2(SHELF.get_center().x, HANGER_NAIL_Y)
-	for x in [SHELF.position.x + ROPE_INSET, SHELF.end.x - ROPE_INSET]:
-		Doodle.line(self, Vector2(x, SHELF.get_center().y), nail, Color(Doodle.INK, 0.75), 2.0, int(x))
-	_draw_nail(nail)
-
-
-## A rope: a tan line with little twist marks along it.
-func _draw_rope(from: Vector2, to: Vector2) -> void:
-	draw_line(from, to, Doodle.INK, 6.0, true)
-	draw_line(from, to, ROPE, 3.0, true)
-	var steps := int(from.distance_to(to) / 6.0)
-	for i in steps:
-		var spot := from.lerp(to, (i + 0.5) / steps)
-		draw_line(spot + Vector2(-2, -1.5), spot + Vector2(2, 1.5), Color(Doodle.INK, 0.6), 1.0)
-
-
-func _draw_nail(spot: Vector2) -> void:
-	draw_circle(spot + Vector2(1, 2), 5.0, Doodle.SHADOW)
-	draw_circle(spot, 4.5, DeskDoodles.METAL)
-	draw_arc(spot, 4.5, 0, TAU, 12, Doodle.INK, 2.0, true)
 
 
 func _draw_score() -> void:

@@ -62,7 +62,16 @@ Locked: blue ballpoint pen doodles on notebook paper.
 | Sticky notes | The shop is still a stack of them |
 | Movement | Lines wobble a little all the time, merges scribble together, and doodles in the margin react to what happens |
 
-Remodel picks (Dec 18, 2026, on the remodel branch): desk items became drawn objects instead of sticky notes, memos became real memos, the bin became a wire mesh office bin with a metal band at the top and bottom, and the day shows on a tear-off desk calendar (the week on a red band, the day under it, red on Fridays). The user liked how the pencil-style objects stay in theme, and said the calendar makes it easier to follow the days and weeks. The mesh bin beat a ribbed metal can and a wicker basket, which are saved for later, maybe as bin upgrades. Plain objects with name labels beat polaroid photos of the same objects (picked Dec 18, 2026). A wooden desk across the bottom of the screen was turned down because it didn't look good, so the bottom is still open.
+Remodel picks (Dec 18, 2026, on the remodel branch): desk items became drawn objects instead of sticky notes, memos became real memos, the bin became a wire mesh office bin with a metal band at the top and bottom, and the day shows on a tear-off desk calendar (the week on a red band, the day under it, red on Fridays). The user liked how the pencil-style objects stay in theme, and said the calendar makes it easier to follow the days and weeks. The mesh bin beat a ribbed metal can and a wicker basket, which are saved for later, maybe as bin upgrades. Plain objects with name labels beat polaroid photos of the same objects (picked Dec 18, 2026). A wooden desk across the bottom of the screen was turned down because it didn't look good, so the bottom is still open. The items stand on a wooden shelf held to the wall by two curved wooden brackets with screws, with a soft shadow on the page under it. It beat a plank drawn only in pen, a pen-drawn desk top, and the same wooden plank hung by ropes or a picture wire.
+
+Rules for anything added from now on:
+
+- Every new desk item needs its own drawing in `game/desk_doodles.gd`: a small pen-and-pencil doodle of the real object, standing on the shelf, in the same style as the others (blue ink outline, soft fills, a little wobble). Add its title to the list in `desk_item()`. Without one it falls back to a yellow sticky note, which should only ever be temporary.
+- Keep each drawing readable at about 60 px wide, since Bigger Desk shrinks the slots. Use the soft fills already there (metal gray, soft red, clay, leaf green, water blue, manila) and the highlighter colors. Save red pen for scores, bosses and stamps.
+- The item's name goes on a white label on the shelf's front edge. A desk item that shows a count, like Org Chart, puts it in its label.
+- New memos use the memo look automatically: white sheet, red "MEMO" heading, paper clip, folded corner.
+- The bin stays a wire mesh office bin. The ribbed metal can and wicker basket from the remodel (commit 47c8ad8) are saved for later, maybe as a bin upgrade or a boss.
+- The day and week show on the desk calendar. Anything new about the day goes there or next to the score, not in a new spot.
 
 Why: it scored highest of ten styles. It is made of paper like the game itself, it is cheap to draw, numbers stay easy to read on a phone, and the ink colors double as signals (blue is normal, yellow is good, red is danger). Two ideas came from runner-up styles: sticky notes for items and a pencil line for aiming.
 
