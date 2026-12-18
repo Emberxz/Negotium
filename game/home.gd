@@ -53,10 +53,6 @@ var confirming_reset := false
 var clocking := -1.0  # Seconds since you tapped the door. Below 0 until then.
 var press_spot := Vector2.ZERO
 
-# Prototype: which look to draw for each part the user is picking. Once picked, the others get deleted.
-var handle_look := "lever"  # "lever", "knob" or "pull".
-var thermostat_look := "dial"  # "dial", "digital" or "gear".
-
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
@@ -243,45 +239,27 @@ func _draw_door() -> void:
 	draw_line(CLOCK_IN_SPOT + Vector2(-44, 18), CLOCK_IN_SPOT + Vector2(44, 18), Doodle.RED_PEN, 2.0, true)
 
 
-## The brass handle and its keyhole, in the look being tried.
+## A brass lever on a tall back plate, with the keyhole in the plate under it.
 func _draw_handle() -> void:
-	match handle_look:
-		"knob":  # A round knob on a rose, with a small round keyhole plate under it.
-			_brass_circle(HANDLE, 19, false)
-			_brass_circle(HANDLE, 14, true)
-			_brass_circle(HANDLE + Vector2(0, 42), 10, false)
-			_keyhole(HANDLE + Vector2(0, 40), 0.8)
-		"pull":  # A tall pull bar on two posts, with a keyhole plate below.
-			var top := HANDLE + Vector2(0, -60)
-			var bottom := HANDLE + Vector2(0, 40)
-			for end in [top, bottom]:
-				draw_rect(Rect2(end - Vector2(9, 5), Vector2(18, 10)), Doodle.GOLD_EDGE)
-			draw_line(top, bottom, Doodle.GOLD_EDGE, 14.0, true)
-			draw_line(top, bottom, Doodle.GOLD, 9.0, true)
-			draw_line(top + Vector2(-2, 4), bottom + Vector2(-2, -4), Doodle.GOLD_SHINE, 2.5, true)
-			_brass_plate(Rect2(HANDLE + Vector2(-9, 56), Vector2(18, 30)))
-			_keyhole(HANDLE + Vector2(0, 66), 0.75)
-		_:  # A lever on a tall back plate, with the keyhole in the plate under it.
-			_brass_plate(Rect2(HANDLE + Vector2(-12, -30), Vector2(24, 96)))
-			var pivot := HANDLE + Vector2(0, -8)
-			var tip := pivot + Vector2(-54, 4)
-			draw_line(pivot, tip, Doodle.GOLD_EDGE, 14.0, true)
-			draw_line(pivot, tip, Doodle.GOLD, 9.0, true)
-			draw_circle(tip, 7.0, Doodle.GOLD_EDGE)
-			draw_circle(tip, 5.0, Doodle.GOLD)
-			draw_line(pivot + Vector2(-4, -2), tip + Vector2(6, -2), Doodle.GOLD_SHINE, 2.0, true)
-			_brass_circle(pivot, 10, true)
-			_keyhole(HANDLE + Vector2(0, 40), 1.0)
+	_brass_plate(Rect2(HANDLE + Vector2(-12, -30), Vector2(24, 96)))
+	var pivot := HANDLE + Vector2(0, -8)
+	var tip := pivot + Vector2(-54, 4)
+	draw_line(pivot, tip, Doodle.GOLD_EDGE, 14.0, true)
+	draw_line(pivot, tip, Doodle.GOLD, 9.0, true)
+	draw_circle(tip, 7.0, Doodle.GOLD_EDGE)
+	draw_circle(tip, 5.0, Doodle.GOLD)
+	draw_line(pivot + Vector2(-4, -2), tip + Vector2(6, -2), Doodle.GOLD_SHINE, 2.0, true)
+	_brass_knob(pivot, 10)
+	_keyhole(HANDLE + Vector2(0, 40), 1.0)
 
 
-## A brass circle with a darker rim. Domed ones get a shine, like a knob.
-func _brass_circle(center: Vector2, radius: float, domed: bool) -> void:
+## A domed brass circle with a darker rim and a shine, where the lever meets the plate.
+func _brass_knob(center: Vector2, radius: float) -> void:
 	draw_circle(center + Vector2(1.5, 2.5), radius, Doodle.SHADOW)
 	draw_circle(center, radius, Doodle.GOLD)
-	if domed:
-		draw_circle(center + Vector2(radius, radius) * 0.15, radius * 0.8, Color(Doodle.GOLD_EDGE, 0.35))
-		draw_circle(center - Vector2(radius, radius) * 0.1, radius * 0.75, Doodle.GOLD)
-		draw_circle(center - Vector2(radius, radius) * 0.35, radius * 0.22, Color(1, 1, 1, 0.8))
+	draw_circle(center + Vector2(radius, radius) * 0.15, radius * 0.8, Color(Doodle.GOLD_EDGE, 0.35))
+	draw_circle(center - Vector2(radius, radius) * 0.1, radius * 0.75, Doodle.GOLD)
+	draw_circle(center - Vector2(radius, radius) * 0.35, radius * 0.22, Color(1, 1, 1, 0.8))
 	draw_arc(center, radius, 0, TAU, 24, Doodle.GOLD_EDGE, 2.5, true)
 
 
@@ -342,36 +320,9 @@ func _draw_hall_of_fame() -> void:
 	Doodle.text(self, "tap to look", Vector2(HALL_OF_FAME.get_center().x, HALL_OF_FAME.end.y - 10), 18, Doodle.PENCIL)
 
 
-## The thermostat on the right wall, in the look being tried. It opens the settings.
+## The thermostat on the right wall, which opens the settings: a metal dial with a gear in the middle,
+## so it plainly means settings, and a red marker on the ring.
 func _draw_thermostat() -> void:
-	match thermostat_look:
-		"digital":  # A wall box with a green screen and two buttons.
-			var box := Rect2(THERMOSTAT - Vector2(58, 46), Vector2(116, 92))
-			_rounded_box(box, 14, Color("f3f1ea"))
-			var screen := Rect2(box.position + Vector2(14, 12), Vector2(88, 42))
-			_rounded_box(screen, 6, Color("d9edcb"))
-			Doodle.text(self, "72°", screen.get_center() + Vector2(0, 2), 30, Doodle.INK)
-			for i in 2:  # Up and down buttons.
-				var button := box.position + Vector2(40 + i * 36, 72)
-				draw_circle(button, 9, Color.WHITE)
-				draw_arc(button, 9, 0, TAU, 16, Doodle.INK, 2.0, true)
-				var flip := -1.0 if i == 0 else 1.0
-				draw_colored_polygon(PackedVector2Array([button + Vector2(0, -4 * flip), button + Vector2(4, 3 * flip),
-						button + Vector2(-4, 3 * flip)]), Doodle.INK)
-		"gear":  # A round dial with a gear in the middle, so it plainly means settings.
-			_thermostat_dial()
-			Doodle.gear_teeth(self, THERMOSTAT, 17, 0.2)
-			draw_circle(THERMOSTAT, 17, Color(Doodle.INK, 0.8))
-			draw_circle(THERMOSTAT, 7, Color.WHITE)
-		_:  # A round dial with the temperature big in the middle.
-			_thermostat_dial()
-			Doodle.text(self, "72°", THERMOSTAT + Vector2(2, 2), 30, Doodle.INK)
-			Doodle.text(self, "heat", THERMOSTAT + Vector2(0, 26), 14, Doodle.PENCIL)
-	Doodle.text(self, "settings", THERMOSTAT + Vector2(0, 80), 24, Doodle.PENCIL)
-
-
-## A round metal dial: a gray ring, a white face, a scale of ticks, and a red marker on the ring.
-func _thermostat_dial() -> void:
 	draw_circle(THERMOSTAT + Vector2(3, 5), 54, Doodle.SHADOW)
 	DeskDoodles._oval(self, THERMOSTAT, Vector2(54, 54), DeskDoodles.METAL, 50)
 	DeskDoodles._oval(self, THERMOSTAT, Vector2(42, 42), Color.WHITE, 51, 2.0)
@@ -379,22 +330,11 @@ func _thermostat_dial() -> void:
 	for i in 13:
 		var out := Vector2.from_angle(PI * 0.75 + i * PI * 1.5 / 12)
 		draw_line(THERMOSTAT + out * (34 if i % 3 else 30), THERMOSTAT + out * 39, Doodle.INK, 1.5 if i % 3 else 2.5)
-	var marker := THERMOSTAT + Vector2.from_angle(-PI * 0.3) * 48
-	draw_circle(marker, 5, Doodle.RED_PEN)
-
-
-## A box with rounded corners, filled and outlined in pen.
-func _rounded_box(box: Rect2, corner: float, fill: Color) -> void:
-	draw_rect(Rect2(box.position + Vector2(3, 4), box.size), Doodle.SHADOW)
-	var points := PackedVector2Array()
-	var middles := [box.position + Vector2(corner, corner), Vector2(box.end.x - corner, box.position.y + corner),
-			box.end - Vector2(corner, corner), Vector2(box.position.x + corner, box.end.y - corner)]
-	for i in 4:
-		for step in 5:
-			points.append(middles[i] + Vector2.from_angle(PI + PI / 2 * (i + step / 4.0)) * corner)
-	draw_colored_polygon(points, fill)
-	points.append(points[0])
-	draw_polyline(points, Doodle.INK, 2.5, true)
+	draw_circle(THERMOSTAT + Vector2.from_angle(-PI * 0.3) * 48, 5, Doodle.RED_PEN)
+	Doodle.gear_teeth(self, THERMOSTAT, 17, 0.2)
+	draw_circle(THERMOSTAT, 17, Color(Doodle.INK, 0.8))
+	draw_circle(THERMOSTAT, 7, Color.WHITE)
+	Doodle.text(self, "settings", THERMOSTAT + Vector2(0, 80), 24, Doodle.PENCIL)
 
 
 # Settings.
