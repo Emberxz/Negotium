@@ -2,12 +2,14 @@ extends SceneTree
 ## A bot that plays whole runs by itself, as fast as the computer can, for balancing. It prints every day's score
 ## against its quota, then how far each run got and a summary by week.
 ##
-## Run: godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- [runs] [skill] [title] [clock out at] [chains]
+## Run: godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- [runs] [skill] [title] [clock out at] [chains] [picks] [keep going]
 ##   runs:         how many runs to play (default 10)
 ##   skill:        0 to 1, how often it aims for a twin instead of a random spot (default 0.7)
 ##   title:        job title to play at, 0 is Intern (default 0)
 ##   clock out at: clock out once the score is this many times the quota, 0 never (default 1.5)
 ##   chains:       1 plays normally, 0 breaks every chain after each frame, to compare scores without them (default 1)
+##   picks:        1 takes the drawer offer it rates best (PICKS) and uses its memos, 0 picks at random (default 1)
+##   keep going:   1 plays on through a missed quota to the end of the month, to see how scores grow (default 0)
 ## --fixed-fps 60 makes every frame count as 1/60 of a second however fast it really runs, so physics and timers
 ## behave as in real play.
 
@@ -17,6 +19,9 @@ var skill := 0.7
 var title := 0
 var clock_out_at := 1.5
 var chains := true
+var smart := true
+var keep_going := false
+var fails := {}  # Week number -> runs that ended that week.
 var run := 0
 var frames := 0  # Frames since the bot last acted, so it throws at a human pace.
 var results := []  # {won, day} for each run.
@@ -24,6 +29,17 @@ var ratios := {}  # Week number -> every day's score / quota that week.
 var clock_outs := 0
 var reported_day := -1
 const SIM_SAVE := "user://sim_career.cfg"
+## How much a steady player wants each offer, 0 to 10. Score builders and extra papers first, tricks last.
+const PICKS := {
+	"Coffee Mug": 10, "Calculator": 10, "Bigger Desk": 10, "Houseplant": 9, "Paper Supply Contract": 9,
+	"Golden Parachute": 9, "Stapler": 8, "Spreadsheet Training": 8, "Overtime Slip": 7, "Magnet": 7,
+	"Leadership Seminar": 7, "Deadline Extension": 7, "Bigger Bin": 7, "Filing 101": 6, "Copy Machine": 6,
+	"Newton's Cradle": 6, "Budget Approval": 6, "Rush Order": 6, "Expense Account": 6, "Personal Assistant": 6,
+	"Water Cooler": 5, "Glitter Paper": 5, "Happy Hour": 5, "Org Chart": 5, "Wild Sticky Note": 5,
+	"Closing Time": 4, "Paper Airplane": 4, "Second Inbox": 4, "Neat Freak": 3, "Envelope of 1s": 3,
+	"Clean Sweep": 3, "Supply Closet": 3, "Window Office": 2, "Confetti": 2, "Gear": 2, "Hole Punch": 2,
+	"Shred": 0,
+}
 
 
 func _initialize() -> void:
@@ -38,6 +54,10 @@ func _initialize() -> void:
 		clock_out_at = float(args[3])
 	if args.size() > 4:
 		chains = args[4] != "0"
+	if args.size() > 5:
+		smart = args[5] != "0"
+	if args.size() > 6:
+		keep_going = args[6] != "0"
 	Career.save_path = SIM_SAVE  # A winning run promotes you. Never touch the player's real progress.
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
@@ -69,11 +89,20 @@ func _play() -> void:
 	if frames < 40 or game.paper_number == 0 or not game.flight.is_empty():
 		return
 	frames = 0
+	if smart:
+		_use_memos()
 	if clock_out_at > 0.0 and game.can_clock_out() and game.final_score() >= game.day_quota() * clock_out_at:
 		clock_outs += 1
 		game.clock_out()
 		return
 	game.throw(_velocity_for(_target_x()))
+
+
+## Uses every memo but Shred as soon as it can, since none of them is worth saving for the bot.
+func _use_memos() -> void:
+	for i in range(game.memos.size() - 1, -1, -1):
+		if game.memos[i].title != "Shred":
+			game.use_memo(i)
 
 
 ## Where to throw: onto the highest twin of the paper in hand, or else the lowest spot in the bin.
@@ -106,9 +135,16 @@ func _after_day() -> void:
 		ratios[week].append(ratio)
 		print("  %-20s %7d / %-7d x%.2f%s" % [game.day_name(game.day), game.final_score(), game.day_quota(), ratio,
 				"  (clocked out)" if game.clocked_out > 0 else ""])
+	if game.run_over and keep_going and game.day < game.WEEKS * game.DAYS.size() - 1:
+		game.run_over = false  # Play on as if the quota was met, so later weeks get measured too.
+		game.message = ""
+		game.offers = game.make_offers()
 	if game.run_over:
 		var won := game.message.begins_with("You survived") or game.message.begins_with("Promoted")
 		results.append({won = won, day = game.day})
+		if not won:
+			var week: int = game.day / game.DAYS.size() + 1
+			fails[week] = fails.get(week, 0) + 1
 		print("RUN %d: %s on %s" % [run + 1, "WON" if won else game.message, game.day_name(game.day)])
 		run += 1
 		if run >= runs:
@@ -117,16 +153,22 @@ func _after_day() -> void:
 			_new_run()
 		return
 	if not game.offers.is_empty():
-		game.take(game.offers.pick_random())
+		var offers: Array = game.offers.duplicate()
+		offers.shuffle()  # Breaks ties at random.
+		if smart:
+			offers.sort_custom(func(a, b): return PICKS.get(a.title, 5) > PICKS.get(b.title, 5))
+		game.take(offers[0])
 	game.start_day(game.day + 1)
 
 
 func _summary() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SIM_SAVE))
-	print("\nWON %d of %d runs  (skill %.1f, title %d, chains %s, clocked out %d times)" % [
-			results.filter(func(r): return r.won).size(), runs, skill, title, "on" if chains else "off", clock_outs])
+	print("\nWON %d of %d runs  (skill %.1f, title %d, chains %s, %s picks, clocked out %d times)" % [
+			results.filter(func(r): return r.won).size(), runs, skill, title, "on" if chains else "off", "best" if smart else "random", clock_outs])
 	for week in ratios.keys():
 		var list: Array = ratios[week]
 		list.sort()
 		var missed := list.filter(func(r): return r < 1.0).size()
 		print("  Week %d: median score x%.2f of quota, missed %d of %d days" % [week, list[list.size() / 2], missed, list.size()])
+	if not keep_going:
+		print("  Runs ended in week: %s" % ", ".join(fails.keys().map(func(w): return "%d (%d)" % [w, fails[w]])))
