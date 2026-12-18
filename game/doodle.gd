@@ -116,6 +116,23 @@ static func rainbow(canvas: CanvasItem, center: Vector2, radius: float, spin: fl
 		canvas.draw_colored_polygon(wedge, colors[i])
 
 
+## Washes a ball out with paper color, so a blank 1 looks faded.
+static func fade(canvas: CanvasItem, center: Vector2, radius: float) -> void:
+	canvas.draw_circle(center, radius, Color(PAPER, 0.6))
+
+
+## A small padlock, for a job title you haven't unlocked.
+static func padlock(canvas: CanvasItem, center: Vector2) -> void:
+	arc(canvas, center + Vector2(0, -6), Vector2(8, 10), PI, TAU, PENCIL, 2.5, 3)
+	canvas.draw_rect(Rect2(center + Vector2(-11, -6), Vector2(22, 17)), PENCIL)
+
+
+## A red pen check mark, for a job title you've beaten.
+static func check_mark(canvas: CanvasItem, center: Vector2) -> void:
+	canvas.draw_polyline(PackedVector2Array([center + Vector2(-10, 0), center + Vector2(-2, 9), center + Vector2(12, -11)]),
+			RED_PEN, 3.5)
+
+
 ## Square teeth around a ball's rim, for the Gear. They turn with the gear.
 static func gear_teeth(canvas: CanvasItem, center: Vector2, radius: float, spin: float) -> void:
 	for i in 10:

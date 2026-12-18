@@ -75,7 +75,16 @@ const DRAWER_SECONDS := 0.3
 const OFFER_SIZE := 200.0
 const OFFER_GAP := 30.0
 const DRAWER_ROW_WIDTH := 660.0  # Offers shrink to fit this wide, so Expense Account's 4 fit.
-const HOLD_TO_READ := 0.35  # Holding a memo this long shows what it does instead of using it.
+const USE_BUTTON := Vector2(140, 46)  # The Use button on an open memo's description.
+const TEMP_QUOTA := 1.25  # Quota multiplier from Temp up, and from VP up.
+const VP_QUOTA := 1.5
+const NARROW_SQUEEZE := (BIN_TOP_RIGHT - BIN_TOP_LEFT) * 0.05  # Director's bin is 10% narrower: 5% off each side.
+const WEDNESDAY := 2
+const SCRAP_SIZE := 8  # A title's junk scrap is as big as an 8, like Paperwork Pileup's.
+const BLANKS := 2  # Blank 1s a day from Senior Associate, doubled at CEO.
+const TITLE_ROW := Vector2(460, 70)  # One title's row on the clipboard.
+const CLIPBOARD := Rect2(110, 110, 500, 800)
+const CLOCK_IN := Rect2(230, 1090, 260, 76)
 const NOTES_LINE_Y := 312.0  # The pencil line under the sticky notes listing Training and special paper.
 
 var day := 0
@@ -105,8 +114,12 @@ var offers: Array[Item] = []  # What's in the drawer after a day, waiting for yo
 var drawer_seconds := 0.0  # How long the drawer has been sliding open.
 var shredding := false  # Set by the Shred memo: the next ball you tap gets shredded.
 var pointer := Vector2(-1, -1)  # Where the mouse or finger is, to show what the item under it does.
-var memo_pressed := -1  # The memo being pressed, and when, so a quick tap uses it and a hold only reads it.
-var memo_press_time := 0.0
+var pinned: Item = null  # The item whose description a tap opened. It stays open until tapped again.
+var title := 0  # Your job title this run, from Career.TITLES. Higher titles add harder rules.
+var picking_title := false  # The clipboard of job titles is open.
+var picked_title := 0  # The title highlighted on the clipboard.
+var highest_title := 0  # The highest title you've unlocked, read from the save when the clipboard opens.
+var wednesday_bosses: Array[Item] = []  # Manager and up: one mini-boss for each week's Wednesday.
 var swiping := false
 var swipe_start := Vector2.ZERO
 var swipe_now := Vector2.ZERO
@@ -126,7 +139,16 @@ func _ready() -> void:
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
+	title = Career.highest()
 	start_run()
+	open_title_picker()
+
+
+## Shows the clipboard of job titles, with the one you last played picked.
+func open_title_picker() -> void:
+	picking_title = true
+	highest_title = Career.highest()
+	picked_title = mini(title, highest_title)
 
 
 ## Starts a new run: empty desk, no Training, no upgrades, back to Monday.
@@ -136,9 +158,11 @@ func start_run() -> void:
 	special_papers.clear()
 	courses.clear()
 	upgrades.clear()
+	picking_title = false
 	var bosses := Catalog.new_items(Catalog.BOSSES)
 	bosses.shuffle()
 	week_bosses = bosses.slice(0, WEEKS)
+	wednesday_bosses = bosses.slice(WEEKS, WEEKS * 2)  # Bosses that aren't on a Friday this month.
 	start_day(0)
 
 
@@ -165,7 +189,10 @@ func start_day(index: int) -> void:
 	for ball in get_balls():
 		ball.queue_free()
 
+	pinned = null
 	boss = week_bosses[index / DAYS.size()] if is_boss_day(index) else null
+	if title >= Career.MANAGER and index % DAYS.size() == WEDNESDAY and index / DAYS.size() < wednesday_bosses.size():
+		boss = wednesday_bosses[index / DAYS.size()]
 	boss_memo = boss != null
 
 	stack.clear()
@@ -176,14 +203,24 @@ func start_day(index: int) -> void:
 		stack[i].special = special_papers[i].title
 		if special_papers[i].title == "Wild Sticky Note" or special_papers[i].title in SPREAD_PAPERS:
 			stack[i].number = 1
+	# Senior Associate and up: some plain papers arrive as blank 1s, which merge like 1s but score nothing when they land.
+	var blanks := 0 if title < Career.SENIOR_ASSOCIATE else (BLANKS * 2 if title >= Career.CEO else BLANKS)
+	for i in range(stack.size() - 1, -1, -1):
+		if blanks > 0 and stack[i].special == "":
+			stack[i] = {number = 1, special = "Blank"}
+			blanks -= 1
 	stack.shuffle()
 	papers_left = stack.size()
 	_deal_paper()
 
-	for item in desk_items + memos + special_papers + courses + upgrades + week_bosses:
+	for item in desk_items + memos + special_papers + courses + upgrades + week_bosses + wednesday_bosses:
 		item.today.clear()  # "Every Nth" counts start over each day.
 	for item in _working_items():
 		item.on_day_start(self)
+	# Associate and up: junk scraps fall into the bin, like Paperwork Pileup's.
+	for i in (2 if title >= Career.CEO else 1) if title >= Career.ASSOCIATE else 0:
+		var x := randf_range(BIN_BOTTOM_LEFT + 60, BIN_BOTTOM_RIGHT - 60)
+		spawn_ball(1, Vector2(x, BIN_TOP + 60), SCRAP_SIZE).junk = true
 	if owns("Personal Assistant") and index % DAYS.size() == 0 and memos.size() < memo_slots():
 		take(Catalog.new_items().filter(func(item): return item.kind == "Memo").pick_random())
 
@@ -274,7 +311,7 @@ func landing_result(aim: Vector2) -> String:
 
 ## How far the sides start pushed in each day: Bigger Bin starts them further out.
 func base_squeeze() -> float:
-	return -BIGGER_BIN_WIDEN if owns("Bigger Bin") else 0.0
+	return (-BIGGER_BIN_WIDEN if owns("Bigger Bin") else 0.0) + (NARROW_SQUEEZE if title >= Career.DIRECTOR else 0.0)
 
 
 ## Today's quota, after Deadline Extension.
@@ -303,7 +340,14 @@ func wind() -> float:
 
 ## The quota for a day of the run: 0 is week 1 Monday, 19 is week 4 Friday.
 func quota(index: int) -> int:
-	return int(WEEK_QUOTAS[index / DAYS.size()] * DAY_QUOTA_STEPS[index % DAYS.size()])
+	return int(WEEK_QUOTAS[index / DAYS.size()] * DAY_QUOTA_STEPS[index % DAYS.size()] * _title_quota_scale())
+
+
+## Temp and up have bigger quotas, and VP and up bigger still.
+func _title_quota_scale() -> float:
+	if title >= Career.VP:
+		return VP_QUOTA
+	return TEMP_QUOTA if title >= Career.TEMP else 1.0
 
 
 ## "Week 2 Tuesday" for a day of the run.
@@ -314,6 +358,11 @@ func day_name(index: int) -> String:
 ## Every Friday is a boss day.
 func is_boss_day(index: int) -> bool:
 	return index % DAYS.size() == DAYS.size() - 1
+
+
+## Today has a boss and it's Friday's, not a Wednesday mini-boss. Only these give office upgrades.
+func is_friday_boss() -> bool:
+	return boss != null and is_boss_day(day)
 
 
 ## Whether you have this office upgrade.
@@ -381,9 +430,11 @@ func end_day() -> void:
 	elif day == WEEKS * DAYS.size() - 1:
 		run_over = true
 		message = "You survived the month!"
-		message_hint = "Tap to play again"
+		if Career.promote_from(title):
+			message = "Promoted to %s!" % Career.TITLES[title + 1]
+		message_hint = "Tap to pick a title"
 	else:
-		offers = make_upgrade_offers() if boss else make_offers()
+		offers = make_upgrade_offers() if is_friday_boss() else make_offers()
 		if offers.is_empty():
 			offers = make_offers()  # You already own every office upgrade.
 		drawer_seconds = 0.0
@@ -551,8 +602,10 @@ func _land(landed: Dictionary) -> void:
 		ball.wild = landed.special == "Wild Sticky Note"
 		ball.glitter = landed.special == "Glitter Paper"
 		ball.gear = landed.special == "Gear"
+		ball.blank = landed.special == "Blank"
 		ball.linear_velocity = Vector2(0, lerpf(SOFTEST_DROP, HARDEST_DROP, throw_power(aim)))
-		score(number, landed.end)  # Every paper that goes in scores its number, so each good throw feels rewarding.
+		if not ball.blank:
+			score(number, landed.end)  # Every paper that goes in scores its number, so each good throw feels rewarding.
 		for item in _working_items():
 			item.on_land(self, ball)
 	else:
@@ -742,10 +795,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var spot: Vector2 = make_input_local(event).position
 	var now := Time.get_ticks_msec() / 1000.0
-	# A phone has no hover, so a finger shows the description only while it's down.
+	# A phone has no hover, so a finger shows the description only while it's down. A tap keeps it open (see pinned).
 	pointer = spot if event.pressed else Vector2(-1, -1)
 
-	if boss_memo:
+	if picking_title:
+		if event.pressed:
+			_tap_title_picker(spot)
+	elif boss_memo:
 		if event.pressed:
 			boss_memo = false  # Tapping the memo away starts the boss day.
 	elif day_over:
@@ -758,13 +814,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		throw((spot - swipe_start) / seconds, bend_of(swipe_points))
 	elif event.pressed and shredding:
 		shred_at(spot)
-	elif event.pressed and _memo_at(spot) >= 0:
-		memo_pressed = _memo_at(spot)
-		memo_press_time = now
-	elif not event.pressed and memo_pressed >= 0:
-		if _memo_at(spot) == memo_pressed and now - memo_press_time < HOLD_TO_READ:
-			use_memo(memo_pressed)
-		memo_pressed = -1
+	elif event.pressed and pinned and pinned.kind == "Memo" and _use_rect(pinned).has_point(spot):
+		var memo := pinned
+		pinned = null
+		use_memo(memos.find(memo))
+	elif event.pressed and item_at(spot):
+		pinned = null if item_at(spot) == pinned else item_at(spot)  # Tapping the same item again closes it.
+	elif event.pressed and pinned and _description_rect(pinned).has_point(spot):
+		pinned = null
 	elif event.pressed and paper_number != 0 and spot.y > THROW_ZONE_TOP:
 		swiping = true
 		swipe_start = spot
@@ -773,9 +830,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		swipe_start_time = now
 
 
+## Picks an unlocked title, or starts the run with the picked one.
+func _tap_title_picker(spot: Vector2) -> void:
+	for i in Career.TITLES.size():
+		if _title_row(i).has_point(spot) and i <= highest_title:
+			picked_title = i
+	if CLOCK_IN.has_point(spot):
+		title = picked_title
+		start_run()
+
+
+## Where a title's row sits on the clipboard: CEO at the top, Intern at the bottom.
+func _title_row(index: int) -> Rect2:
+	var row := Career.TITLES.size() - 1 - index
+	return Rect2(Vector2(CLIPBOARD.position.x + 20, CLIPBOARD.position.y + 110 + row * 82), TITLE_ROW)
+
+
 func _tap_after_day(spot: Vector2) -> void:
 	if run_over:
-		start_run()
+		open_title_picker()
 		return
 	if drawer_seconds < DRAWER_SECONDS:
 		return  # Ignore taps while the drawer is still sliding open.
@@ -788,7 +861,7 @@ func _tap_after_day(spot: Vector2) -> void:
 		start_day(day + 1)
 	elif _can_reroll() and _reroll_rect().has_point(spot):
 		_upgrade("Supply Closet").count_today("rerolled")
-		offers = make_upgrade_offers() if boss else make_offers()
+		offers = make_upgrade_offers() if is_friday_boss() else make_offers()
 
 
 ## The item under this spot: a desk item, a memo, or a name on the Training line. Null if none.
@@ -802,7 +875,7 @@ func item_at(spot: Vector2) -> Item:
 		if note.rect.has_point(spot):
 			return note.item
 	if BOSS_PREVIEW.has_point(spot):
-		return week_bosses[day / DAYS.size()]
+		return boss if boss else week_bosses[day / DAYS.size()]
 	return null
 
 
@@ -969,6 +1042,7 @@ func _draw_page() -> void:
 func _draw_score() -> void:
 	var font := Doodle.font()
 	draw_string(font, Vector2(76, 70), day_name(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
+	draw_string(font, Vector2(78, 96), "as " + Career.TITLES[title], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	var target := day_quota()
 	var total := final_score()
 
@@ -986,7 +1060,7 @@ func _draw_score() -> void:
 	var heading := "Today's boss" if boss else "Friday's boss"
 	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 18), heading, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
 			16, Doodle.PENCIL)
-	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 46), week_bosses[day / DAYS.size()].title,
+	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 46), (boss if boss else week_bosses[day / DAYS.size()]).title,
 			HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x, 26, Doodle.RED_PEN)
 
 
@@ -1062,6 +1136,8 @@ func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String
 		Doodle.envelope(canvas, spot, Ball.radius_for(4) * size * 2.2)
 	else:
 		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note", special == "Glitter Paper")
+		if special == "Blank":
+			Doodle.fade(canvas, spot, radius)
 		if special == "Gear":
 			Doodle.gear_teeth(canvas, spot, radius, 0.0)
 
@@ -1136,11 +1212,13 @@ func _draw_overlay() -> void:
 	for tally in tallies:
 		_draw_tally(tally)
 
-	var pointed := item_at(pointer)
-	if pointed and not swiping and offers.is_empty():
-		_draw_description(pointed)
+	var shown := pinned if pinned else item_at(pointer)
+	if shown and not swiping and offers.is_empty():
+		_draw_description(shown)
 
-	if boss_memo:
+	if picking_title:
+		_draw_title_picker()
+	elif boss_memo:
 		_draw_boss_memo()
 	elif not offers.is_empty():
 		_draw_drawer()
@@ -1150,15 +1228,25 @@ func _draw_overlay() -> void:
 		Doodle.text(overlay, message_hint, Vector2(360, 640), 26, Doodle.PENCIL)
 
 
+## The index card saying what an item does. An open memo's card has room for its Use button.
+func _description_rect(item: Item) -> Rect2:
+	var about_height := Doodle.font().get_multiline_string_size(item.about, HORIZONTAL_ALIGNMENT_CENTER, 380, 20).y
+	return Rect2(Vector2(150, 330), Vector2(420, 100 + about_height + (USE_BUTTON.y + 20 if item.kind == "Memo" else 0)))
+
+
+func _use_rect(item: Item) -> Rect2:
+	var card := _description_rect(item)
+	return Rect2(Vector2(card.get_center().x - USE_BUTTON.x / 2, card.end.y - USE_BUTTON.y - 14), USE_BUTTON)
+
+
 ## A small index card under the sticky notes saying what an item does.
 func _draw_description(item: Item) -> void:
 	var font := Doodle.font()
 	var kind := item.kind
 	match item.kind:
 		"Training": kind = "Training  lv %d" % item.level
-		"Memo": kind = "Memo: tap to use, hold to read"
-	var about_height := font.get_multiline_string_size(item.about, HORIZONTAL_ALIGNMENT_CENTER, 380, 20).y
-	var card := Rect2(Vector2(150, 330), Vector2(420, 100 + about_height))
+		"Memo": kind = "Memo"
+	var card := _description_rect(item)
 	overlay.draw_rect(Rect2(card.position + Vector2(4, 5), card.size), Doodle.SHADOW)
 	overlay.draw_rect(card, Color.WHITE)
 	overlay.draw_rect(card, Doodle.INK, false, 2.0)
@@ -1167,6 +1255,49 @@ func _draw_description(item: Item) -> void:
 	Doodle.text(overlay, kind, card.position + Vector2(card.size.x / 2, 54), 16, Doodle.PENCIL)
 	overlay.draw_multiline_string(font, card.position + Vector2(20, 98), item.about, HORIZONTAL_ALIGNMENT_CENTER,
 			380, 20, -1, Doodle.INK)
+	if item.kind == "Memo":
+		if item == pinned:
+			overlay.draw_rect(_use_rect(item), Doodle.HIGHLIGHTERS[1])
+			overlay.draw_rect(_use_rect(item), Doodle.INK, false, 2.0)
+			Doodle.text(overlay, "Use", _use_rect(item).get_center(), 26, Doodle.INK)
+		else:
+			Doodle.text(overlay, "tap to open", _use_rect(item).get_center(), 20, Doodle.PENCIL)
+
+
+## The clipboard of job titles: CEO at the top, Intern at the bottom. Beaten titles are checked,
+## locked ones have a padlock, and any unlocked one can be picked, so you can always play an easier one.
+func _draw_title_picker() -> void:
+	overlay.draw_rect(Rect2(0, 0, 720, 1280), Doodle.PAPER)
+	for y in range(80, 1280, 40):
+		overlay.draw_line(Vector2(0, y), Vector2(720, y), Doodle.RULED_LINE, 2.0)
+	overlay.draw_line(Vector2(56, 0), Vector2(56, 1280), Doodle.MARGIN_LINE, 3.0)
+	overlay.draw_rect(Rect2(CLIPBOARD.position + Vector2(6, 8), CLIPBOARD.size), Doodle.SHADOW)
+	overlay.draw_rect(CLIPBOARD, Color("d9b98c"))
+	overlay.draw_rect(CLIPBOARD.grow(-20), Color.WHITE)
+	var clip := Rect2(CLIPBOARD.get_center().x - 80, CLIPBOARD.position.y - 18, 160, 50)
+	overlay.draw_rect(clip, Color("9aa0a8"))
+	overlay.draw_rect(clip, Doodle.INK, false, 2.5)
+	Doodle.text(overlay, "Job postings", Vector2(CLIPBOARD.get_center().x, CLIPBOARD.position.y + 70), 34, Doodle.INK)
+	for i in Career.TITLES.size():
+		var row := _title_row(i)
+		var locked := i > highest_title
+		if i == picked_title:
+			overlay.draw_rect(row.grow_individual(0, -6, 0, -6), Doodle.HIGHLIGHTERS[1])
+		Doodle.line(overlay, Vector2(row.position.x, row.end.y), row.end, Doodle.RULED_LINE, 1.5, i)
+		Doodle.text(overlay, Career.TITLES[i], row.get_center(), 28, Doodle.PENCIL if locked else Doodle.INK)
+		var mark := Vector2(row.position.x + 36, row.get_center().y)
+		if locked:
+			Doodle.padlock(overlay, mark)
+		elif i < highest_title:
+			Doodle.check_mark(overlay, mark)
+	var below := CLIPBOARD.end.y + 50
+	Doodle.text(overlay, "%s adds:" % Career.TITLES[picked_title], Vector2(360, below), 26, Doodle.INK)
+	Doodle.text(overlay, Career.RULES[picked_title], Vector2(360, below + 36), 24, Doodle.RED_PEN)
+	if picked_title > 0:
+		Doodle.text(overlay, "plus every rule below it", Vector2(360, below + 70), 19, Doodle.PENCIL)
+	overlay.draw_rect(CLOCK_IN, Doodle.HIGHLIGHTERS[1])
+	overlay.draw_rect(CLOCK_IN, Doodle.INK, false, 2.5)
+	Doodle.text(overlay, "Clock in", CLOCK_IN.get_center(), 32, Doodle.INK)
 
 
 ## The red pen memo that opens a boss day: the manager's face, their name, and today's rule.
@@ -1200,8 +1331,10 @@ func _draw_drawer() -> void:
 	var heading := "Quota met!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
 	if final_score() < day_quota():
 		heading = "Golden Parachute!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
-	if boss:
+	if is_friday_boss():
 		heading = "%s beaten!  Take an office upgrade" % boss.title
+	elif boss:
+		heading = "%s beaten!  Take one for %s" % [boss.title, DAYS[(day + 1) % DAYS.size()]]
 	Doodle.text(overlay, heading, Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
 
 	var k := _offer_size() / OFFER_SIZE  # Everything on a note shrinks with it.

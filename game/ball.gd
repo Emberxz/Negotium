@@ -8,6 +8,7 @@ var wild := false
 var junk := false  # Paperwork Pileup's blank paper: no number, never merges.
 var dot := false  # A tiny paper dot (Hole Punch, Confetti): merges only with dots and scores a tenth.
 var glitter := false  # Glitter Paper: its merge adds Synergy for the day.
+var blank := false  # A blank 1 (Senior Associate and up): merges like a 1 but scored nothing when it landed.
 var gear := false  # AW's Gear: spins the balls it lands on around itself, then turns into a plain ball.
 var gear_spin := 0.0  # How far the gear has turned, so its teeth turn too.  # A Wild Sticky Note: merges with any number.
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
@@ -56,5 +57,7 @@ func _draw() -> void:
 		Doodle.junk_ball(self, Vector2.ZERO, radius(), get_instance_id(), rotation)
 		return
 	Doodle.paper_ball(self, Vector2.ZERO, radius(), number, get_instance_id(), rotation, wild, glitter)
+	if blank:
+		Doodle.fade(self, Vector2.ZERO, radius())
 	if gear:
 		Doodle.gear_teeth(self, Vector2.ZERO, radius(), gear_spin)
