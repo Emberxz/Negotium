@@ -16,6 +16,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
+	game.picking_title = false  # Clock in as Intern, skipping the title clipboard.
 	_set_bosses(["Budget Cuts", "Reply All", "Paper Jam", "The Merger"])
 	await create_timer(0.5).timeout
 
