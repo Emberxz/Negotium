@@ -52,6 +52,7 @@ var shown_entry := {}  # The collection entry whose description is open.
 var confirming_reset := false
 var clocking := -1.0  # Seconds since you tapped the door. Below 0 until then.
 var press_spot := Vector2.ZERO
+var back_to_run := Callable()  # Set when you stepped out of a run: clocking in goes back to it, not to a new one.
 
 
 func _ready() -> void:
@@ -63,7 +64,10 @@ func _process(delta: float) -> void:
 		clocking += delta
 		if clocking >= SQUASH_SECONDS:
 			set_process(false)
-			get_tree().change_scene_to_file(GAME_SCENE)
+			if back_to_run.is_valid():
+				back_to_run.call()
+			else:
+				get_tree().change_scene_to_file(GAME_SCENE)
 	queue_redraw()  # The rainbow on the wild ball turns.
 
 
@@ -96,7 +100,7 @@ func tap(spot: Vector2) -> void:
 	queue_redraw()
 
 
-## Squashes the door, then opens the game on the job title clipboard.
+## Squashes the door, then opens the game on the job title clipboard, or goes back to the run you stepped out of.
 func clock_in() -> void:
 	if clocking < 0.0:
 		clocking = 0.0
@@ -150,6 +154,7 @@ func _cell_rect(index: int) -> Rect2:
 
 
 func _draw() -> void:
+	draw_rect(Rect2(0, 0, 720, 1280), Doodle.PAPER)  # Solid, so a paused run under the hallway doesn't show through.
 	Doodle.notebook_page(self)
 	match screen:
 		"settings": _draw_settings()

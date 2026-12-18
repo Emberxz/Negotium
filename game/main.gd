@@ -104,6 +104,15 @@ const MESH_BAND := Color("dfe4ec")
 const MESH_BAND_HEIGHT := 12.0  # The metal band around the top of the mesh bin.
 const HALLWAY_LINK := Rect2(220, 690, 280, 50)  # On the end-of-run note, under its hint.
 const HOME_SCENE := "res://game/home.tscn"
+
+# The way back to the hallway mid-run: peel up the page's bottom-left corner.
+const PEEL_SIZE := 100.0  # How far the peeled corner reaches along each edge.
+const PEEL_REACH := 0.82  # How far the flap's tip folds back onto the page, as a share of PEEL_SIZE.
+const PEEL_TAP_REACH := 1.3  # Taps this far past the fold still count, since the corner is small for a thumb.
+const UNDER_PAGE := Color("e9e4d6")  # The desk showing under the peeled corner.
+const LEAVE_GO := Rect2(190, 670, 160, 56)
+const LEAVE_STAY := Rect2(370, 670, 160, 56)
+const HALLWAY_LAYER := 10  # Above everything in the game.
 const WOOD := Color("f4e8d2")
 const WOOD_EDGE := Color("e6d2ae")
 const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
@@ -156,6 +165,9 @@ var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer'
 var run_over := false
 var message := ""  # The big note shown when the run ends.
 var message_hint := ""
+var leaving := false  # The "Head to the hallway?" note is up and the run is paused.
+var hallway: CanvasLayer  # The hallway, open over the paused run. Null when you're at work.
+var leave_input := Node.new()  # Takes taps on the note while the rest of the game is paused.
 var overlay := Node2D.new()  # Draws above the balls: the paper in flight, effects, the drawer, and notes.
 
 
@@ -165,6 +177,9 @@ func _ready() -> void:
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
+	leave_input.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	leave_input.set_script(preload("res://game/leave_input.gd"))
+	add_child(leave_input)
 	title = Career.highest()
 	start_run()
 	open_title_picker()
@@ -880,6 +895,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		swipe_points.append(spot)
 		var seconds := maxf(now - swipe_start_time, 0.05)
 		throw((spot - swipe_start) / seconds, bend_of(swipe_points))
+	elif event.pressed and can_leave() and on_peeled_corner(spot):
+		open_leave_note()
 	elif event.pressed and can_clock_out() and CLOCK_OUT.has_point(spot):
 		clock_out()
 	elif event.pressed and shredding:
@@ -1325,6 +1342,8 @@ func _draw_hand() -> void:
 
 	if can_clock_out():
 		_draw_clock_out()
+	if can_leave():
+		_draw_peeled_corner()
 
 	_draw_inbox_tray()
 	if not stack.is_empty():
@@ -1332,6 +1351,78 @@ func _draw_hand() -> void:
 		_draw_paper(self, Vector2(590, 1115), stack[-1].number, stack[-1].special, 0.9, 98)
 	if owns("Window Office") and stack.size() > 1:
 		_draw_paper(self, Vector2(670, 1120), stack[-2].number, stack[-2].special, 0.6, 97)
+
+
+## The bottom-left corner of the page, peeled up, with "hallway" written on the desk under it. Tap it to leave.
+func _draw_peeled_corner() -> void:
+	var corner := Vector2(0, 1280)
+	var along := corner + Vector2(PEEL_SIZE, 0)
+	var up := corner - Vector2(0, PEEL_SIZE)
+	draw_colored_polygon(PackedVector2Array([corner, along, up]), UNDER_PAGE)
+	Doodle.text(self, "hallway", corner + Vector2(32, -30), 18, Doodle.PENCIL)
+	# The flap is the corner folded over the line from `along` to `up`, so its tip lands on the page.
+	var flap := PackedVector2Array([along, up, corner + Vector2(PEEL_SIZE, -PEEL_SIZE) * PEEL_REACH])
+	draw_colored_polygon(DeskDoodles._moved(flap, Vector2(3, -3)), Doodle.SHADOW)
+	draw_colored_polygon(flap, Color.WHITE)
+	for i in 3:
+		Doodle.line(self, flap[i], flap[(i + 1) % 3], Doodle.INK, 2.0, 150 + i)
+
+
+## Whether this spot is on the peeled corner. A little past the fold counts, so a thumb finds it.
+func on_peeled_corner(spot: Vector2) -> bool:
+	return spot.x + (1280.0 - spot.y) < PEEL_SIZE * PEEL_TAP_REACH
+
+
+## Whether you can leave for the hallway now: only while you're throwing, not mid-swipe or on a note.
+func can_leave() -> bool:
+	return not day_over and not boss_memo and not picking_title and not swiping and not leaving
+
+
+## Pauses the run and asks whether to head to the hallway.
+func open_leave_note() -> void:
+	leaving = true
+	get_tree().paused = true
+	overlay.queue_redraw()
+
+
+## "go" opens the hallway over the paused run. Anywhere else goes back to work.
+func tap_leave_note(spot: Vector2) -> void:
+	leaving = false
+	if LEAVE_GO.has_point(spot):
+		hallway = CanvasLayer.new()
+		hallway.layer = HALLWAY_LAYER
+		hallway.process_mode = Node.PROCESS_MODE_ALWAYS  # The run stays paused under it.
+		var home: Home = load(HOME_SCENE).instantiate()
+		home.back_to_run = back_to_work
+		hallway.add_child(home)
+		add_child(hallway)
+	else:
+		get_tree().paused = false
+	overlay.queue_redraw()
+
+
+## Closes the hallway and carries on with the run exactly where it was.
+func back_to_work() -> void:
+	if hallway:
+		hallway.queue_free()
+		hallway = null
+	get_tree().paused = false
+	RenderingServer.set_default_clear_color(Doodle.PAPER)
+
+
+## The note that asks before you leave. The run waits under it, paused, until you clock back in.
+func _draw_leave_note() -> void:
+	overlay.draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.6))
+	Doodle.sticky_note(overlay, Vector2(360, 620), 400, " ", 6)
+	Doodle.text(overlay, "Head to the hallway?", Vector2(360, 530), 34, Doodle.INK)
+	Doodle.text(overlay, "Your run waits right here", Vector2(360, 585), 22, Doodle.PENCIL)
+	Doodle.text(overlay, "until you clock back in.", Vector2(360, 615), 22, Doodle.PENCIL)
+	overlay.draw_rect(LEAVE_GO, Color.WHITE)
+	overlay.draw_rect(LEAVE_GO, Doodle.INK, false, 2.0)
+	Doodle.text(overlay, "go", LEAVE_GO.get_center(), 28, Doodle.INK)
+	overlay.draw_rect(LEAVE_STAY, Doodle.HIGHLIGHTERS[1])
+	overlay.draw_rect(LEAVE_STAY, Doodle.INK, false, 2.0)
+	Doodle.text(overlay, "keep working", LEAVE_STAY.get_center(), 22, Doodle.INK)
 
 
 ## A time card: tap it to end the day and save the papers you haven't thrown.
@@ -1450,6 +1541,8 @@ func _draw_overlay() -> void:
 	if shown and not swiping and offers.is_empty():
 		_draw_description(shown)
 
+	if leaving:
+		_draw_leave_note()
 	if picking_title:
 		_draw_title_picker()
 	elif boss_memo:
