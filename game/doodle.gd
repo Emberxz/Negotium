@@ -240,3 +240,21 @@ static func sticky_note(canvas: CanvasItem, center: Vector2, size: float, label:
 		canvas.draw_multiline_string(font(), corner + Vector2(5, first_line), label,
 				HORIZONTAL_ALIGNMENT_CENTER, size - 10, font_size, 4, INK)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## The notebook page everything is drawn on: blue ruled lines, a red margin, and three punched holes.
+static func notebook_page(canvas: CanvasItem) -> void:
+	for y in range(80, 1280, 40):
+		canvas.draw_line(Vector2(0, y), Vector2(720, y), RULED_LINE, 2.0)
+	canvas.draw_line(Vector2(56, 0), Vector2(56, 1280), MARGIN_LINE, 3.0)
+	for y in [160, 640, 1120]:
+		canvas.draw_circle(Vector2(26, y), 11, Color("e6e2d6"))
+
+
+## A pencil arrow pointing left with words after it, like "hallway", filling this box.
+static func back_link(canvas: CanvasItem, box: Rect2, words: String) -> void:
+	var middle := Vector2(box.position.x + 14, box.get_center().y)
+	canvas.draw_line(middle, middle + Vector2(28, 0), INK, 2.5, true)
+	canvas.draw_line(middle, middle + Vector2(10, -9), INK, 2.5, true)
+	canvas.draw_line(middle, middle + Vector2(10, 9), INK, 2.5, true)
+	canvas.draw_string(font(), middle + Vector2(38, 9), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)

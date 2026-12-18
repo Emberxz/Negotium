@@ -425,6 +425,22 @@ Progress is saved on the device, in the app on iPhone and in the browser on the 
 
 The picker was chosen from four looks: a clipboard, an org chart, elevator buttons, and an ID badge. The clipboard won because all eight titles show at once with room to explain each rule.
 
+### 26. Home screen
+
+Locked Dec 18, 2026: the game opens in a hallway outside your office door, drawn in pen on the notebook paper, with the same wood as the shelf. The user picked this door idea (design B) from the home screen ideas.
+
+- The door has a frosted glass window lettered in gold: "NEGOTIUM", "suite 2048", and "toss it · merge it · get promoted". A brass nameplate says "You" and the title you picked last.
+- A sign above the door, like an elevator's floor number, shows your best title.
+- Tap the door, or swipe down on it, to clock in. The door squashes for a moment, then the job title clipboard opens and the run starts.
+- The plaques on the left wall are the Hall of fame. The thermostat on the right wall opens the settings. The doormat, plant and crumpled ball are only decoration.
+- The note at the end of a run has a link back to the hallway, under "Tap to pick a title".
+
+Settings is a "Building maintenance" clipboard with four light switches: Sound, Music, Vibration and Left-handed. A switch flipped up is on. They are saved, but none of them does anything yet, because the game has no sound and the other two need more work. A red fire alarm resets the save after an "Are you sure?" note. It forgets your titles and finds but keeps your switches. A sticky note holds the credits, including "Gear idea -AW".
+
+The Hall of fame has tabs for Items, Bosses, Titles and Secrets, with a count like "49 of 57 found". Each thing is a picture frame. A found frame shows its drawing and opens its description when tapped. A title you haven't reached is gray with a padlock, and a secret stays covered with a "?". For now everything in the game counts as found, titles count up to your best, and the 4 secrets are placeholders. Real unlocks are saved as one list, so new unlocks and achievements only need new entries.
+
+Settings and finds live in the same save file as your career, each in its own section.
+
 ## Still to decide
 
 These are in order. Each step depends on the ones before it.
