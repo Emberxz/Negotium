@@ -369,6 +369,174 @@ func _run() -> void:
 	var first_memo: Rect2 = game._slot_rect(game._memo_slot(0), game._memo_note_size())
 	_check(last_desk.end.x < first_memo.position.x, "the extra slots still fit without overlapping")
 
+	# New office upgrades.
+	game.start_run()
+	game.take(_item_from(Catalog.UPGRADES, "Expense Account"))
+	_check(game.make_offers().size() == 4, "Expense Account fills the drawer with 4 offers")
+	game.offers = game.make_offers()
+	_check(game._offer_rect(3).end.x < 700 and game._offer_rect(0).position.x > 20, "and all 4 fit in the drawer")
+	game.take(_item_from(Catalog.UPGRADES, "Supply Closet"))
+	var first_offers: Array = game.offers.duplicate()
+	game.drawer_seconds = 99.0
+	game._tap_after_day(game._reroll_rect().get_center())
+	_check(game.offers != first_offers and not game._can_reroll(), "Supply Closet re-rolls the drawer once a day")
+	game.take(_item_from(Catalog.UPGRADES, "Personal Assistant"))
+	game.memos.clear()
+	game.start_day(5)
+	_check(game.memos.size() == 1, "Personal Assistant leaves a memo on Monday")
+	game.start_day(6)
+	_check(game.memos.size() == 1, "but not on other days")
+	var normal_mouth: float = game.mouth_right() - game.mouth_left()
+	game.take(_item_from(Catalog.UPGRADES, "Bigger Bin"))
+	game.start_day(6)
+	await physics_frame
+	await physics_frame
+	_check(game.mouth_right() - game.mouth_left() > normal_mouth * 1.1, "Bigger Bin makes the bin wider")
+	_check(game.sides[0].position.x < 0, "and its walls really move out")
+
+	game.take(_item_from(Catalog.UPGRADES, "Golden Parachute"))
+	game.start_day(6)
+	game.end_day()
+	_check(not game.run_over and not game.offers.is_empty(), "Golden Parachute saves a missed day")
+	game.start_day(7)
+	game.end_day()
+	_check(game.run_over, "but only once a run")
+	_set_bosses(game, ["Budget Cuts", "Reply All", "Paper Jam", "The Merger"])
+	game.take(_item_from(Catalog.UPGRADES, "Golden Parachute"))
+	game.start_day(4)
+	game.end_day()
+	_check(game.run_over, "and never on a boss Friday")
+
+	# Tiny dots (Hole Punch, Confetti) merge only with dots and score a tenth, rounded up.
+	game.start_run()
+	game.start_day(0)
+	game.desk_items.append(_item("Hole Punch"))
+	var eight_a: Ball = game.spawn_ball(8, Vector2(300, 900))
+	var eight_b: Ball = game.spawn_ball(8, Vector2(340, 900))
+	game.combine(eight_a, eight_b, 16)
+	var dots: Array = game.get_balls().filter(func(ball): return ball.dot)
+	_check(dots.size() == 1 and dots[0].radius() < Ball.radius_for(1), "Hole Punch drops a tiny dot when you make a 16")
+	var dot_two: Ball = game.spawn_dot(400)
+	var one: Ball = game.spawn_ball(1, Vector2(450, 900))
+	_check(game.merge_points(dot_two) == 1, "a dot scores at least 1")
+	dot_two.number = 32
+	_check(game.merge_points(dot_two) == 4, "a 32 dot scores 4")
+	dot_two.number = 1
+	dot_two.position = one.position + Vector2(10, 0)
+	await physics_frame
+	game._merge_touching_twins()
+	_check(not dot_two.merged and not one.merged, "a dot won't merge with a normal 1")
+
+	# Desk items.
+	game.start_day(0)
+	game.desk_items.assign([_item("Calculator")])
+	var before: int = game.output
+	game.combine(game.spawn_ball(4, Vector2(300, 900)), game.spawn_ball(4, Vector2(340, 900)), 8)
+	_check(game.output - before == 12, "Calculator makes an 8 merge score 12")
+	game.desk_items.assign([_item("Newton's Cradle")])
+	before = game.output
+	game.combine(game.spawn_ball(1, Vector2(300, 900)), game.spawn_ball(1, Vector2(340, 900)), 2)
+	game.combine(game.spawn_ball(1, Vector2(300, 800)), game.spawn_ball(1, Vector2(340, 800)), 2)
+	_check(game.output - before == 2 + 2 + 10, "Newton's Cradle adds 10 for a quick second merge")
+	game.desk_items.assign([_item("Water Cooler")])
+	var papers: int = game.papers_left
+	for i in 5:
+		game.combine(game.spawn_ball(1, Vector2(300, 900)), game.spawn_ball(1, Vector2(340, 900)), 2)
+	_check(game.papers_left == papers + 1, "Water Cooler gives a paper on the 5th merge")
+	game.desk_items.assign([_item("Overtime Slip")])
+	game.start_day(1)
+	_check(game.papers_left == game.PAPERS_PER_DAY + 1, "Overtime Slip adds a paper each day")
+	game.desk_items.assign([_item("Neat Freak")])
+	await process_frame
+	_check(game.synergy() == 2.0, "Neat Freak doubles Synergy in a tidy bin")
+	for i in 6:
+		game.spawn_ball(1, Vector2(250 + i * 40, 900))
+	_check(game.synergy() == 1.0, "but not with more than 5 balls")
+	game.desk_items.assign([_item("Closing Time")])
+	game.start_day(1)
+	game.papers_left = 0
+	before = game.output
+	game._land({number = 4, aim = Vector2(360, game.BIN_TOP), end = Vector2(360, game.BIN_TOP), special = ""})
+	_check(game.output - before == 20, "Closing Time makes the last paper score x5")
+
+	# Memos.
+	game.start_run()
+	game.start_day(0)
+	for title in ["Deadline Extension", "Budget Approval", "Happy Hour", "Clean Sweep"]:
+		game.memos.append(_item(title))
+	game.use_memo(0)
+	_check(game.day_quota() == int(game.quota(0) * 0.75), "Deadline Extension cuts today's quota by a quarter")
+	game.use_memo(0)
+	_check(game.synergy() == 2.0, "Budget Approval adds 1 Synergy")
+	game.use_memo(0)
+	var fours: Array = [game.paper_number] + game.stack.slice(-2).map(func(paper): return paper.number)
+	_check(fours == [4, 4, 4], "Happy Hour makes the next 3 papers 4s")
+	game.spawn_ball(1, Vector2(300, 900))
+	game.spawn_ball(2, Vector2(360, 900))
+	game.use_memo(0)
+	await process_frame
+	_check(game.get_balls().size() == 1, "Clean Sweep removes the 1s")
+	game.start_day(1)
+	_check(game.day_quota() == game.quota(1) and game.synergy() == 1.0, "and memos only last the day")
+
+	# Special papers.
+	var in_the_bin := {number = 1, aim = Vector2(360, game.BIN_TOP), end = Vector2(360, game.BIN_TOP)}
+	game._land(in_the_bin.merged({special = "Confetti"}))
+	_check(game.get_balls().filter(func(ball): return ball.dot).size() == 4, "Confetti bursts into 4 dots")
+	game.start_day(1)
+	game._land(in_the_bin.merged({special = "Envelope of 1s"}))
+	var envelope_ones: Array = game.get_balls().map(func(ball): return ball.number)
+	_check(envelope_ones == [1, 1, 1] and game.get_balls()[0].position.distance_to(game.get_balls()[2].position) > 200,
+			"Envelope of 1s spills three 1s across the bin")
+	game.start_day(1)
+	game._land(in_the_bin.merged({special = "Glitter Paper"}))
+	var glitter: Ball = game.get_balls()[0]
+	game.combine(glitter, game.spawn_ball(1, Vector2(300, 900)), 2)
+	_check(game.synergy() == 1.5, "a Glitter Paper merge adds 0.5 Synergy today")
+
+	# AW's Gear grabs what it lands on and carries it around, for one turn at most.
+	game.start_day(1)
+	var held: Ball = game.spawn_ball(2, Vector2(360, game.BIN_BOTTOM - 20))
+	var gear: Ball = game.spawn_ball(4, held.position + Vector2(0, -held.radius() - Ball.radius_for(4)))
+	gear.gear = true
+	await physics_frame
+	await physics_frame
+	var start: Vector2 = held.position
+	_check(game.spinning.size() == 1 and held.freeze, "the Gear grabs a ball it touches")
+	for i in 30:
+		await physics_frame
+	_check(held.position.distance_to(start) > 20, "and carries it around itself")
+	await _wait_for(func(): return game.spinning.is_empty())
+	_check(not gear.gear and not held.freeze, "after one full turn it lets go and is a plain ball")
+	game.start_day(1)
+	var twin_a: Ball = game.spawn_ball(2, Vector2(330, game.BIN_BOTTOM - 20))
+	gear = game.spawn_ball(8, twin_a.position + Vector2(30, -twin_a.radius() - Ball.radius_for(8)))
+	gear.gear = true
+	await physics_frame
+	await physics_frame
+	game.combine(twin_a, game.spawn_ball(2, Vector2(200, 800)), 4)
+	await physics_frame
+	_check(game.spinning.is_empty() and not gear.gear, "a merge among the balls it holds stops it early")
+
+	# A day doesn't end while a chain is still merging, so late merges still count.
+	game.start_run()
+	game.start_day(0)
+	game.papers_left = 0
+	game.seconds_since_merge = 0.0
+	_check(not game.bin_settled(), "the bin isn't settled right after a merge")
+	game.seconds_since_merge = game.QUIET_SECONDS
+	_check(game.bin_settled(), "it's settled once nothing moves or merges for a moment")
+	var mover: Ball = game.spawn_ball(2, Vector2(360, 900))
+	mover.linear_velocity = Vector2(300, 0)
+	_check(not game.bin_settled(), "a rolling ball keeps the day going")
+	mover.queue_free()
+
+	# Numbers fit inside their balls, even with 3 digits.
+	var radius := Ball.radius_for(256)
+	var size := Doodle.fitting_size("256", int(radius * 0.95), radius * Doodle.NUMBER_WIDTH)
+	_check(Doodle.font().get_string_size("256", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= radius * Doodle.NUMBER_WIDTH,
+			"a 256's number fits inside the ball")
+
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)
 

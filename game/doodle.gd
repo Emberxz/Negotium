@@ -4,6 +4,10 @@ class_name Doodle
 
 const INK := Color("23408e")
 const RED_PEN := Color("d2352b")
+const NUMBER_WIDTH := 1.5  # A ball's number fits in this many radii across, so 3 digits stay inside.
+const GOLD := Color("f2c64b")  # Glitter Paper's foil. No number ball is gold, so it always reads as special.
+const GOLD_SHINE := Color("f7d86f")
+const GOLD_EDGE := Color("9a6b00")
 const PENCIL := Color("8c8c8c")
 const PAPER := Color("fbfaf4")
 const RULED_LINE := Color("c9dbf0")
@@ -26,6 +30,12 @@ static func font() -> Font:
 		_hand_font.font_names = PackedStringArray(["Noteworthy", "Marker Felt", "Bradley Hand"])
 		_hand_font.font_weight = 700
 	return _hand_font
+
+
+## This font size, or smaller if needed so the words fit this wide.
+static func fitting_size(words: String, size: int, width: float) -> int:
+	var wide := font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return size if wide <= width else int(size * width / wide)
 
 
 static func text(canvas: CanvasItem, words: String, center: Vector2, size: int, color: Color) -> void:
@@ -67,11 +77,16 @@ static func arc(canvas: CanvasItem, center: Vector2, radii: Vector2, from: float
 
 ## A crumpled paper ball: highlighter fill for its number, a double pen outline, and a few crease marks.
 static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, number: int, seed: int,
-		spin := 0.0, wild := false) -> void:
+		spin := 0.0, wild := false, gold := false) -> void:
 	var step := int(round(log(number) / log(2)))
 	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)
 	if wild:
 		rainbow(canvas, center, radius, spin)
+	elif gold:
+		canvas.draw_circle(center, radius, GOLD)
+		canvas.draw_circle(center - Vector2(radius, radius) * 0.15, radius * 0.75, GOLD_SHINE)
+		# The shine streak stays top-left while the ball rolls, like light from one window.
+		canvas.draw_line(center + Vector2(-0.55, -0.1) * radius, center + Vector2(-0.1, -0.55) * radius, Color(1, 1, 1, 0.8), 4.0)
 	else:
 		canvas.draw_circle(center, radius, HIGHLIGHTERS[step % HIGHLIGHTERS.size()])
 
@@ -83,9 +98,10 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 		var to := center + Vector2.from_angle(angle + rng.randf_range(0.3, 0.6)) * radius * 0.55
 		canvas.draw_line(from, to, Color(INK, 0.35), 1.5, true)
 
-	circle(canvas, center, radius, INK, 2.5, seed)
-	circle(canvas, center, radius - 1.5, Color(INK, 0.5), 1.0, seed + 1)
-	text(canvas, "any" if wild else str(number), center, int(radius * (0.7 if wild else 0.95)), INK)
+	circle(canvas, center, radius, GOLD_EDGE if gold else INK, 2.5, seed)
+	circle(canvas, center, radius - 1.5, Color(GOLD_EDGE if gold else INK, 0.5), 1.0, seed + 1)
+	var label := "any" if wild else str(number)
+	text(canvas, label, center, fitting_size(label, int(radius * (0.7 if wild else 0.95)), radius * NUMBER_WIDTH), INK)
 
 
 ## A circle striped in every highlighter color, slowly turning, so a wild ball reads as "any number".
@@ -98,6 +114,35 @@ static func rainbow(canvas: CanvasItem, center: Vector2, radius: float, spin: fl
 		for step in 9:
 			wedge.append(center + Vector2.from_angle(from + TAU / colors.size() * step / 8.0) * radius)
 		canvas.draw_colored_polygon(wedge, colors[i])
+
+
+## Square teeth around a ball's rim, for the Gear. They turn with the gear.
+static func gear_teeth(canvas: CanvasItem, center: Vector2, radius: float, spin: float) -> void:
+	for i in 10:
+		var out := Vector2.from_angle(spin + TAU * i / 10.0)
+		var side := out.orthogonal() * 4.0
+		var base := center + out * radius
+		var tip := center + out * (radius + 7)
+		canvas.draw_colored_polygon(PackedVector2Array([base - side, base + side, tip + side, tip - side]), Color(INK, 0.8))
+
+
+## A paper ball sprinkled with colored dots, for Confetti in your hand.
+static func confetti_ball(canvas: CanvasItem, center: Vector2, radius: float, seed: int) -> void:
+	junk_ball(canvas, center, radius, seed)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in 14:
+		var spot := center + Vector2.from_angle(rng.randf() * TAU) * radius * rng.randf_range(0.3, 0.85)
+		canvas.draw_circle(spot, 4.0, HIGHLIGHTERS[1 + i % (HIGHLIGHTERS.size() - 1)].darkened(0.25))
+
+
+## A sealed envelope with "1 1 1" on it, for Envelope of 1s in your hand.
+static func envelope(canvas: CanvasItem, center: Vector2, width: float) -> void:
+	var box := Rect2(center - Vector2(width, width * 0.65) / 2.0, Vector2(width, width * 0.65))
+	canvas.draw_rect(box, Color.WHITE)
+	canvas.draw_rect(box, INK, false, 2.0)
+	canvas.draw_polyline(PackedVector2Array([box.position, box.get_center(), Vector2(box.end.x, box.position.y)]), INK, 2.0)
+	text(canvas, "1 1 1", center + Vector2(0, width * 0.15), int(width * 0.22), INK)
 
 
 ## A crumpled paper ball with nothing written on it, for Paperwork Pileup.

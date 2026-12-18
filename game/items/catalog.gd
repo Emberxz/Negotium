@@ -8,24 +8,44 @@ const ITEMS := [
 	preload("res://game/items/org_chart.gd"),
 	preload("res://game/items/wild_sticky_note.gd"),
 	preload("res://game/items/paper_airplane.gd"),
+	preload("res://game/items/hole_punch.gd"),
+	preload("res://game/items/newtons_cradle.gd"),
+	preload("res://game/items/confetti.gd"),
+	preload("res://game/items/envelope_of_ones.gd"),
+	preload("res://game/items/gear.gd"),
 	# Items that build your score.
 	preload("res://game/items/coffee_mug.gd"),
 	preload("res://game/items/stapler.gd"),
 	preload("res://game/items/houseplant.gd"),
 	preload("res://game/items/shred.gd"),
 	preload("res://game/items/rush_order.gd"),
+	preload("res://game/items/calculator.gd"),
+	preload("res://game/items/neat_freak.gd"),
+	preload("res://game/items/closing_time.gd"),
+	preload("res://game/items/overtime_slip.gd"),
+	preload("res://game/items/water_cooler.gd"),
+	preload("res://game/items/glitter_paper.gd"),
+	preload("res://game/items/deadline_extension.gd"),
+	preload("res://game/items/budget_approval.gd"),
+	preload("res://game/items/happy_hour.gd"),
+	preload("res://game/items/clean_sweep.gd"),
 	# Training.
 	preload("res://game/items/filing_101.gd"),
 	preload("res://game/items/spreadsheet_training.gd"),
 	preload("res://game/items/leadership_seminar.gd"),
 ]
 
-# Office upgrades last the whole run. Bulk Discount waits for the supply closet.
+# Office upgrades last the whole run.
 const UPGRADES := [
 	preload("res://game/upgrades/bigger_desk.gd"),
 	preload("res://game/upgrades/second_inbox.gd"),
 	preload("res://game/upgrades/paper_supply_contract.gd"),
 	preload("res://game/upgrades/window_office.gd"),
+	preload("res://game/upgrades/expense_account.gd"),
+	preload("res://game/upgrades/golden_parachute.gd"),
+	preload("res://game/upgrades/personal_assistant.gd"),
+	preload("res://game/upgrades/bigger_bin.gd"),
+	preload("res://game/upgrades/supply_closet.gd"),
 ]
 
 # Each run picks one of these at random for each Friday, never the same one twice.

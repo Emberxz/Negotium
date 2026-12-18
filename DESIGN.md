@@ -265,11 +265,41 @@ Items that build your score:
 | Shred | Memo | Tap a ball to remove it |
 | Rush Order | Memo | +3 papers today |
 
+The second batch (locked Dec 17, 2026), picked to round out the basics the way Balatro has plain, steady jokers next to the build pieces:
+
+| Item | Type | What it does |
+|---|---|---|
+| Calculator | Desk item | Merges score x1.5 |
+| Newton's Cradle | Desk item | A merge within 1 second of another gives +10 Output |
+| Hole Punch | Desk item | Making a 16 drops a tiny paper dot |
+| Neat Freak | Desk item | x2 Synergy while 5 or fewer balls are in the bin |
+| Closing Time | Desk item | The last paper of the day scores x5 |
+| Overtime Slip | Desk item | +1 paper every day |
+| Water Cooler | Desk item | Every 5th merge of the day gives +1 paper |
+| Deadline Extension | Memo | Today's quota is 25% lower |
+| Budget Approval | Memo | +1 Synergy today |
+| Happy Hour | Memo | Your next 3 papers are 4s |
+| Clean Sweep | Memo | Removes every 1 in the bin |
+| Confetti | Special paper | Bursts into 4 tiny dots across the bin |
+| Glitter Paper | Special paper | When it merges, +0.5 Synergy today |
+| Envelope of 1s | Special paper | Spills three 1s across the bin |
+| Gear | Special paper | Grabs the balls it lands on and spins them around itself -AW |
+
+Tiny dots were the user's idea for a build route. A dot is less than half the size of a normal ball, merges only with other dots, and scores a tenth of its number, rounded up, at least 1. Hole Punch and Confetti make them. On their own they are clutter, but a dot build can grow them into big numbers that take up almost no room.
+
+Glitter Paper is drawn in gold foil (locked Dec 17, 2026): the whole ball is shiny gold with a highlight streak and a darker gold edge. No number ball is gold, so it reads as special even in a crowded bin. The user picked it over gold flecks, a holographic ball, a star shape, a gold halo, a gold ribbon, and the first version's sparkles around a normal ball.
+
+The Gear came from the user's friend AW, so its description ends in "-AW". When it lands it grabs only the balls touching it and carries them around itself. A merge among them, or one full turn (3 seconds) with no merge, stops it: it lets them go and becomes a plain ball of its number. The user turned down a gear that spins all day, because waiting would let every ball merge eventually. A gear that turns into a plain ball can also start a chain: in testing, a gear 8 swung a 4 into another 4, and the new 8 merged with the gear for a 16.
+
 Every boss has at least two answers. Copy Machine, Rush Order, and Coffee Mug help against Budget Cuts. Magnet, Org Chart, Shred, and Wild Sticky Note help against Reply All. Magnet and Wild Sticky Note help against Paper Jam.
 
 Synergy starts at 1. Training adds to it, and Coffee Mug and Houseplant multiply it, so they stack: both together make ×1.65 on the first day. These are starting guesses, to be tuned by playing.
 
 Score pop-ups count up (locked Dec 17, 2026). Points scored at the same moment, like a merge plus its Stapler and Training bonuses, used to pop up on top of each other. Now they pop one after another into three spots stacked above the ball, a quarter second apart, with a 4th reusing the 1st spot, then the total shows. The user picked this over a stack with the total underneath, a single total, bonuses popping on their own sticky notes, and a tally by the score.
+
+The day waits for the bin to settle (locked Dec 17, 2026). It used to end exactly 3 seconds after the last throw, and merges stopped right then, so a chain still rolling never finished. Now it waits at least 3 seconds and then until nothing is moving, no gear is spinning, and nothing has merged for a second, up to 15 seconds. Late merges count, which matters when you've already met the quota and are chasing a high score.
+
+Ball numbers shrink to fit inside the ball, so 3- and 4-digit numbers like 256 and 1024 stay readable.
 
 Copy Machine's copy now lands across the bin (locked Dec 17, 2026). It used to drop right on top of the paper it copied, so the two always merged at once.
 
@@ -301,7 +331,7 @@ Offers never show a desk item you already own. Training fills those spots instea
 
 ### 22. Office upgrades
 
-Locked: five permanent upgrades, like Vouchers in Balatro. They last for the rest of the run.
+Locked: permanent upgrades, like Vouchers in Balatro. They last for the rest of the run.
 
 | Upgrade | Effect |
 |---|---|
@@ -310,8 +340,15 @@ Locked: five permanent upgrades, like Vouchers in Balatro. They last for the res
 | Paper Supply Contract | Two more papers every day |
 | Bulk Discount | Supply closet items cost 25% less |
 | Window Office | See the numbers of your next 2 papers, even during Paper Jam |
+| Expense Account | The drawer offers 4 things, not 3. The sticky notes shrink to fit |
+| Golden Parachute | Once a run, missing a quota doesn't end it. Not on boss Fridays, and its description says so |
+| Personal Assistant | A free random memo every Monday, if you have room |
+| Bigger Bin | The bin is 15% wider. The Merger still pushes 40 px in from there |
+| Supply Closet | Re-roll the drawer once a day |
 
-You can buy one per visit to the supply closet. Beating a boss also gives you one for free: the drawer offers 2 you don't own yet, and you pick 1 (locked Dec 15, 2026). Two beat three because with only 5 upgrades, three would show most of them every time.
+The last five were added Dec 17, 2026. Mail Room and Labor Union were turned down, along with Corner Office, Ergonomic Chair, Seniority, and Standing Desk.
+
+You can buy one per visit to the supply closet. Beating a boss also gives you one for free: the drawer offers 2 you don't own yet, and you pick 1 (locked Dec 15, 2026). Two beat three because with only 5 upgrades at the time, three would show most of them every time.
 
 Bigger Desk and Second Inbox add a slot, and the sticky notes shrink a little so the row still fits. Bulk Discount waits until the supply closet is built, because until then it would do nothing.
 

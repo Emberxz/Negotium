@@ -18,4 +18,4 @@ func on_day_start(game: Game) -> void:
 
 func on_physics(game: Game, delta: float) -> void:
 	if game.papers_left <= halfway:
-		game.squeeze = move_toward(game.squeeze, SQUEEZE, SPEED * delta)
+		game.squeeze = move_toward(game.squeeze, game.base_squeeze() + SQUEEZE, SPEED * delta)

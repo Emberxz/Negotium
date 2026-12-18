@@ -23,7 +23,10 @@ const CURVE_SCALE := 3.0  # How far sideways a bent swipe moves the landing, per
 const FLIGHT_SECONDS := 0.55
 const SOFTEST_DROP := 150.0  # How fast a paper falls off the back wall after the softest throw that goes in.
 const HARDEST_DROP := 900.0  # A harder throw slams the pile, which can knock balls into each other.
-const SECONDS_TO_SETTLE := 3.0  # Wait after the last throw before the day ends.
+const SECONDS_TO_SETTLE := 3.0  # Wait at least this long after the last throw before the day ends.
+const MOST_SECONDS_TO_SETTLE := 15.0  # Stop waiting for a busy bin after this long, so a jiggling ball can't stall the day.
+const SETTLED_SPEED := 20.0  # Balls slower than this count as still.
+const QUIET_SECONDS := 1.0  # No merge for this long, and the chain reaction is over.
 const SECONDS_OVER_RIM_TO_OVERFLOW := 1.5
 const EFFECT_SECONDS := 0.9
 # Points scored at the same moment count up one by one into spots stacked above the ball, then show their total.
@@ -32,6 +35,14 @@ const POP_SPOTS := 3  # A 4th part reuses the 1st spot.
 const POP_RISE := 50.0  # How far above the ball the 1st spot is.
 const POP_GAP := 36.0  # Space between spots.
 const SAME_MOMENT_SPOT := 80.0  # Points scored this close together in the same frame join one count-up.
+const DOT_SCORE := 0.1  # A tiny dot scores a tenth of its number, rounded up.
+const GLITTER_BONUS := 0.5  # Synergy for the rest of the day when a Glitter Paper ball merges.
+const SYNERGY_NOTE_SPOT := Vector2(520, 150)  # Right of the "Output x Synergy" line.
+const BIGGER_BIN_WIDEN := 32.0  # Bigger Bin moves each side out this far: 15% wider.
+const GEAR_TURN_SECONDS := 3.0  # AW's Gear makes one full turn in this long, then stops.
+const GEAR_GRAB_MARGIN := 6.0  # Balls this close to the gear when it lands get grabbed.
+const GEAR_FLING := 2.0  # Grabbed balls are let go this many times faster than they were spinning.
+const SPREAD_PAPERS := {"Confetti": 4, "Envelope of 1s": 3}  # Special papers that land as this many balls.
 const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a graze still merges.
 
 # Layout on the 720 x 1280 screen, held upright in one hand.
@@ -62,6 +73,8 @@ const BOSS_REWARD_CHOICES := 2
 const DRAWER_TOP := 880.0  # The drawer slides up to here, so the bin stays visible while you choose.
 const DRAWER_SECONDS := 0.3
 const OFFER_SIZE := 200.0
+const OFFER_GAP := 30.0
+const DRAWER_ROW_WIDTH := 660.0  # Offers shrink to fit this wide, so Expense Account's 4 fit.
 const HOLD_TO_READ := 0.35  # Holding a memo this long shows what it does instead of using it.
 const NOTES_LINE_Y := 312.0  # The pencil line under the sticky notes listing Training and special paper.
 
@@ -76,7 +89,9 @@ var stack := []  # Today's papers still to come, as {number, special}. The next 
 var flight := {}  # The paper in the air: its number, where it's aimed, its curved path, and seconds so far.
 var effects := []  # Short-lived marks on the page, like "Short!" after a miss.
 var tallies := []  # Count-ups of points scored together, as {spot, parts, frame, seconds}.
-var squeeze := 0.0  # How far each side of the bin has been pushed in (The Merger).
+var squeeze := 0.0  # How far each side of the bin has been pushed in (The Merger). Negative is wider (Bigger Bin).
+var quota_scale := 1.0  # Deadline Extension lowers today's quota.
+var spinning := []  # AW's Gears that are turning, as {gear, grabbed: [{ball, angle, distance}], turned}.
 var sides: Array[AnimatableBody2D] = []  # The bin's left and right walls, which can move in.
 var desk_items: Array[Item] = []
 var memos: Array[Item] = []
@@ -98,6 +113,7 @@ var swipe_now := Vector2.ZERO
 var swipe_points := PackedVector2Array()  # Every spot the finger passed, to measure how much the swipe bent.
 var swipe_start_time := 0.0
 var day_over := false
+var seconds_since_merge := 0.0
 var run_over := false
 var message := ""  # The big note shown when the run ends.
 var message_hint := ""
@@ -136,9 +152,12 @@ func start_day(index: int) -> void:
 	effects.clear()
 	tallies.clear()
 	offers.clear()
-	squeeze = 0.0
-	for side in sides:
-		side.position = Vector2.ZERO
+	spinning.clear()
+	quota_scale = 1.0
+	squeeze = base_squeeze()
+	if sides.size() == 2:
+		sides[0].position.x = squeeze
+		sides[1].position.x = -squeeze
 	shredding = false
 	day_over = false
 	run_over = false
@@ -155,7 +174,7 @@ func start_day(index: int) -> void:
 	# Each special paper you own swaps one plain paper for itself.
 	for i in mini(special_papers.size(), stack.size()):
 		stack[i].special = special_papers[i].title
-		if special_papers[i].title == "Wild Sticky Note":
+		if special_papers[i].title == "Wild Sticky Note" or special_papers[i].title in SPREAD_PAPERS:
 			stack[i].number = 1
 	stack.shuffle()
 	papers_left = stack.size()
@@ -165,10 +184,21 @@ func start_day(index: int) -> void:
 		item.today.clear()  # "Every Nth" counts start over each day.
 	for item in _working_items():
 		item.on_day_start(self)
+	if owns("Personal Assistant") and index % DAYS.size() == 0 and memos.size() < memo_slots():
+		take(Catalog.new_items().filter(func(item): return item.kind == "Memo").pick_random())
 
 
 func get_balls() -> Array:
 	return get_children().filter(func(child): return child is Ball and not child.is_queued_for_deletion())
+
+
+## A tiny paper dot dropped in at the mouth (Hole Punch, Confetti).
+func spawn_dot(x: float) -> Ball:
+	var dot := Ball.new()
+	dot.dot = true
+	dot.position = Vector2(x, BIN_TOP + 10)
+	add_child(dot)
+	return dot
 
 
 func spawn_ball(number: int, spot: Vector2, size := 0) -> Ball:
@@ -242,6 +272,21 @@ func landing_result(aim: Vector2) -> String:
 	return "in"
 
 
+## How far the sides start pushed in each day: Bigger Bin starts them further out.
+func base_squeeze() -> float:
+	return -BIGGER_BIN_WIDEN if owns("Bigger Bin") else 0.0
+
+
+## Today's quota, after Deadline Extension.
+func day_quota() -> int:
+	return int(quota(day) * quota_scale)
+
+
+## What a ball's merge scores: its number, or a tenth of it for a tiny dot.
+func merge_points(ball: Ball) -> int:
+	return ceili(ball.number * DOT_SCORE) if ball.dot else ball.number
+
+
 ## The left and right edges of the bin's mouth. The Merger pushes them in.
 func mouth_left() -> float:
 	return BIN_TOP_LEFT + squeeze
@@ -273,7 +318,15 @@ func is_boss_day(index: int) -> bool:
 
 ## Whether you have this office upgrade.
 func owns(upgrade_title: String) -> bool:
-	return upgrades.any(func(upgrade): return upgrade.title == upgrade_title)
+	return _upgrade(upgrade_title) != null
+
+
+## The office upgrade you own with this title, or null.
+func _upgrade(upgrade_title: String) -> Item:
+	for upgrade in upgrades:
+		if upgrade.title == upgrade_title:
+			return upgrade
+	return null
 
 
 ## Paper Jam hides numbers until they land, unless a Window Office lets you see them.
@@ -318,7 +371,12 @@ func score(points: int, spot: Vector2) -> void:
 ## or with office upgrades after beating a boss.
 func end_day() -> void:
 	day_over = true
-	if final_score() < quota(day):
+	var missed := final_score() < day_quota()
+	var parachute := _upgrade("Golden Parachute")
+	if missed and boss == null and parachute and not parachute.used:
+		parachute.used = true
+		missed = false  # Saved, once a run. The drawer opens as usual, with its own heading.
+	if missed:
 		_lose("Missed the quota" if boss == null else "%s beat you" % boss.title)
 	elif day == WEEKS * DAYS.size() - 1:
 		run_over = true
@@ -355,7 +413,7 @@ func make_offers() -> Array[Item]:
 	for attempt in 20:
 		picked = []
 		var left := pool.duplicate()
-		while picked.size() < 3 and not left.is_empty():
+		while picked.size() < (4 if owns("Expense Account") else 3) and not left.is_empty():
 			var item := _weighted_pick(left)
 			left.erase(item)
 			picked.append(item)
@@ -449,14 +507,19 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 		return
 	a.merged = true
 	b.merged = true
+	seconds_since_merge = 0.0
 	var spot := (a.position + b.position) / 2.0
 	for item in _working_items():
 		number = item.merge_number(self, number)
 	var ball := spawn_ball(number, spot)
+	ball.dot = a.dot  # Dots only merge with dots, so both are or neither is.
 	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0 + Vector2(0, -MERGE_POP)
 	a.queue_free()
 	b.queue_free()
-	score(number, spot)  # Same rule as 2048: a merge scores the new number.
+	score(merge_points(ball), spot)  # Same rule as 2048: a merge scores the new number.
+	if a.glitter or b.glitter:
+		synergy_today += GLITTER_BONUS
+		_add_effect("+%s Synergy" % GLITTER_BONUS, SYNERGY_NOTE_SPOT, Doodle.RED_PEN)
 	for item in _working_items():
 		item.on_merge(self, ball, [a, b])
 
@@ -481,9 +544,13 @@ func _land(landed: Dictionary) -> void:
 	var number: int = landed.number
 	var aim: Vector2 = landed.aim
 	var result := landing_result(aim)
-	if result == "in":
+	if result == "in" and landed.special in SPREAD_PAPERS:
+		_spread(landed)
+	elif result == "in":
 		var ball := spawn_ball(number, Vector2(landed.end.x, BIN_TOP + Ball.radius_for(number)))
 		ball.wild = landed.special == "Wild Sticky Note"
+		ball.glitter = landed.special == "Glitter Paper"
+		ball.gear = landed.special == "Gear"
 		ball.linear_velocity = Vector2(0, lerpf(SOFTEST_DROP, HARDEST_DROP, throw_power(aim)))
 		score(number, landed.end)  # Every paper that goes in scores its number, so each good throw feels rewarding.
 		for item in _working_items():
@@ -496,8 +563,30 @@ func _land(landed: Dictionary) -> void:
 		return
 	var this_day := day_id
 	await get_tree().create_timer(SECONDS_TO_SETTLE).timeout
+	# Keep merging until the bin settles, so a chain still rolling at the end counts toward a high score.
+	var waited := SECONDS_TO_SETTLE
+	while not bin_settled() and waited < MOST_SECONDS_TO_SETTLE:
+		await get_tree().physics_frame
+		waited += get_physics_process_delta_time()
 	if day_id == this_day and not day_over and papers_left == 0:  # A Rush Order may have added papers meanwhile.
 		end_day()
+
+
+## Nothing is moving, no gear is spinning, and nothing has merged for a moment.
+func bin_settled() -> bool:
+	return spinning.is_empty() and seconds_since_merge >= QUIET_SECONDS \
+			and get_balls().all(func(ball): return ball.linear_velocity.length() < SETTLED_SPEED)
+
+
+## Confetti bursts into tiny dots and the Envelope of 1s spills 1s, spread evenly across the mouth.
+func _spread(landed: Dictionary) -> void:
+	var count: int = SPREAD_PAPERS[landed.special]
+	for i in count:
+		var x := lerpf(mouth_left() + 30, mouth_right() - 30, i / (count - 1.0))
+		var ball := spawn_dot(x) if landed.special == "Confetti" else spawn_ball(1, Vector2(x, BIN_TOP + Ball.radius_for(1)))
+		score(merge_points(ball), ball.position)
+		for item in _working_items():
+			item.on_land(self, ball)
 
 
 ## Two touching balls merge into one: matching numbers double, and a wild one takes the other's number.
@@ -537,8 +626,10 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if day_over:
 		return
+	seconds_since_merge += delta
 	for item in _working_items():
 		item.on_physics(self, delta)
+	_spin_gears(delta)
 	if sides.size() == 2:
 		sides[0].position.x = squeeze
 		sides[1].position.x = -squeeze
@@ -565,8 +656,8 @@ func _merge_touching_twins() -> void:
 		for j in range(i + 1, balls.size()):
 			var a: Ball = balls[i]
 			var b: Ball = balls[j]
-			if a.junk or b.junk or (a.size > 0 and b.size > 0):
-				continue  # Junk never merges, and Reply All's big 1s only merge with your own 1s.
+			if a.junk or b.junk or (a.size > 0 and b.size > 0) or a.dot != b.dot:
+				continue  # Junk never merges, Reply All's big 1s only merge with your own 1s, and dots only with dots.
 			if (a.number == b.number or a.wild or b.wild) and touching(a, b):
 				_merge(a, b)
 
@@ -574,6 +665,64 @@ func _merge_touching_twins() -> void:
 func _under_floor(ball: Ball) -> bool:
 	var under_bin := ball.position.x > BIN_BOTTOM_LEFT - SIDE_THICKNESS and ball.position.x < BIN_BOTTOM_RIGHT + SIDE_THICKNESS
 	return under_bin and ball.position.y > BIN_BOTTOM + FLOOR_DIP + ball.radius()
+
+
+## AW's Gear. The moment it lands on something, it grabs the balls touching it and carries them around itself.
+## A merge among them, or one full turn, stops it: it lets them go with a fling and becomes a plain ball.
+func _spin_gears(delta: float) -> void:
+	for gear in get_balls():
+		if not gear.gear or spinning.any(func(spin): return spin.gear == gear):
+			continue
+		var near := get_balls().filter(func(other): return other != gear and not other.freeze and touching(gear, other, GEAR_GRAB_MARGIN))
+		if near.is_empty():
+			if gear.position.y > BIN_TOP and gear.linear_velocity.length() < 30.0:
+				gear.gear = false  # It landed on nothing, so it's just a plain ball.
+			continue
+		var grabbed := []
+		for ball in near + [gear]:
+			ball.freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC  # Held balls push others aside as they swing.
+			ball.freeze = true
+			if ball != gear:
+				grabbed.append({ball = ball, angle = (ball.position - gear.position).angle(), distance = gear.position.distance_to(ball.position)})
+		spinning.append({gear = gear, grabbed = grabbed, turned = 0.0})
+
+	for spin in spinning.duplicate():
+		spin.turned += TAU / GEAR_TURN_SECONDS * delta
+		var merged: bool = not _alive(spin.gear) or spin.grabbed.any(func(held): return not _alive(held.ball))
+		if merged or spin.turned >= TAU:
+			_stop_gear(spin)
+			continue
+		spin.gear.gear_spin = spin.turned
+		for held in spin.grabbed:
+			var around: Vector2 = spin.gear.position + Vector2.from_angle(held.angle + spin.turned) * held.distance
+			held.ball.position = _inside_bin(around, held.ball.radius())
+
+
+func _stop_gear(spin: Dictionary) -> void:
+	var speed := TAU / GEAR_TURN_SECONDS
+	for held in spin.grabbed:
+		if _alive(held.ball):
+			held.ball.freeze = false
+			var along := Vector2.from_angle(held.angle + spin.turned + PI / 2.0)  # The way it was swinging.
+			held.ball.linear_velocity = along * speed * held.distance * GEAR_FLING
+	if _alive(spin.gear):
+		spin.gear.freeze = false
+		spin.gear.gear = false
+	spinning.erase(spin)
+
+
+## Untyped, since a merged ball may already be freed, and a freed object fails a type check.
+func _alive(ball) -> bool:
+	return is_instance_valid(ball) and not ball.is_queued_for_deletion()
+
+
+## The nearest spot to this one where a ball of this size fits inside the bin's walls.
+func _inside_bin(spot: Vector2, radius: float) -> Vector2:
+	var y := minf(spot.y, BIN_BOTTOM - radius)
+	var down := inverse_lerp(BIN_TOP, BIN_BOTTOM, y)
+	var left := lerpf(mouth_left(), BIN_BOTTOM_LEFT + squeeze, down) + radius
+	var right := lerpf(mouth_right(), BIN_BOTTOM_RIGHT - squeeze, down) - radius
+	return Vector2(clampf(spot.x, left, right), y)
 
 
 func _resting_over_rim(ball: Ball) -> bool:
@@ -637,6 +786,9 @@ func _tap_after_day(spot: Vector2) -> void:
 			return
 	if _skip_rect().has_point(spot):
 		start_day(day + 1)
+	elif _can_reroll() and _reroll_rect().has_point(spot):
+		_upgrade("Supply Closet").count_today("rerolled")
+		offers = make_upgrade_offers() if boss else make_offers()
 
 
 ## The item under this spot: a desk item, a memo, or a name on the Training line. Null if none.
@@ -703,10 +855,33 @@ func _memo_slot(index: int) -> Vector2:
 	return _slot_in_row(MEMO_ROW, memo_slots(), index)
 
 
-## Where an offer sits in the drawer. Two offers sit in the middle, three fill the row.
+## Where an offer sits in the drawer. Two offers sit in the middle, three fill the row, and four shrink to fit.
 func _offer_rect(index: int) -> Rect2:
-	var left := 360.0 - (offers.size() * 230 - 30) / 2.0
-	return Rect2(Vector2(left + index * 230, DRAWER_TOP + 90), Vector2(OFFER_SIZE, OFFER_SIZE))
+	var size := _offer_size()
+	var step := size + OFFER_GAP
+	var left := 360.0 - (offers.size() * step - OFFER_GAP) / 2.0
+	return Rect2(Vector2(left + index * step, DRAWER_TOP + 90 + (OFFER_SIZE - size) / 2.0), Vector2(size, size))
+
+
+## The biggest font size, up to this one, that fits these words in this box.
+func _fitting_size(words: String, width: float, biggest: int, height: float) -> int:
+	var size := biggest
+	while size > 10 and Doodle.font().get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, width, size).y > height:
+		size -= 1
+	return size
+
+
+func _offer_size() -> float:
+	return minf(OFFER_SIZE, (DRAWER_ROW_WIDTH + OFFER_GAP) / offers.size() - OFFER_GAP)
+
+
+## The Supply Closet's re-roll button, left of skip. Only there once a day.
+func _reroll_rect() -> Rect2:
+	return Rect2(Vector2(110, DRAWER_TOP + 305), Vector2(140, 50))
+
+
+func _can_reroll() -> bool:
+	return owns("Supply Closet") and not _upgrade("Supply Closet").today.has("rerolled")
 
 
 func _skip_rect() -> Rect2:
@@ -736,6 +911,11 @@ func _build_bin() -> void:
 	var pieces := []
 	for i in curve.size() - 1:
 		pieces.append(_block([curve[i], curve[i + 1], curve[i + 1] + down, curve[i] + down]))
+	# Flat floor past each corner, for when Bigger Bin moves the sides out.
+	var reach := Vector2(BIGGER_BIN_WIDEN + SIDE_THICKNESS, 0)
+	for corner in [Vector2(BIN_BOTTOM_LEFT, BIN_BOTTOM), Vector2(BIN_BOTTOM_RIGHT, BIN_BOTTOM)]:
+		var outward: Vector2 = reach * (-1.0 if corner.x < 360 else 1.0)
+		pieces.append(_block([corner, corner + outward, corner + outward + down, corner + down]))
 	_add_blocks(floor_body, pieces)
 
 
@@ -789,7 +969,7 @@ func _draw_page() -> void:
 func _draw_score() -> void:
 	var font := Doodle.font()
 	draw_string(font, Vector2(76, 70), day_name(day), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Doodle.INK)
-	var target := quota(day)
+	var target := day_quota()
 	var total := final_score()
 
 	# A pencil underline shows progress. The highlighter only goes on once the quota is met,
@@ -876,8 +1056,14 @@ func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String
 		Doodle.mystery_ball(canvas, spot, Ball.radius_for(1) * size, seed)
 	elif special == "Paper Airplane":
 		Doodle.paper_airplane(canvas, spot, radius * 1.3, number)
+	elif special == "Confetti":
+		Doodle.confetti_ball(canvas, spot, Ball.radius_for(4) * size, seed)
+	elif special == "Envelope of 1s":
+		Doodle.envelope(canvas, spot, Ball.radius_for(4) * size * 2.2)
 	else:
-		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note")
+		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note", special == "Glitter Paper")
+		if special == "Gear":
+			Doodle.gear_teeth(canvas, spot, radius, 0.0)
 
 
 ## The wire in-tray on the left. It holds one sheet per paper left, so the stack shrinks as you throw.
@@ -1012,21 +1198,27 @@ func _draw_drawer() -> void:
 	Doodle.line(overlay, box.position, box.position + Vector2(0, box.size.y), Doodle.INK, 3.0, 32)
 	Doodle.line(overlay, box.end - Vector2(0, box.size.y), box.end, Doodle.INK, 3.0, 33)
 	var heading := "Quota met!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
+	if final_score() < day_quota():
+		heading = "Golden Parachute!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
 	if boss:
 		heading = "%s beaten!  Take an office upgrade" % boss.title
 	Doodle.text(overlay, heading, Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
 
+	var k := _offer_size() / OFFER_SIZE  # Everything on a note shrinks with it.
 	for i in offers.size():
 		var item := offers[i]
 		var center := _offer_rect(i).get_center()
-		Doodle.sticky_note(overlay, center, OFFER_SIZE, " ", 40 + i)
+		Doodle.sticky_note(overlay, center, _offer_size(), " ", 40 + i)
 		var kind := item.kind
 		if item.kind == "Training":
 			kind = "Training  lv %d" % (item.level + 1 if item in courses else 1)
-		Doodle.text(overlay, kind, center + Vector2(0, -70), 17, Doodle.PENCIL)
-		Doodle.text(overlay, item.title, center + Vector2(0, -38), 23 if item.title.length() < 15 else 19, Doodle.INK)
-		overlay.draw_multiline_string(Doodle.font(), center + Vector2(-88, -2), item.about, HORIZONTAL_ALIGNMENT_CENTER,
-				176, 17, 4, Color(Doodle.INK, 0.85))
+		Doodle.text(overlay, kind, center + Vector2(0, -70) * k, int(17 * k), Doodle.PENCIL)
+		Doodle.text(overlay, item.title, center + Vector2(0, -38) * k, int((23 if item.title.length() < 15 else 19) * k), Doodle.INK)
+		var font_size := _fitting_size(item.about, 176 * k, 17, OFFER_SIZE * 0.48 * k)
+		overlay.draw_multiline_string(Doodle.font(), center + Vector2(-88, -2) * k, item.about, HORIZONTAL_ALIGNMENT_CENTER,
+				176 * k, font_size, -1, Color(Doodle.INK, 0.85))
 
 	Doodle.text(overlay, "skip", _skip_rect().get_center(), 26, Doodle.PENCIL)
+	if _can_reroll():
+		Doodle.text(overlay, "re-roll", _reroll_rect().get_center(), 26, Doodle.PENCIL)
 	overlay.draw_set_transform(Vector2.ZERO)

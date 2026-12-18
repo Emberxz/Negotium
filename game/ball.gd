@@ -5,9 +5,16 @@ extends RigidBody2D
 var number := 1
 var size := 0  # Drawn and pushed around as big as this number's ball. 0 means its own size.
 var wild := false
-var junk := false  # Paperwork Pileup's blank paper: no number, never merges.  # A Wild Sticky Note: merges with any number.
+var junk := false  # Paperwork Pileup's blank paper: no number, never merges.
+var dot := false  # A tiny paper dot (Hole Punch, Confetti): merges only with dots and scores a tenth.
+var glitter := false  # Glitter Paper: its merge adds Synergy for the day.
+var gear := false  # AW's Gear: spins the balls it lands on around itself, then turns into a plain ball.
+var gear_spin := 0.0  # How far the gear has turned, so its teeth turn too.  # A Wild Sticky Note: merges with any number.
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
 var time_over_rim := 0.0  # How long the ball has been resting above the bin's rim.
+
+
+const DOT_SCALE := 0.4  # A dot is this much the size of a normal ball with its number.
 
 
 static func radius_for(ball_number: int) -> float:
@@ -17,7 +24,7 @@ static func radius_for(ball_number: int) -> float:
 
 ## How big this ball is.
 func radius() -> float:
-	return radius_for(size if size > 0 else number)
+	return radius_for(size if size > 0 else number) * (DOT_SCALE if dot else 1.0)
 
 
 func _ready() -> void:
@@ -48,4 +55,6 @@ func _draw() -> void:
 	if junk:
 		Doodle.junk_ball(self, Vector2.ZERO, radius(), get_instance_id(), rotation)
 		return
-	Doodle.paper_ball(self, Vector2.ZERO, radius(), number, get_instance_id(), rotation, wild)
+	Doodle.paper_ball(self, Vector2.ZERO, radius(), number, get_instance_id(), rotation, wild, glitter)
+	if gear:
+		Doodle.gear_teeth(self, Vector2.ZERO, radius(), gear_spin)
