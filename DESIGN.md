@@ -386,22 +386,33 @@ Why: the drawer won a tie with sticky notes on the page because you can see your
 
 Locked: the game starts small and grows to big numbers, like Balatro.
 
-The quota jumps 5 times at the start of each week and climbs a little each day within a week. Friday's quota is twice Monday's.
+The quota jumps at the start of each week and climbs a little each day within a week. Friday's quota is twice Monday's.
 
 | Week | Monday | Friday |
 |---|---|---|
-| 1 | 20 | 40 |
-| 2 | 100 | 200 |
-| 3 | 500 | 1,000 |
-| 4 | 2,500 | 5,000 |
+| 1 | 30 | 60 |
+| 2 | 90 | 180 |
+| 3 | 250 | 500 |
+| 4 | 650 | 1,300 |
 
-Week 4 (locked Dec 17, 2026): a run is now a month, so there's a 4th week with the same x5 jump.
+Re-tuned Dec 18, 2026, after chains went in. The old quotas jumped 5 times a week (20, 100, 500, 2,500). The balancing bot's scores grow only about 2.2 times a week, so it never won a run: 0 of 90 runs at Intern, nearly all lost in weeks 3 and 4. Each option below got 30 bot runs at three skill levels, with chains on and the bot picking good drawer items.
+
+| Option | Mondays | Bot wins | Where runs end |
+|---|---|---|---|
+| Old | 20, 100, 500, 2,500 | 0% | Weeks 3 and 4 |
+| Gentle | 30, 75, 190, 470 | 63 to 73% | Weeks 3 and 4 |
+| Middle (picked) | 30, 90, 250, 650 | 33 to 47% | Mostly weeks 3 and 4, never week 1 |
+| Tight | 40, 110, 280, 700 | 27 to 37% | Every week, even week 1 |
+
+Why the middle: week 1 is safe for learning, and runs are mostly decided in weeks 3 and 4, where the bosses are. A person plans merges better than the bot, so real players should win more often than it does. Temp and VP raise quotas by a quarter and a half, which takes those titles close to the tight curve, so there's still a climb. Gentle was too easy at Intern, and tight ended runs in week 1. The bot's aim is noisy, so its skill setting barely changes the result. These numbers test the shape of the curve, and playing will fine-tune it.
+
+Week 4 (locked Dec 17, 2026): a run is now a month, so there's a 4th week.
 
 Your score keeps up through the two things Balatro uses: multipliers that stack (Coffee Mug and Houseplant multiply Synergy) and levels that double (Training).
 
 Why: weekly jumps scored 19 out of 20, against 17 for ×10 jumps and 15 for a smooth ×1.35 a day. Jumps feel like Balatro's antes: each week is calm, then the next Monday is a big step. For the player's side, × items plus doubling Training tied with × items alone. It was picked because it matches Balatro's ×Mult Jokers plus Planet levels. "Promotions" (bigger new papers each week) was left out because the big balls would fill the bin.
 
-A rough check: one simulated run with random throws got through weeks 1 and 2, then missed week 3 Monday by 29 points (471 of 500). Week 1 is easy on purpose. Week 3 needs a good build and good throws.
+Week 1 is easy on purpose. Weeks 3 and 4 need a good build and good throws.
 
 ### 25. Job titles (difficulty)
 
@@ -470,7 +481,7 @@ The cap of 6 keeps it from making Budget Cuts too easy.
 
 Locked Dec 18, 2026: `tests/sim.gd` plays whole runs by itself, as fast as the computer can, and prints every day's score against its quota. It aims for twins as often as you tell it to, picks drawer items at random, and clocks out at a score you choose. It can also turn chains off, to compare. Ten runs take about a minute.
 
-Run it with `godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- 10 0.7`. The numbers after `--` are runs, skill (0 to 1), title, the score (as a multiple of the quota) to clock out at, and chains (1 on, 0 off).
+Run it with `godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- 10 0.7`. The numbers after `--` are runs, skill (0 to 1), title, the score (as a multiple of the quota) to clock out at, chains (1 on, 0 off), picks (1 takes the best drawer item and uses memos, 0 picks at random), and keep going (1 plays the whole month even after a miss, to see how scores grow).
 
 Why: every number in this doc is marked "to tune by playing", and playing by hand is slow. The bot uses its own save file, so it never touches your real job titles.
 

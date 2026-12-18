@@ -98,9 +98,10 @@ func _run() -> void:
 	game.end_day()
 	_check(game.run_over, "missing the quota ends the run")
 
-	# The quota starts small and jumps 5 times each week. Meeting the last one wins the run.
-	_check(game.quota(0) == 20 and game.quota(4) == 40, "week 1 quotas go from 20 to 40")
-	_check(game.quota(5) == 100 and game.quota(19) == 5000, "each week jumps 5 times, up to 5,000 on week 4 Friday")
+	# The quota starts small and steps up each week. Meeting the last one wins the run.
+	_check(game.quota(0) == 30 and game.quota(4) == 60, "week 1 quotas go from 30 to 60")
+	_check(game.quota(5) == 90 and game.quota(10) == 250 and game.quota(19) == 1300,
+			"each Monday steps up to 90, then 250, up to 1,300 on week 4 Friday")
 
 	# The drawer mixes kinds, and never offers a desk item you own or one you have no room for.
 	game.start_run()
@@ -135,10 +136,10 @@ func _run() -> void:
 	# Synergy multiplies Output, and the quota checks the result.
 	game.start_run()
 	game.take(_item("Coffee Mug"))
-	game.output = 14
-	_check(game.final_score() == 21, "Coffee Mug: 14 Output x 1.5 Synergy scores 21")
+	game.output = 20
+	_check(game.final_score() == 30, "Coffee Mug: 20 Output x 1.5 Synergy scores 30")
 	game.end_day()
-	_check(not game.run_over, "the quota checks Output x Synergy, so 21 beats a quota of 20")
+	_check(not game.run_over, "the quota checks Output x Synergy, so 30 meets a quota of 30")
 
 	var plant := _item("Houseplant")
 	game.start_run()
