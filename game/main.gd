@@ -96,7 +96,13 @@ const CALENDAR := Rect2(70, 18, 108, 118)  # The desk calendar showing the day.
 const SCORE_LINE_WIDTH := 436.0
 const MESH_BAND := Color("dfe4ec")
 const MESH_BAND_HEIGHT := 12.0  # The metal band around the top of the mesh bin.
+const IN_TRAY_LEFT := 70.0
+const NEXT_TRAY_LEFT := 508.0
+const LEGAL_PAD := Rect2(262, 1040, 196, 150)  # Under the paper you throw.
 const WOOD := Color("f4e8d2")
+
+# Prototype: which bottom-of-screen idea to draw. Once one is picked, the others get deleted.
+var bottom_look := "pencil"  # "pencil", "trays", "hand", "clutter", "legal_pad" or "pile".
 const WOOD_EDGE := Color("e6d2ae")
 const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
 
@@ -1251,26 +1257,154 @@ func _bin_mesh_wire(start: float, slant: float) -> void:
 
 
 func _draw_hand() -> void:
-	# A pencil circle marks where you throw from.
-	Doodle.arc(self, THROW_SPOT + Vector2(0, 40), Vector2(70, 16), 0, TAU + 0.3, Color(Doodle.PENCIL, 0.6), 2.0, 70)
-	if paper_number != 0 and not day_over:
+	var holding := paper_number != 0 and not day_over
+	match bottom_look:
+		"legal_pad": _draw_legal_pad()
+		"hand": _draw_palm()
+		_:  # A pencil circle marks where you throw from.
+			Doodle.arc(self, THROW_SPOT + Vector2(0, 40), Vector2(70, 16), 0, TAU + 0.3, Color(Doodle.PENCIL, 0.6), 2.0, 70)
+	if bottom_look == "clutter":
+		_draw_clutter()
+	if holding:
 		if swiping:
 			# Gray pencil aim line pointing where your finger is pulling.
 			var pull := swipe_now - swipe_start
 			if pull.length() > 10 and not (boss and boss.hides_aim()):
 				draw_dashed_line(THROW_SPOT, THROW_SPOT + pull.normalized() * 220, Doodle.PENCIL, 2.0, 10.0)
 		_draw_paper(self, THROW_SPOT, paper_number, paper_special, IN_HAND_SCALE, 99)
+		if bottom_look == "hand":
+			_draw_fingers()
 		if papers_left == PAPERS_PER_DAY and day == 0:
 			Doodle.text(self, "flick up!", THROW_SPOT + Vector2(0, 80), 26, Doodle.PENCIL)
 	if wind() != 0.0:
 		Doodle.text(self, "wind  >>>" if wind() > 0 else "<<<  wind", Vector2(360, 990), 28, Doodle.RED_PEN)
 
-	_draw_inbox_tray()
-	if not stack.is_empty():
+	if bottom_look == "pile":
+		_draw_paper_pile()
+	else:
+		_draw_tray(IN_TRAY_LEFT, mini(papers_left, 14), "IN %d" % papers_left)
+	var next_spot := Vector2(590, 1115)
+	if bottom_look == "trays":
+		_draw_tray(NEXT_TRAY_LEFT, 0, "NEXT")
+		next_spot = Vector2(NEXT_TRAY_LEFT + 82, 1112)
+	elif not stack.is_empty():
 		Doodle.text(self, "next", Vector2(590, 1060), 22, Doodle.PENCIL)
-		_draw_paper(self, Vector2(590, 1115), stack[-1].number, stack[-1].special, 0.9, 98)
+	if not stack.is_empty():
+		_draw_paper(self, next_spot, stack[-1].number, stack[-1].special, 0.9, 98)
 	if owns("Window Office") and stack.size() > 1:
-		_draw_paper(self, Vector2(670, 1120), stack[-2].number, stack[-2].special, 0.6, 97)
+		_draw_paper(self, Vector2(670, 1120) if bottom_look != "trays" else next_spot + Vector2(-40, -36),
+				stack[-2].number, stack[-2].special, 0.6, 97)
+
+
+## A yellow legal pad on the desk, under the paper you throw.
+func _draw_legal_pad() -> void:
+	draw_set_transform(LEGAL_PAD.get_center(), -0.03)
+	var pad := Rect2(-LEGAL_PAD.size / 2.0, LEGAL_PAD.size)
+	draw_rect(Rect2(pad.position + Vector2(4, 5), pad.size), Doodle.SHADOW)
+	draw_rect(pad, Color("fff3a6"))
+	for y in range(int(pad.position.y) + 34, int(pad.end.y) - 4, 18):
+		draw_line(Vector2(pad.position.x, y), Vector2(pad.end.x, y), Doodle.RULED_LINE, 1.5)
+	draw_line(Vector2(pad.position.x + 28, pad.position.y + 16), Vector2(pad.position.x + 28, pad.end.y), Doodle.MARGIN_LINE, 2.0)
+	draw_rect(Rect2(pad.position, Vector2(pad.size.x, 16)), Color(Doodle.INK, 0.85))  # The binding strip.
+	var corners := [pad.position, Vector2(pad.end.x, pad.position.y), pad.end, Vector2(pad.position.x, pad.end.y)]
+	for i in 4:
+		Doodle.line(self, corners[i], corners[(i + 1) % 4], Doodle.INK, 2.5, 110 + i)
+	draw_set_transform(Vector2.ZERO)
+
+
+## A white shirt sleeve and an open palm under the paper you throw. The thumb and fingers go on top, in _draw_fingers.
+func _draw_palm() -> void:
+	var sleeve := PackedVector2Array([Vector2(292, 1280), Vector2(428, 1280), Vector2(420, 1206), Vector2(300, 1206)])
+	DeskDoodles._shape(self, sleeve, Color.WHITE, 120)
+	var cuff := PackedVector2Array([Vector2(292, 1188), Vector2(428, 1188), Vector2(424, 1216), Vector2(296, 1216)])
+	DeskDoodles._shape(self, cuff, Color.WHITE, 121)
+	draw_circle(Vector2(404, 1202), 4.0, Color.WHITE)
+	draw_arc(Vector2(404, 1202), 4.0, 0, TAU, 10, Doodle.INK, 1.5, true)
+	DeskDoodles._oval(self, Vector2(360, 1160), Vector2(66, 36), Color.WHITE, 122)
+
+
+## The thumb and fingertips curled around the paper, drawn over it.
+func _draw_fingers() -> void:
+	DeskDoodles._oval(self, THROW_SPOT + Vector2(-50, 12), Vector2(15, 26), Color.WHITE, 123)
+	for i in 3:
+		DeskDoodles._oval(self, THROW_SPOT + Vector2(46 - i * 2, -6 + i * 18), Vector2(12, 9), Color.WHITE, 124 + i)
+
+
+## Pen-only clutter on the desk: a coffee ring, a ballpoint pen, a paper clip, and a crumpled miss.
+func _draw_clutter() -> void:
+	var stain := Color(DeskDoodles.COFFEE, 0.35)
+	Doodle.arc(self, Vector2(640, 1215), Vector2(34, 30), 0.3, TAU - 0.4, stain, 4.0, 130)
+	Doodle.arc(self, Vector2(642, 1213), Vector2(28, 25), 1.2, TAU + 0.6, Color(stain, 0.2), 2.0, 131)
+	var tip := Vector2(560, 1250)
+	var back := Vector2(430, 1206)
+	draw_line(back, tip, Doodle.INK, 11.0, true)
+	draw_line(back, tip, Color.WHITE, 7.0, true)
+	draw_line(back, back.lerp(tip, 0.3), Doodle.INK, 7.0, true)  # The cap.
+	draw_line(back + Vector2(4, -6), back.lerp(tip, 0.25) + Vector2(4, -6), Doodle.INK, 2.0, true)  # Its clip.
+	draw_circle(tip, 2.5, Doodle.INK)
+	var clip := Vector2(250, 1232)
+	for size in [Vector2(30, 11), Vector2(20, 6)]:
+		draw_arc(clip, size.y, PI / 2, PI * 1.5, 8, Doodle.PENCIL, 2.0, true)
+		draw_line(clip + Vector2(0, -size.y), clip + Vector2(size.x, -size.y), Doodle.PENCIL, 2.0)
+		draw_line(clip + Vector2(0, size.y), clip + Vector2(size.x, size.y), Doodle.PENCIL, 2.0)
+	Doodle.junk_ball(self, Vector2(130, 1010), 16, 132)
+
+
+## Your papers left as a loose pile of sheets, with the count written on the top one.
+func _draw_paper_pile() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 140
+	var count := mini(papers_left, 14)
+	for i in count:
+		var spot := Vector2(150 + rng.randf_range(-5, 5), 1135 - i * 3)
+		draw_set_transform(spot, rng.randf_range(-0.12, 0.12))
+		var sheet := Rect2(-62, -42, 124, 84)
+		draw_rect(sheet, Color.WHITE)
+		draw_rect(sheet, Color(Doodle.INK, 0.6), false, 1.5)
+		if i == count - 1:
+			for y in [-20, -6, 8]:
+				draw_line(Vector2(-48, y), Vector2(48, y), Doodle.RULED_LINE, 1.5)
+			Doodle.text(self, "IN %d" % papers_left, Vector2(0, 2), 30, Doodle.INK)
+	draw_set_transform(Vector2.ZERO)
+	if count == 0:
+		Doodle.text(self, "IN 0", Vector2(150, 1135), 30, Doodle.PENCIL)
+
+
+## A wire letter tray this far from the left, holding this many sheets, with a label hanging off the front.
+func _draw_tray(left: float, sheets: int, label: String) -> void:
+	var tray_bottom := 1150.0
+	var shift := Vector2(left - IN_TRAY_LEFT, 0)
+	# The tray's back and sides, behind the sheets, so it reads as a box and not a flat frame.
+	var back_left := Vector2(88, 1082) + shift
+	var back_right := Vector2(216, 1082) + shift
+	var top_left := Vector2(70, 1104) + shift
+	var top_right := Vector2(234, 1104) + shift
+	var bottom_left := Vector2(80, tray_bottom) + shift
+	var bottom_right := Vector2(224, tray_bottom) + shift
+	draw_colored_polygon(PackedVector2Array([top_left, back_left, back_right, top_right, bottom_right, bottom_left]),
+			Color(Doodle.INK, 0.06))
+	Doodle.line(self, back_left, back_right, Color(Doodle.INK, 0.7), 2.0, 25)
+	Doodle.line(self, top_left, back_left, Color(Doodle.INK, 0.7), 2.0, 26)
+	Doodle.line(self, top_right, back_right, Color(Doodle.INK, 0.7), 2.0, 27)
+	for i in sheets:
+		# Each sheet sits a little off from the one below, like a real messy stack.
+		var sheet := Rect2(Vector2(84 + (i % 3) * 4, tray_bottom - 10 - i * 7) + shift, Vector2(128, 7))
+		draw_rect(sheet, Color.WHITE)
+		draw_rect(sheet, Color(Doodle.INK, 0.55), false, 1.5)
+
+	# The tray's wire front, drawn over the sheets: a slanted frame with a few slats.
+	for i in range(1, 6):
+		var t := i / 6.0
+		draw_line(top_left.lerp(top_right, t), bottom_left.lerp(bottom_right, t), Color(Doodle.INK, 0.2), 1.5)
+	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 21)
+	Doodle.line(self, bottom_left, bottom_right, Doodle.INK, 3.0, 22)
+	Doodle.line(self, bottom_right, top_right, Doodle.INK, 3.0, 23)
+	Doodle.line(self, top_left, top_right, Doodle.INK, 2.0, 24)
+
+	var tag := Rect2(Vector2(110, tray_bottom + 10) + shift, Vector2(84, 40))
+	draw_rect(tag, Color.WHITE)
+	draw_rect(tag, Doodle.INK, false, 2.0)
+	Doodle.text(self, label, tag.get_center(), 26, Doodle.INK)
 
 
 ## A paper before it lands: a paper airplane, a wild sticky note, or a plain numbered ball.
@@ -1291,43 +1425,6 @@ func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String
 			Doodle.fade(canvas, spot, radius)
 		if special == "Gear":
 			Doodle.gear_teeth(canvas, spot, radius, 0.0)
-
-
-## The wire in-tray on the left. It holds one sheet per paper left, so the stack shrinks as you throw.
-func _draw_inbox_tray() -> void:
-	var tray_bottom := 1150.0
-	# The tray's back and sides, behind the sheets, so it reads as a box and not a flat frame.
-	var back_left := Vector2(88, 1082)
-	var back_right := Vector2(216, 1082)
-	draw_colored_polygon(PackedVector2Array([Vector2(70, 1104), back_left, back_right, Vector2(234, 1104),
-			Vector2(224, tray_bottom), Vector2(80, tray_bottom)]), Color(Doodle.INK, 0.06))
-	Doodle.line(self, back_left, back_right, Color(Doodle.INK, 0.7), 2.0, 25)
-	Doodle.line(self, Vector2(70, 1104), back_left, Color(Doodle.INK, 0.7), 2.0, 26)
-	Doodle.line(self, Vector2(234, 1104), back_right, Color(Doodle.INK, 0.7), 2.0, 27)
-	for i in mini(papers_left, 14):
-		# Each sheet sits a little off from the one below, like a real messy stack.
-		var sheet := Rect2(Vector2(84 + (i % 3) * 4, tray_bottom - 10 - i * 7), Vector2(128, 7))
-		draw_rect(sheet, Color.WHITE)
-		draw_rect(sheet, Color(Doodle.INK, 0.55), false, 1.5)
-
-	# The tray's wire front, drawn over the sheets: a slanted frame with a few slats.
-	var top_left := Vector2(70, 1104)
-	var top_right := Vector2(234, 1104)
-	var bottom_left := Vector2(80, tray_bottom)
-	var bottom_right := Vector2(224, tray_bottom)
-	for i in range(1, 6):
-		var t := i / 6.0
-		draw_line(top_left.lerp(top_right, t), bottom_left.lerp(bottom_right, t), Color(Doodle.INK, 0.2), 1.5)
-	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 21)
-	Doodle.line(self, bottom_left, bottom_right, Doodle.INK, 3.0, 22)
-	Doodle.line(self, bottom_right, top_right, Doodle.INK, 3.0, 23)
-	Doodle.line(self, top_left, top_right, Doodle.INK, 2.0, 24)
-
-	# A paper tag hanging off the front with the count.
-	var tag := Rect2(Vector2(110, tray_bottom + 10), Vector2(84, 40))
-	draw_rect(tag, Color.WHITE)
-	draw_rect(tag, Doodle.INK, false, 2.0)
-	Doodle.text(self, "IN %d" % papers_left, tag.get_center(), 26, Doodle.INK)
 
 
 func _mouth_radii() -> Vector2:
