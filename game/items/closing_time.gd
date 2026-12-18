@@ -11,5 +11,5 @@ func _init() -> void:
 
 
 func on_land(game: Game, ball: Ball) -> void:
-	if game.papers_left == 0:
+	if game.papers_left == 0 and not ball.blank:
 		game.score(ball.number * (TIMES - 1), ball.position + Vector2(0, 40))  # The landing already scored x1.

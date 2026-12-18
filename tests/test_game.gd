@@ -6,11 +6,16 @@ extends SceneTree
 var failures := 0
 
 
+const TEST_SAVE := "user://test_career.cfg"
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
+	Career.save_path = TEST_SAVE  # Never touch the player's real progress.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 	var game: Node2D = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
@@ -237,7 +242,7 @@ func _run() -> void:
 	game.use_memo(0)
 	_check(game.shredding and game.shred_at(doomed.position) and doomed.is_queued_for_deletion(), "Shred removes the tapped ball")
 
-	# Pointing at an item finds it, so its description can show. A quick tap uses a memo; a hold only reads it.
+	# Pointing at an item finds it, so its description can show. A tap keeps it open; a memo needs its Use button.
 	game.start_run()
 	var mug := _item("Coffee Mug")
 	var filing := _item("Filing 101")
@@ -247,13 +252,16 @@ func _run() -> void:
 	_check(game.item_at(game._desk_slot(0)) == mug, "pointing at a desk item finds it")
 	_check(game.item_at(game._pencil_notes()[0].rect.get_center()) == filing, "pointing at a Training name finds it")
 	_check(game.item_at(Vector2(360, 700)) == null, "pointing at the bin finds no item")
+	_click(game, game._desk_slot(0), true)
+	_click(game, game._desk_slot(0), false)
+	_check(game.pinned == mug, "tapping an item keeps its description open after you let go")
+	_click(game, game._desk_slot(0), true)
+	_check(game.pinned == null, "tapping it again closes it")
 	_click(game, game._memo_slot(0), true)
-	game.memo_press_time -= 1.0  # Pretend the finger was held down for a second.
 	_click(game, game._memo_slot(0), false)
-	_check(game.memos.size() == 1, "holding a memo only shows what it does")
-	_click(game, game._memo_slot(0), true)
-	_click(game, game._memo_slot(0), false)
-	_check(game.memos.is_empty() and game.papers_left == game.PAPERS_PER_DAY + 3, "a quick tap uses the memo")
+	_check(game.memos.size() == 1 and game.pinned == game.memos[0], "tapping a memo opens it without using it")
+	_click(game, game._use_rect(game.pinned).get_center(), true)
+	_check(game.memos.is_empty() and game.papers_left == game.PAPERS_PER_DAY + 3, "its Use button uses it")
 
 	# A run is a month, with 4 different bosses picked at random from all of them.
 	game.start_run()
@@ -266,7 +274,8 @@ func _run() -> void:
 	game.start_day(19)
 	game.output = game.quota(19)
 	game.end_day()
-	_check(game.run_over and game.message == "You survived the month!", "beating week 4 Friday wins the run")
+	_check(game.run_over and game.message == "Promoted to Temp!", "beating week 4 Friday wins the run")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 
 	# Bosses: one every Friday, introduced by a memo you tap away.
 	_set_bosses(game, ["Budget Cuts", "Reply All", "Paper Jam", "The Merger"])
@@ -426,6 +435,10 @@ func _run() -> void:
 	await physics_frame
 	game._merge_touching_twins()
 	_check(not dot_two.merged and not one.merged, "a dot won't merge with a normal 1")
+	game.combine(dot_two, game.spawn_dot(300), 2)
+	var merged_dot: Ball = game.get_balls().back()
+	var circle: CircleShape2D = merged_dot.get_child(0).shape
+	_check(merged_dot.dot and is_equal_approx(circle.radius, merged_dot.radius()), "a merged dot bumps at the size it's drawn")
 
 	# Desk items.
 	game.start_day(0)
@@ -536,6 +549,82 @@ func _run() -> void:
 	var size := Doodle.fitting_size("256", int(radius * 0.95), radius * Doodle.NUMBER_WIDTH)
 	_check(Doodle.font().get_string_size("256", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= radius * Doodle.NUMBER_WIDTH,
 			"a 256's number fits inside the ball")
+
+	# Job titles: each adds a rule and keeps the ones below it. Beating the month unlocks the next title.
+	game.title = 0
+	game.start_run()
+	var intern_quota: int = game.quota(0)
+	game.title = Career.TEMP
+	_check(game.quota(0) == int(intern_quota * 1.25), "Temp raises quotas by 25%")
+	game.title = Career.VP
+	_check(game.quota(0) == int(intern_quota * 1.5), "VP raises them by 50%")
+	game.title = Career.ASSOCIATE
+	game.start_run()
+	_check(game.get_balls().filter(func(ball): return ball.junk).size() == 1, "Associate starts each day with a junk scrap")
+	game.title = Career.SENIOR_ASSOCIATE
+	game.start_run()
+	var blank_count: int = (game.stack.filter(func(paper): return paper.special == "Blank").size()
+			+ (1 if game.paper_special == "Blank" else 0))
+	_check(blank_count == 2, "Senior Associate adds 2 blank 1s a day")
+	game.papers_left = 3
+	game.start_day(0)
+	var before_blank: int = game.output
+	game._land({number = 1, aim = Vector2(360, game.BIN_TOP), end = Vector2(360, game.BIN_TOP), special = "Blank"})
+	var blank_ball: Ball = game.get_balls().filter(func(ball): return ball.blank)[0]
+	_check(game.output == before_blank, "a blank 1 scores nothing when it lands")
+	game.combine(blank_ball, game.spawn_ball(1, Vector2(300, 900)), 2)
+	_check(game.output == before_blank + 2, "but it merges with a 1, and that merge scores")
+	game.title = Career.MANAGER
+	game.start_run()
+	game.start_day(2)
+	_check(game.boss != null and not game.boss in game.week_bosses, "Manager adds a Wednesday mini-boss that isn't a Friday one")
+	game.output = 9999
+	game.end_day()
+	_check(game.offers.all(func(offer): return offer.kind != "Office upgrade"), "a mini-boss gives the normal drawer, not an upgrade")
+	game.title = Career.INTERN
+	game.start_run()
+	game.start_day(2)
+	_check(game.boss == null, "an Intern's Wednesday has no boss")
+	var intern_mouth: float = game.mouth_right() - game.mouth_left()
+	game.title = Career.DIRECTOR
+	game.start_day(0)
+	_check(is_equal_approx(game.mouth_right() - game.mouth_left(), intern_mouth * 0.9), "Director's bin is 10% narrower")
+	game.title = Career.CEO
+	game.start_run()
+	_check(game.get_balls().filter(func(ball): return ball.junk).size() == 2 and game.quota(0) == int(intern_quota * 1.5),
+			"CEO has every rule, with 2 scraps")
+
+	# Promotions and the save file.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
+	game.open_title_picker()
+	_check(game.highest_title == 0, "a new player only has Intern")
+	game._tap_title_picker(game._title_row(3).get_center())
+	_check(game.picked_title == 0, "a locked title can't be picked")
+	game.title = 0
+	game.start_run()
+	game.start_day(19)
+	game.output = 99999
+	game.end_day()
+	_check(game.message == "Promoted to Temp!" and Career.highest() == 1, "surviving the month promotes you and saves it")
+	game.title = 0
+	game.start_run()
+	game.start_day(19)
+	game.output = 99999
+	game.end_day()
+	_check(game.message == "You survived the month!" and Career.highest() == 1, "replaying an easier title doesn't promote again")
+	game.open_title_picker()
+	game._tap_title_picker(game._title_row(0).get_center())
+	game._tap_title_picker(game.CLOCK_IN.get_center())
+	_check(not game.picking_title and game.title == 0, "you can still pick and play a lower title")
+	var old_save := ConfigFile.new()
+	old_save.set_value("career", "highest", 4)  # A save from before it had a version, plus something a later version added.
+	old_save.set_value("career", "best_day", 12)
+	old_save.save(TEST_SAVE)
+	_check(Career.highest() == 4, "an older save still loads after an update")
+	Career.promote_from(4)
+	old_save.load(TEST_SAVE)
+	_check(Career.highest() == 5 and old_save.get_value("career", "best_day") == 12, "and promoting keeps what else was saved")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)

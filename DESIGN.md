@@ -91,7 +91,7 @@ Locked: an office.
 | Items | Desk things: a fan adds wind, a stapler pins a ball in place, a mug adds to the multiplier |
 | Bosses | The audit, the manager's "SEE ME" note, an IT outage, the merger |
 | Margin doodle | A stick figure coworker who cheers your combos and panics when the bin gets full |
-| Progress | Job titles from intern to CEO. In the base game they are titles only; unlocks may come in updates |
+| Progress | Job titles from Intern to CEO, which work as difficulty levels (see 25) |
 
 Why: an office already has quotas, workdays, and performance reviews, which is exactly the shape a roguelike needs. School came a close second. It fits the notebook look slightly better, but a school notebook doodle game feels too familiar.
 
@@ -377,7 +377,7 @@ The three offers are mixed at random, but never all the same kind. Desk items co
 
 The score at the top reads "Score 28 / 45", with "Output x Synergy" in pencil underneath. A pencil underline shows progress, and the yellow highlighter only goes on once the quota is met.
 
-Hovering over any desk item, memo, or name on the Training line shows an index card with what it does. Phones have no hover, so there you press and hold instead. A quick tap on a memo still uses it, and holding it only shows what it does.
+Hovering over any desk item, memo, or name on the Training line shows an index card with what it does. A tap keeps the card open until you tap the item (or the card) again (locked Dec 18, 2026). This replaced press and hold, which was hard on a phone: you had to keep holding while reading. A tapped memo shows a Use button on its card, so memos are never used by accident.
 
 Why: the drawer won a tie with sticky notes on the page because you can see your bin while choosing. The mix was picked over fixed slots (always one of each kind) because a fixed pattern gets predictable, and over fully random because that could offer three Training courses at once.
 
@@ -401,6 +401,29 @@ Your score keeps up through the two things Balatro uses: multipliers that stack 
 Why: weekly jumps scored 19 out of 20, against 17 for ×10 jumps and 15 for a smooth ×1.35 a day. Jumps feel like Balatro's antes: each week is calm, then the next Monday is a big step. For the player's side, × items plus doubling Training tied with × items alone. It was picked because it matches Balatro's ×Mult Jokers plus Planet levels. "Promotions" (bigger new papers each week) was left out because the big balls would fill the bin.
 
 A rough check: one simulated run with random throws got through weeks 1 and 2, then missed week 3 Monday by 29 points (471 of 500). Week 1 is easy on purpose. Week 3 needs a good build and good throws.
+
+### 25. Job titles (difficulty)
+
+Locked Dec 18, 2026: eight job titles, each harder than the last. A run starts on a clipboard of job postings. Surviving the month at a title unlocks the next one ("Promoted to Temp!"), and you can always pick any title you've unlocked, so an easier one is there when you want it. Beaten titles get a red check and locked ones a padlock.
+
+Rules stack: each title adds one and keeps every rule below it, so CEO has them all. The user picked this over quotas only, one rule per title, and stacking with a perk at each title.
+
+| Title | Adds |
+|---|---|
+| Intern | The normal game |
+| Temp | Quotas +25% |
+| Associate | A junk scrap (as big as an 8, never merges) falls into the bin every morning |
+| Senior Associate | 2 blank 1s a day. They merge with any 1 like a normal 1 but score nothing when they land |
+| Manager | A mini-boss every Wednesday: a boss that isn't on a Friday that month. It gives the normal drawer, not an office upgrade |
+| Director | The bin is 10% narrower |
+| VP | Quotas +50% instead of 25% |
+| CEO | 2 scraps and 4 blanks a day |
+
+VP and CEO are harsher versions of the earlier rules, so the climb has eight steps without adding filler rules.
+
+Progress is saved on the device, in the app on iPhone and in the browser on the web, so it lasts through refreshes and updates without any account. It doesn't move between devices, and on the web it's lost if site data is cleared (Safari also clears it after 7 days without a visit). The save has a version number, so an update can fill in anything an older save is missing instead of wiping it. Accounts could come later with the App Store version.
+
+The picker was chosen from four looks: a clipboard, an org chart, elevator buttons, and an ID badge. The clipboard won because all eight titles show at once with room to explain each rule.
 
 ## Still to decide
 
