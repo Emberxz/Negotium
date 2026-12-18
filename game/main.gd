@@ -231,17 +231,15 @@ func get_balls() -> Array:
 
 ## A tiny paper dot dropped in at the mouth (Hole Punch, Confetti).
 func spawn_dot(x: float) -> Ball:
-	var dot := Ball.new()
-	dot.dot = true
-	dot.position = Vector2(x, BIN_TOP + 10)
-	add_child(dot)
-	return dot
+	return spawn_ball(1, Vector2(x, BIN_TOP + 10), 0, true)
 
 
-func spawn_ball(number: int, spot: Vector2, size := 0) -> Ball:
+## Settings that change a ball's size go in before add_child, which builds its collision circle.
+func spawn_ball(number: int, spot: Vector2, size := 0, dot := false) -> Ball:
 	var ball := Ball.new()
 	ball.number = number
 	ball.size = size
+	ball.dot = dot
 	ball.position = spot
 	add_child(ball)
 	return ball
@@ -562,8 +560,7 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 	var spot := (a.position + b.position) / 2.0
 	for item in _working_items():
 		number = item.merge_number(self, number)
-	var ball := spawn_ball(number, spot)
-	ball.dot = a.dot  # Dots only merge with dots, so both are or neither is.
+	var ball := spawn_ball(number, spot, 0, a.dot)  # Dots only merge with dots, so both are or neither is.
 	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0 + Vector2(0, -MERGE_POP)
 	a.queue_free()
 	b.queue_free()

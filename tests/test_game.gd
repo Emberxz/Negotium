@@ -435,6 +435,10 @@ func _run() -> void:
 	await physics_frame
 	game._merge_touching_twins()
 	_check(not dot_two.merged and not one.merged, "a dot won't merge with a normal 1")
+	game.combine(dot_two, game.spawn_dot(300), 2)
+	var merged_dot: Ball = game.get_balls().back()
+	var circle: CircleShape2D = merged_dot.get_child(0).shape
+	_check(merged_dot.dot and is_equal_approx(circle.radius, merged_dot.radius()), "a merged dot bumps at the size it's drawn")
 
 	# Desk items.
 	game.start_day(0)
