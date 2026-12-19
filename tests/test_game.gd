@@ -233,6 +233,19 @@ func _run() -> void:
 		specials.append(game.paper_special)
 	_check(specials.size() == 2, "each special paper shows up once a day")
 
+	# Gear and Wild Sticky Note are never the first paper, but they stay in the stack.
+	for dull in ["Gear", "Wild Sticky Note"]:
+		game.stack = [{number = 3, special = ""}, {number = 2, special = "Blank"}, {number = 1, special = dull}]
+		game._keep_dull_papers_off_top()
+		_check(game.stack[-1].special == "Blank" or game.stack[-1].special == "", "%s is moved off the first spot" % dull)
+		_check(game.stack.any(func(paper): return paper.special == dull), "%s is still in the stack" % dull)
+		game.stack = [{number = 3, special = ""}, {number = 1, special = dull}]
+		game._keep_dull_papers_off_top()
+		_check(game.stack[-1].special == "" and game.stack[0].special == dull, "%s swaps with the nearest plain paper" % dull)
+		game.stack = [{number = 1, special = dull}]
+		game._keep_dull_papers_off_top()
+		_check(game.stack[-1].special == dull, "%s stays if there is no plain paper" % dull)
+
 	# Memos: Rush Order adds 3 papers, Shred removes a ball. Both are used up.
 	game.start_run()
 	game.take(_item("Rush Order"))

@@ -264,6 +264,7 @@ func start_day(index: int) -> void:
 		_add_effect("+%d saved papers" % carried, Vector2(360, 1000), Doodle.INK)
 	carried = 0
 	stack.shuffle()
+	_keep_dull_papers_off_top()
 	papers_left = stack.size()
 	_deal_paper()
 
@@ -663,6 +664,19 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 ## special paper is in your stack, and office upgrades are checked by name.
 func _working_items() -> Array[Item]:
 	return desk_items + courses + ([boss] if boss else [])
+
+
+## Gear and Wild Sticky Note only do something next to other balls, so neither is the first paper in hand.
+## If one is next up, it trades places with the nearest plain paper further along. With no plain paper, it stays.
+func _keep_dull_papers_off_top() -> void:
+	if stack.is_empty() or not stack[-1].special in ["Gear", "Wild Sticky Note"]:
+		return
+	for i in range(stack.size() - 2, -1, -1):
+		if stack[i].special == "":
+			var first: Dictionary = stack[-1]
+			stack[-1] = stack[i]
+			stack[i] = first
+			return
 
 
 func _deal_paper() -> void:

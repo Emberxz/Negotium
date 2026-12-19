@@ -321,7 +321,7 @@ Counts start over every day (locked Dec 17, 2026). Copy Machine's every 4th pape
 
 Org Chart's first rule (three matching balls touching) almost never fired, because two matching balls merge the instant they touch. In a test, a 2 dropped between two 2s merged with one of them every time. The every-3rd-merge rule always works, and its sticky note shows the count, like "8s 1/3".
 
-Each special paper you own swaps one plain paper in every day's stack, so it shows up once a day. The wild one is striped in every highlighter color and slowly turns, so it never looks like a plain number. That beat a square sticky note shape, a gold glow, and a red pen star.
+Each special paper you own swaps one plain paper in every day's stack, so it shows up once a day. The wild one is striped in every highlighter color and slowly turns, so it never looks like a plain number. That beat a square sticky note shape, a gold glow, and a red pen star. Gear and Wild Sticky Note are never the first paper in hand, because they only do something next to other balls: one that would come first trades places with the nearest plain paper in the stack.
 
 Working names for the score: Output is the base score from merges, Synergy is the multiplier, and Output times Synergy is your score. Synergy is the corporate word for two things being worth more together, which is what merging does.
 
