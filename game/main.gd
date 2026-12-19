@@ -9,7 +9,7 @@ extends Node2D
 const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 const WEEKS := 4  # A month. Each run picks this many bosses at random, one for each Friday.
 # The quota jumps 5 times each new week, like Balatro's antes, and climbs a little each day within a week.
-const WEEK_QUOTAS := [35, 110, 300, 650]  # Monday's quota in each week.
+const WEEK_QUOTAS := [50, 150, 400, 900]  # Monday's quota in each week.
 const DAY_QUOTA_STEPS := [1.0, 1.25, 1.5, 1.75, 2.0]  # Each day's quota as a multiple of that Monday's.
 const PAPERS_PER_DAY := 12
 const NEW_PAPER_NUMBERS := [1, 1, 1, 2, 2, 4]  # Picked at random, so 1s are most common.
@@ -45,7 +45,7 @@ const GEAR_FLING := 2.0  # Grabbed balls are let go this many times faster than 
 const SPREAD_PAPERS := {"Confetti": 4, "Envelope of 1s": 3}  # Special papers that land as this many balls.
 const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a graze still merges.
 # Chains: a merge within this long of the last one carries the chain on. The 1st merge scores x1, the 2nd x2, and so on.
-const CHAIN_SECONDS := 1.0  # Newton's Cradle makes it 2.
+const CHAIN_SECONDS := 3.0  # Long enough to land a throw and keep it going. Newton's Cradle makes it 5.
 const CHAIN_SPOT := Vector2(360, 368)  # The CHAIN banner, just above the bin's mouth.
 # Clock Out: once the quota is met you can end the day early. Unthrown papers, up to this many, carry over to tomorrow.
 const MOST_CARRIED := 6

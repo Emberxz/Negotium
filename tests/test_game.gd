@@ -99,9 +99,9 @@ func _run() -> void:
 	_check(game.run_over, "missing the quota ends the run")
 
 	# The quota starts small and steps up each week. Meeting the last one wins the run.
-	_check(game.quota(0) == 35 and game.quota(4) == 70, "week 1 quotas go from 35 to 70")
-	_check(game.quota(5) == 110 and game.quota(10) == 300 and game.quota(19) == 1300,
-			"each Monday steps up to 110, then 300, up to 1,300 on week 4 Friday")
+	_check(game.quota(0) == 50 and game.quota(4) == 100, "week 1 quotas go from 50 to 100")
+	_check(game.quota(5) == 150 and game.quota(10) == 400 and game.quota(19) == 1800,
+			"each Monday steps up to 150, then 400, up to 1,800 on week 4 Friday")
 
 	# The drawer mixes kinds, and never offers a desk item you own or one you have no room for.
 	game.start_run()
@@ -136,10 +136,10 @@ func _run() -> void:
 	# Synergy multiplies Output, and the quota checks the result.
 	game.start_run()
 	game.take(_item("Coffee Mug"))
-	game.output = 24
-	_check(game.final_score() == 36, "Coffee Mug: 24 Output x 1.5 Synergy scores 36")
+	game.output = 34
+	_check(game.final_score() == 51, "Coffee Mug: 34 Output x 1.5 Synergy scores 51")
 	game.end_day()
-	_check(not game.run_over, "the quota checks Output x Synergy, so 36 meets a quota of 35")
+	_check(not game.run_over, "the quota checks Output x Synergy, so 51 meets a quota of 50")
 
 	var plant := _item("Houseplant")
 	game.start_run()
@@ -467,20 +467,20 @@ func _run() -> void:
 	game.combine(game.spawn_ball(2, Vector2(300, 700)), game.spawn_ball(2, Vector2(340, 700)), 4)
 	_check(game.output - before == 2 + 4 + 12, "a third scores x3")
 	await _wait_for(func(): return game.chain == 0)
-	_check(game.chain == 0, "the chain runs out after a second with no merge")
+	_check(game.chain == 0, "the chain runs out after 3 seconds with no merge")
 	before = game.output
 	game.combine(game.spawn_ball(1, Vector2(300, 600)), game.spawn_ball(1, Vector2(340, 600)), 2)
 	_check(game.output - before == 2, "and the next merge starts over at x1")
 	game.start_day(0)
 	_check(game.chain == 0, "a new day starts with no chain")
 	game.desk_items.assign([_item("Newton's Cradle")])
-	_check(game.chain_seconds() == 2.0, "Newton's Cradle makes chains last 2 seconds")
+	_check(game.chain_seconds() == 5.0, "Newton's Cradle makes chains last 5 seconds")
 	game.combine(game.spawn_ball(1, Vector2(300, 900)), game.spawn_ball(1, Vector2(340, 900)), 2)
-	for i in 90:  # 1.5 seconds: longer than a normal chain, shorter than Newton's Cradle's.
+	for i in 240:  # 4 seconds: longer than a normal chain, shorter than Newton's Cradle's.
 		await physics_frame
 	before = game.output
 	game.combine(game.spawn_ball(1, Vector2(300, 800)), game.spawn_ball(1, Vector2(340, 800)), 2)
-	_check(game.output - before == 4, "so a merge 1.5 seconds later still counts as x2")
+	_check(game.output - before == 4, "so a merge 4 seconds later still counts as x2")
 
 	# Clock Out: once the quota is met, end the day early and save unthrown papers for tomorrow.
 	game.desk_items.clear()

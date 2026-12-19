@@ -284,7 +284,7 @@ The second batch (locked Dec 17, 2026), picked to round out the basics the way B
 | Item | Type | What it does |
 |---|---|---|
 | Calculator | Desk item | Merges score x1.5 |
-| Newton's Cradle | Desk item | Chains last 2 seconds instead of 1 (changed Dec 18, 2026, see section 27) |
+| Newton's Cradle | Desk item | Chains last 5 seconds instead of 3 (changed Dec 18, 2026, see section 27) |
 | Hole Punch | Desk item | Making a 16 drops a tiny paper dot |
 | Neat Freak | Desk item | x2 Synergy while 5 or fewer balls are in the bin |
 | Closing Time | Desk item | The last paper of the day scores x5 |
@@ -390,10 +390,10 @@ The quota jumps at the start of each week and climbs a little each day within a 
 
 | Week | Monday | Friday |
 |---|---|---|
-| 1 | 35 | 70 |
-| 2 | 110 | 220 |
-| 3 | 300 | 600 |
-| 4 | 650 | 1,300 |
+| 1 | 50 | 100 |
+| 2 | 150 | 300 |
+| 3 | 400 | 800 |
+| 4 | 900 | 1,800 |
 
 Re-tuned Dec 18, 2026, after chains went in. The old quotas jumped 5 times a week (20, 100, 500, 2,500). The balancing bot's scores grow only about 2.2 times a week, so it never won a run: 0 of 90 runs at Intern, nearly all lost in weeks 3 and 4. Each option below got 30 bot runs at three skill levels, with chains on and the bot picking good drawer items.
 
@@ -407,6 +407,8 @@ Re-tuned Dec 18, 2026, after chains went in. The old quotas jumped 5 times a wee
 Why the middle: week 1 is safe for learning, and runs are mostly decided in weeks 3 and 4, where the bosses are. A person plans merges better than the bot, so real players should win more often than it does. Temp and VP raise quotas by a quarter and a half, which takes those titles close to the tight curve, so there's still a climb. Gentle was too easy at Intern, and tight ended runs in week 1. These numbers test the shape of the curve, and playing will fine-tune it.
 
 Adjusted the same day, after fixing the bot's skill setting. A skilled bot used to aim at the highest matching ball, which stacked balls up to the rim, so more skill meant fewer wins. Now it aims at the lowest matching ball, or the lowest spot in the bin. With that fix, weeks 1 to 3 on the middle quotas were too easy: the bot scored about 1.85 times the quota and every run was decided in week 4. Weeks 1 to 3 went up by about a fifth, to Mondays of 35, 110, 300 and 650. Over 20 runs at each skill level, the bot now wins 25% at skill 0.4, 40% at 0.7 and 45% at 1.0, and runs end across weeks 2, 3 and 4.
+
+Raised again the same day, when chains went from 1 second to 3 (section 27). The longer window let the bot chain off its own next throw, and on the 35, 110, 300, 650 quotas it won 70% at skill 0.4, 70% at 0.7 and 85% at 1.0. Mondays went up to 50, 150, 400 and 900, which brought it back to 35%, 35% and 50% over 20 runs each, with runs still ending across weeks 2, 3 and 4.
 
 Week 4 (locked Dec 17, 2026): a run is now a month, so there's a 4th week.
 
@@ -461,11 +463,12 @@ Settings and finds live in the same save file as your career, each in its own se
 
 Locked Dec 18, 2026: merges that come quickly one after another build a chain, and the chain multiplies each merge's points.
 
-- The first merge scores x1. A merge within 1 second of the last one carries the chain on: the 2nd scores x2, the 3rd x3, and so on.
-- After a second with no merge, the chain is over and the next merge starts again at x1.
+- The first merge scores x1. A merge within 3 seconds of the last one carries the chain on: the 2nd scores x2, the 3rd x3, and so on.
+- After 3 seconds with no merge, the chain is over and the next merge starts again at x1.
 - While a chain is going, "CHAIN x3" shows above the bin in red pen, over a yellow highlighter bar that shrinks as the time runs out.
 - The chain multiplies the merge's own points. Landing points and flat bonuses like Stapler's +5 are not multiplied. Calculator's half again comes after the chain, so it grows with it.
-- Newton's Cradle used to give +10 Output for a quick second merge. Now it makes chains last 2 seconds instead of 1.
+- Newton's Cradle used to give +10 Output for a quick second merge. Now it makes chains last 5 seconds instead of 3.
+- The window was 1 second at first (2 with Newton's Cradle). Raised to 3 (5) on Dec 18, 2026, because a thrown paper takes longer than a second to land, so a chain could only come from merges setting off other merges, never from your next throw. Picked over a streak of throws with no timer, a timer that pauses during throws, and merges that add time, as the smallest change to try first.
 
 Why: Synergy mostly comes from items you own, so it stays the same all day. A chain is a multiplier you earn while you play, and it rewards setting up cascades. It beat a chain that adds Synergy for the day (too slow to feel), a flat bonus that grows each step (it stops mattering once quotas reach the hundreds), and a chain that multiplies the whole score (too swingy, and it drowns out items). The idea came from the ground-up rebuild experiment.
 
