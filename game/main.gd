@@ -133,6 +133,8 @@ var squeeze := 0.0  # How far each side of the bin has been pushed in (The Merge
 var quota_scale := 1.0  # Deadline Extension lowers today's quota.
 var spinning := []  # AW's Gears that are turning, as {gear, grabbed: [{ball, angle, distance}], turned}.
 var sides: Array[AnimatableBody2D] = []  # The bin's left and right walls, which can move in.
+var floor_body: StaticBody2D  # The bin's curved floor, rebuilt when a day starts with the sides moved.
+var floor_squeeze := 0.0  # The squeeze the floor was last built for.
 var desk_items: Array[Item] = []
 var memos: Array[Item] = []
 var special_papers: Array[Item] = []  # Each one swaps a plain paper for a special one every day.
@@ -226,6 +228,8 @@ func start_day(index: int) -> void:
 	if sides.size() == 2:
 		sides[0].position.x = squeeze
 		sides[1].position.x = -squeeze
+	if floor_body and squeeze != floor_squeeze:
+		_build_floor()
 	shredding = false
 	day_over = false
 	run_over = false
@@ -1066,17 +1070,25 @@ func _build_bin() -> void:
 			_block([bottom, bottom + outward, bottom + outward + Vector2.DOWN * FLOOR_THICKNESS, bottom + Vector2.DOWN * FLOOR_THICKNESS]),
 		])
 		sides.append(body)
-	# The curved floor is a chain of short straight pieces following the drawn curve.
-	var floor_body := StaticBody2D.new()
+	_build_floor()
+
+
+## The curved floor is a chain of short straight pieces following the drawn curve, which spans
+## wall to wall, so a wider bin (Bigger Bin) still slopes every ball toward the middle.
+func _build_floor() -> void:
+	if floor_body:
+		floor_body.queue_free()
+	floor_body = StaticBody2D.new()
 	add_child(floor_body)
+	floor_squeeze = squeeze
 	var curve := _floor_curve()
 	var down := Vector2.DOWN * FLOOR_THICKNESS
 	var pieces := []
 	for i in curve.size() - 1:
 		pieces.append(_block([curve[i], curve[i + 1], curve[i + 1] + down, curve[i] + down]))
-	# Flat floor past each corner, for when Bigger Bin moves the sides out.
-	var reach := Vector2(BIGGER_BIN_WIDEN + SIDE_THICKNESS, 0)
-	for corner in [Vector2(BIN_BOTTOM_LEFT, BIN_BOTTOM), Vector2(BIN_BOTTOM_RIGHT, BIN_BOTTOM)]:
+	# Flat floor under each wall, so nothing slips between a wall and the end of the curve.
+	var reach := Vector2(SIDE_THICKNESS, 0)
+	for corner in [curve[0], curve[curve.size() - 1]]:
 		var outward: Vector2 = reach * (-1.0 if corner.x < 360 else 1.0)
 		pieces.append(_block([corner, corner + outward, corner + outward + down, corner + down]))
 	_add_blocks(floor_body, pieces)

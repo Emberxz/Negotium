@@ -403,6 +403,11 @@ func _run() -> void:
 	await physics_frame
 	_check(game.mouth_right() - game.mouth_left() > normal_mouth * 1.1, "Bigger Bin makes the bin wider")
 	_check(game.sides[0].position.x < 0, "and its walls really move out")
+	for ball in game.get_balls():
+		ball.free()
+	var edge_one: Ball = game.spawn_ball(1, Vector2(game.BIN_BOTTOM_LEFT - 10, game.BIN_BOTTOM - 60))
+	await create_timer(3.0).timeout
+	_check(edge_one.position.x > game.BIN_BOTTOM_LEFT + 40, "a 1 at the edge of a Bigger Bin rolls toward the middle")
 
 	game.take(_item_from(Catalog.UPGRADES, "Golden Parachute"))
 	game.start_day(6)
