@@ -439,6 +439,8 @@ VP and CEO are harsher versions of the earlier rules, so the climb has eight ste
 
 Progress is saved on the device, in the app on iPhone and in the browser on the web, so it lasts through refreshes and updates without any account. It doesn't move between devices, and on the web it's lost if site data is cleared (Safari also clears it after 7 days without a visit). The save has a version number, so an update can fill in anything an older save is missing instead of wiping it. Accounts could come later with the App Store version.
 
+Web builds are made with `tools/build_web.sh`, never with a plain Godot export. Godot's web version never reuses the memory slots of shapes it has deleted, and we redraw everything every frame, so a long game used up memory until the phone's browser reloaded the page and the run was lost. The script fixes that in each build. Found and fixed Dec 21, 2026.
+
 The picker was chosen from four looks: a clipboard, an org chart, elevator buttons, and an ID badge. The clipboard won because all eight titles show at once with room to explain each rule.
 
 ### 26. Home screen
