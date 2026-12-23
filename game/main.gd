@@ -199,6 +199,7 @@ func _ready() -> void:
 	add_child(overlay)
 	add_child(stats)
 	add_child(awards)
+	add_child(Tips.new())  # Teaches the game as you play your first days.
 	add_child(report)
 	leave_input.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	leave_input.set_script(preload("res://game/leave_input.gd"))
@@ -1442,8 +1443,6 @@ func _draw_hand() -> void:
 			if pull.length() > 10 and not (boss and boss.hides_aim()):
 				draw_dashed_line(THROW_SPOT, THROW_SPOT + pull.normalized() * 220, Doodle.PENCIL, 2.0, 10.0)
 		_draw_paper(self, THROW_SPOT, paper_number, paper_special, IN_HAND_SCALE, 99)
-		if papers_left == PAPERS_PER_DAY and day == 0:
-			Doodle.text(self, "flick up!", THROW_SPOT + Vector2(0, 80), 26, Doodle.PENCIL)
 	if wind() != 0.0:
 		Doodle.text(self, "wind  >>>" if wind() > 0 else "<<<  wind", Vector2(360, 990), 28, Doodle.RED_PEN)
 
