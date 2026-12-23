@@ -65,9 +65,9 @@ static func summary(today := Time.get_date_string_from_system()) -> String:
 	var last: String = save.get_value(SECTION, "date", "")
 	var streak: int = save.get_value(SECTION, "streak", 0)
 	if last == today:
-		return "today's best: %d days, %d points  |  streak %d" % [save.get_value(SECTION, "cleared", 0),
+		return "today's best: %d days, %d points. Streak: %d" % [save.get_value(SECTION, "cleared", 0),
 				save.get_value(SECTION, "score", 0), streak]
 	var yesterday := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_datetime_string(today)) - 86400)
 	if last == yesterday:
-		return "not played today  |  streak %d" % streak
+		return "not played today. Streak: %d" % streak
 	return "everyone gets the same run today"
