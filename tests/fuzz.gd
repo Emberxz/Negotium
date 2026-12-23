@@ -1,0 +1,265 @@
+extends SceneTree
+## Plays with random taps and swipes to find bugs: throws, memos, clock outs, drawer picks, trips to the hallway,
+## every item, upgrade, boss and title, piled up in odd ways. Stops with a message on a script error, a ball
+## in an impossible place, a day that never ends, or numbers that don't add up.
+##
+## Run: godot --headless --fixed-fps 60 --path . -s tests/fuzz.gd -- [seed] [days]
+## Without a seed it picks one and prints it. tests/fuzz_all.sh runs many seeds at once.
+
+## Collects script errors, which a script can't otherwise see.
+class Catcher extends Logger:
+	var errors: Array[String] = []
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _notify: bool,
+			type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING:
+			errors.append("%s (%s:%d)" % [rationale if rationale != "" else code, file, line])
+
+
+const STUCK_SECONDS := 25.0  # A day with no papers left has to end well within this.
+const RESTING_OUTSIDE_SECONDS := 5.0
+
+var game: Game
+var catcher := Catcher.new()
+var chosen_seed := 0
+var days_to_play := 60
+var days_played := 0
+var last_day_id := -1
+var frames := 0
+var frames_today := 0
+var watched_day_id := -1
+var wait := 0
+var empty_seconds := 0.0  # Time with no paper left and nothing in the air, without the day ending.
+var no_paper_seconds := 0.0
+var outside := {}  # Ball -> seconds it has rested somewhere no ball should be.
+var log_of_actions: Array[String] = []
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	chosen_seed = int(args[0]) if args.size() > 0 else randi() % 1000000
+	if args.size() > 1:
+		days_to_play = int(args[1])
+	seed(chosen_seed)
+	print("seed %d" % chosen_seed)
+	OS.add_logger(catcher)
+	Career.save_path = "user://fuzz_%d.cfg" % chosen_seed  # Never the player's save.
+	_forget_save()
+	game = load("res://game/main.tscn").instantiate()
+	root.add_child(game)
+
+
+func _forget_save() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
+
+
+func _process(delta: float) -> bool:
+	frames += 1
+	if not game.is_node_ready():
+		return false
+	var problem := _problem(delta)
+	if problem == "" and not catcher.errors.is_empty():
+		problem = "script error: " + catcher.errors[0]
+	if problem != "":
+		print("FAILED seed %d, frame %d, %s, day %d, boss %s: %s" % [chosen_seed, frames,
+				Career.TITLES[game.title], game.day, game.boss.title if game.boss else "none", problem])
+		print("  desk %s memos %s paper %s upgrades %s" % [_titles(game.desk_items), _titles(game.memos),
+				_titles(game.special_papers), _titles(game.upgrades)])
+		print("  last actions: " + ", ".join(log_of_actions.slice(-12)))
+		_forget_save()
+		quit(1)
+		return true
+	if game.day_id != last_day_id:
+		last_day_id = game.day_id
+		days_played += 1
+		if days_played > days_to_play:
+			print("OK seed %d: %d days" % [chosen_seed, days_to_play])
+			_forget_save()
+			quit(0)
+			return true
+	frames_today = 0 if game.day_id != watched_day_id else frames_today + 1
+	watched_day_id = game.day_id
+	wait -= 1
+	if wait <= 0:
+		wait = randi_range(1, 40)
+		_act()
+	return false
+
+
+func _titles(items: Array) -> Array:
+	return items.map(func(item): return item.title)
+
+
+## The first thing that's wrong right now, or "".
+func _problem(delta: float) -> String:
+	if paused:
+		return ""
+	for ball in game.get_balls():
+		if not ball.position.is_finite() or not ball.linear_velocity.is_finite():
+			return "a ball at %s moving %s" % [ball.position, ball.linear_velocity]
+		var lost: bool = ball.position.y < Game.OFF_THE_PAGE and not ball.freeze and ball.linear_velocity.length() < 5.0 \
+				and (ball.position.x < game.mouth_left() - ball.radius() or ball.position.x > game.mouth_right() + ball.radius() \
+				or ball.position.y > Game.BIN_BOTTOM + Game.FLOOR_DIP + ball.radius())
+		outside[ball] = outside.get(ball, 0.0) + delta if lost and not game.day_over else 0.0
+		if outside[ball] > RESTING_OUTSIDE_SECONDS:
+			return "a ball stuck outside the bin at %s" % ball.position
+	if game.desk_items.size() > game.desk_slots() or game.memos.size() > game.memo_slots():
+		return "more items than slots"
+	if game.output < 0 or game.final_score() < 0 or game.day_quota() < 0 or game.synergy() <= 0.0:
+		return "score %d, output %d, quota %d" % [game.final_score(), game.output, game.day_quota()]
+	if frames_today > 60 * 600:
+		return "ten minutes without a new day"
+	if game.day_over and not game.run_over and game.offers.is_empty():
+		return "the drawer is empty, so the run can't go on"
+	if game.day_over:
+		empty_seconds = 0.0
+		no_paper_seconds = 0.0
+		return ""
+	var in_hand := 1 if game.paper_number != 0 else 0
+	if game.papers_left != game.stack.size() + in_hand:
+		return "%d papers left, but %d in the stack and %d in hand" % [game.papers_left, game.stack.size(), in_hand]
+	var idle: bool = game.flight.is_empty() and not game.picking_title
+	empty_seconds = empty_seconds + delta if idle and game.papers_left == 0 else 0.0
+	no_paper_seconds = no_paper_seconds + delta if idle and game.papers_left > 0 and in_hand == 0 else 0.0
+	if empty_seconds > STUCK_SECONDS:
+		return "the day never ended"
+	if no_paper_seconds > 1.0:
+		return "papers left but none in hand"
+	return ""
+
+
+## One random thing a player might do.
+func _act() -> void:
+	if game.hallway:
+		var home: Home = game.hallway.get_child(0)
+		if randf() < 0.5:
+			_note("hallway tap")
+			home.tap(Vector2(randf_range(0, 720), randf_range(0, 1280)))
+		else:
+			_note("back to work")
+			home.screen = "hallway"
+			home.clock_in()
+	elif game.leaving:
+		var event := _button(game.LEAVE_GO.get_center() if randf() < 0.6 else game.LEAVE_STAY.get_center(), true)
+		game.leave_input._unhandled_input(event)
+	elif game.picking_title:
+		game.highest_title = Career.TITLES.size() - 1  # Every title is open to the fuzzer.
+		_tap(game._title_row(randi() % Career.TITLES.size()).get_center())
+		_tap(game.CLOCK_IN.get_center())
+		_note("title " + Career.TITLES[game.title])
+	elif game.boss_memo:
+		_tap(Vector2(360, 600))
+	elif game.day_over:
+		_act_after_day()
+	else:
+		_act_at_work()
+
+
+func _act_after_day() -> void:
+	if game.run_over:
+		_note("run over: " + game.message)
+		_tap(Vector2(360, 900))  # Never the hallway link, which changes the scene.
+		return
+	if not game.offers.is_empty():
+		var roll := randf()
+		if roll < 0.75:
+			_tap(game._offer_rect(randi() % game.offers.size()).get_center())
+		elif roll < 0.85:
+			_tap(game._reroll_rect().get_center())
+		elif roll < 0.95:
+			_tap(game._skip_rect().get_center())
+		else:
+			_tap(Vector2(randf_range(0, 720), randf_range(0, 1280)))
+
+
+func _act_at_work() -> void:
+	var roll := randf()
+	if roll < 0.55:
+		_swipe()
+	elif roll < 0.62 and not game.memos.is_empty():
+		var i := randi() % game.memos.size()
+		_note("memo " + game.memos[i].title)
+		_tap(game._memo_slot(i))
+		if game.pinned:
+			_tap(game._use_rect(game.pinned).get_center())
+	elif roll < 0.66 and game.can_clock_out():
+		_note("clock out")
+		_tap(game.CLOCK_OUT.get_center())
+	elif roll < 0.70:
+		_note("tap")
+		_tap(Vector2(randf_range(0, 720), randf_range(0, 900)))
+	elif roll < 0.72:
+		_note("peel")
+		_tap(Vector2(20, 1260))
+	elif roll < 0.82:
+		_grant()
+	elif roll < 0.84:
+		_note("easy day")
+		game.quota_scale = 0.0  # So the fuzzer reaches later weeks.
+	elif roll < 0.85:
+		var day: int = randi() % (Game.WEEKS * Game.DAYS.size())
+		_note("jump to day %d" % day)
+		game.start_day(day)
+	elif roll < 0.86:
+		var bosses := Catalog.new_items(Catalog.BOSSES)
+		var boss: Item = bosses.pick_random()
+		_note("boss " + boss.title)
+		game.start_day(game.day)
+		if game.boss:
+			game.week_bosses[game.day / Game.DAYS.size()] = boss
+			game.start_day(game.day)
+
+
+## Hands the player a random item or office upgrade, if there's room for it.
+func _grant() -> void:
+	var item: Item = Catalog.new_items(Catalog.ITEMS if randf() < 0.85 else Catalog.UPGRADES).pick_random()
+	match item.kind:
+		"Desk item":
+			if game.desk_items.size() >= game.desk_slots():
+				game.desk_items.remove_at(randi() % game.desk_items.size())
+			if game.desk_items.any(func(owned): return owned.title == item.title):
+				return
+		"Memo":
+			if game.memos.size() >= game.memo_slots():
+				return
+		"Office upgrade":
+			if game.owns(item.title):
+				return
+		"Training":
+			for course in game.courses:
+				if course.title == item.title:
+					item = course
+	_note("got " + item.title)
+	game.take(item)
+
+
+## A swipe from the throwing area. Mostly aimed into the bin, sometimes anywhere at all, with a random bend.
+func _swipe() -> void:
+	var start := Vector2(randf_range(60, 660), randf_range(Game.THROW_ZONE_TOP + 5, 1200))
+	var aim := Vector2(randf_range(150, 570), randf_range(150, 650))
+	if randf() < 0.15:
+		aim = Vector2(randf_range(-600, 1300), randf_range(-1500, 1600))
+	var end := start + (aim - Game.THROW_SPOT) / Game.AIM_SCALE * 0.05  # A swipe this quick counts as 0.05 s.
+	game._unhandled_input(_button(start, true))
+	var motion := InputEventMouseMotion.new()
+	motion.position = start.lerp(end, 0.5) + Vector2(randf_range(-60, 60), 0)
+	game._unhandled_input(motion)
+	if randf() < 0.97:  # Sometimes the finger stays down.
+		game._unhandled_input(_button(end, false))
+
+
+func _tap(spot: Vector2) -> void:
+	game._unhandled_input(_button(spot, true))
+	game._unhandled_input(_button(spot, false))
+
+
+func _button(spot: Vector2, pressed: bool) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = spot
+	return event
+
+
+func _note(what: String) -> void:
+	log_of_actions.append("%s@%d" % [what, frames])
