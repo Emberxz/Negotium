@@ -16,10 +16,12 @@ const IGNORE_TAPS := 0.6  # So a throw's last tap doesn't close the report befor
 
 var game: Game
 var seconds := 0.0  # Since the report opened.
+var party := ReportParty.new()  # Certificate, confetti and dancers for a win, a packed box for a loss.
 
 
 func _ready() -> void:
 	game = get_parent()
+	add_child(party)
 	z_index = 1
 	visible = false
 	game.happened.connect(func(what, _info): if what == "run_over": _open())
@@ -28,6 +30,7 @@ func _ready() -> void:
 func _open() -> void:
 	seconds = 0.0
 	visible = true
+	party.start(not game.message_lost)
 	queue_redraw()
 
 
@@ -64,7 +67,8 @@ func _draw() -> void:
 		var width := Doodle.font().get_string_size(game.message, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		draw_line(Vector2(350 - width / 2, 150), Vector2(370 + width / 2, 150), Color(Doodle.HIGHLIGHTERS[1], 0.9), 34.0)
 	Doodle.text(self, game.message, Vector2(360, 145), size, Doodle.INK if won else Doodle.RED_PEN)
-	Doodle.text(self, "%s, %s" % [Career.TITLES[game.title], game.day_name(game.day)], Vector2(360, 195), 24, Doodle.PENCIL)
+	if not won:  # A win has your nameplate there instead.
+		Doodle.text(self, "%s, %s" % [Career.TITLES[game.title], game.day_name(game.day)], Vector2(360, 195), 24, Doodle.PENCIL)
 
 	_draw_graph(stats.days)
 	_draw_facts(stats)
