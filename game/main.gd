@@ -766,12 +766,13 @@ func _land(landed: Dictionary) -> void:
 		_deal_paper()
 		return
 	var this_day := day_id
-	await get_tree().create_timer(SECONDS_TO_SETTLE).timeout
+	await get_tree().create_timer(SECONDS_TO_SETTLE, false).timeout  # false: waits too while you're in the hallway.
 	# Keep merging until the bin settles, so a chain still rolling at the end counts toward a high score.
 	var waited := SECONDS_TO_SETTLE
-	while not bin_settled() and waited < MOST_SECONDS_TO_SETTLE:
+	while get_tree().paused or (not bin_settled() and waited < MOST_SECONDS_TO_SETTLE):
 		await get_tree().physics_frame
-		waited += get_physics_process_delta_time()
+		if not get_tree().paused:
+			waited += get_physics_process_delta_time()
 	if day_id == this_day and not day_over and papers_left == 0:  # A Rush Order may have added papers meanwhile.
 		end_day()
 
