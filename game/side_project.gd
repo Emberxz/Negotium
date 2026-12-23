@@ -86,6 +86,7 @@ func _merged(ball: Ball, chain: int) -> void:
 ## Picks this week's goal from the ones you can do, never the same as last week's.
 func new_week(week: int) -> void:
 	var open: Array = GOALS.keys().filter(func(id): return id != goal and possible(id, week))
+	Daily.seed_for("project", week)
 	goal = open.pick_random() if offering else ""
 	progress = 0
 	done = false

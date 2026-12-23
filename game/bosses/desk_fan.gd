@@ -11,7 +11,8 @@ func _init() -> void:
 	about = "Wind blows every throw to one side"
 
 
-func on_day_start(_game: Game) -> void:
+func on_day_start(game: Game) -> void:
+	Daily.seed_for("fan", game.day)
 	blowing = STRENGTH * [-1, 1].pick_random()
 
 

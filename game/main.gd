@@ -93,6 +93,7 @@ const BLANKS := 2  # Blank 1s a day from Senior Associate, doubled at CEO.
 const TITLE_ROW := Vector2(460, 70)  # One title's row on the clipboard.
 const CLIPBOARD := Rect2(110, 110, 500, 800)
 const CLOCK_IN := Rect2(230, 1090, 260, 76)
+const DAILY_BUTTON := Rect2(110, 1182, 500, 82)  # Under Clock in, on the job postings clipboard.
 const NOTES_SIZE := 18
 const NOTES_WIDTH := 625.0
 const NOTES_LINE_Y := 336.0  # The pencil line under the desk listing Training and special paper.
@@ -210,6 +211,7 @@ func _ready() -> void:
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
 	add_child(stats)
+	happened.connect(_record_daily)
 	add_child(awards)
 	add_child(Tips.new())  # Teaches the game as you play your first days.
 	add_child(report)
@@ -222,17 +224,26 @@ func _ready() -> void:
 	add_child(office)
 	side = SideProject.new(self)
 	add_child(side)
+	Daily.end()  # A daily left behind for the hallway is over.
 	title = Career.highest()
 	bin_look = Bins.chosen()
 	start_run()
 	open_title_picker()
 
 
+## A finished daily run goes in the save. Connected after RunStats, so the last day is already logged.
+func _record_daily(what: String, _info: Dictionary) -> void:
+	if what == "run_over" and Daily.on():
+		var cleared := stats.days.filter(func(each): return each.score >= each.quota).size()
+		Daily.record(cleared, stats.days.reduce(func(sum, each): return sum + each.score, 0))
+
+
 ## Shows the clipboard of job titles, with the one you last played picked.
 func open_title_picker() -> void:
 	picking_title = true
 	highest_title = Career.highest()
-	picked_title = mini(title, highest_title)
+	picked_title = Career.last_title() if Daily.on() else mini(title, highest_title)
+	Daily.end()
 
 
 ## Starts a new run: empty desk, no Training, no upgrades, back to Monday.
@@ -247,6 +258,7 @@ func start_run() -> void:
 	office.reset()
 	picking_title = false
 	var bosses := Catalog.new_items(Catalog.BOSSES)
+	Daily.seed_for("bosses", 0)
 	bosses.shuffle()
 	week_bosses = bosses.slice(0, WEEKS)
 	wednesday_bosses = bosses.slice(WEEKS, WEEKS * 2)  # Bosses that aren't on a Friday this month.
@@ -295,6 +307,7 @@ func start_day(index: int) -> void:
 	drawer_seconds = 0.0  # Also times the boss memo sliding in.
 
 	stack.clear()
+	Daily.seed_for("stack", day)
 	for i in PAPERS_PER_DAY + (EXTRA_PAPERS if owns("Paper Supply Contract") else 0):
 		stack.append({number = NEW_PAPER_NUMBERS.pick_random(), special = ""})
 	# Each special paper you own swaps one plain paper for itself.
@@ -328,6 +341,7 @@ func start_day(index: int) -> void:
 		var x := randf_range(BIN_BOTTOM_LEFT + 60, BIN_BOTTOM_RIGHT - 60)
 		spawn_ball(1, Vector2(x, BIN_TOP + 60), SCRAP_SIZE).junk = true
 	if owns("Personal Assistant") and index % DAYS.size() == 0 and memos.size() < memo_slots():
+		Daily.seed_for("assistant", day)
 		take(Catalog.new_items().filter(func(item): return item.kind == "Memo").pick_random())
 	happened.emit("day_start", {day = day, boss = boss})
 
@@ -601,7 +615,9 @@ func end_day() -> void:
 	elif day == WEEKS * DAYS.size() - 1:
 		run_over = true
 		message = "You survived the month!"
-		if Career.promote_from(title):
+		if Daily.on():
+			message = "Daily assignment done!"
+		elif Career.promote_from(title):
 			message = "Promoted to %s!" % Career.TITLES[title + 1]
 		message_lost = false
 		happened.emit("run_over", {won = true, reason = message})
@@ -619,6 +635,7 @@ func make_drawer_offers() -> Array[Item]:
 ## A few office upgrades you don't have yet, to choose from after beating a boss.
 func make_upgrade_offers() -> Array[Item]:
 	var pool := Catalog.new_items(Catalog.UPGRADES).filter(func(upgrade): return not owns(upgrade.title))
+	Daily.seed_for("upgrades", day)
 	pool.shuffle()
 	var picked: Array[Item] = []
 	picked.assign(pool.slice(0, BOSS_REWARD_CHOICES))
@@ -637,6 +654,7 @@ func _lose(reason: String) -> void:
 ## Three different things for the drawer, mixed at random but never all the same kind.
 ## Desk items come up most often (see OFFER_WEIGHTS).
 func make_offers() -> Array[Item]:
+	Daily.seed_for("offers", day)
 	var pool := _offer_pool()
 	var picked: Array[Item] = []
 	for attempt in 20:
@@ -719,6 +737,7 @@ func use_memo(index: int) -> void:
 
 ## Adds plain papers to the bottom of today's stack (Rush Order).
 func add_papers(count: int) -> void:
+	Daily.seed_for("extra", day)
 	for i in count:
 		stack.push_front({number = NEW_PAPER_NUMBERS.pick_random(), special = ""})
 	papers_left += count
@@ -1139,6 +1158,10 @@ func _tap_title_picker(spot: Vector2) -> void:
 		title = picked_title
 		Career.remember_title(title)
 		start_run()
+	elif DAILY_BUTTON.has_point(spot):
+		Daily.begin()
+		title = Daily.TITLE
+		start_run()
 
 
 ## Where a title's row sits on the clipboard: CEO at the top, Intern at the bottom.
@@ -1433,7 +1456,7 @@ func _draw_calendar() -> void:
 	Doodle.text(self, weekday.substr(0, 3), CALENDAR.get_center() + Vector2(0, 8), 44,
 			Doodle.RED_PEN if is_boss_day(day) else Doodle.INK)
 	Doodle.text(self, "day %d of 5" % (day % DAYS.size() + 1), CALENDAR.get_center() + Vector2(0, 44), 14, Doodle.PENCIL)
-	draw_string(Doodle.font(), Vector2(CALENDAR.position.x, CALENDAR.end.y + 24), "as " + Career.TITLES[title],
+	draw_string(Doodle.font(), Vector2(CALENDAR.position.x, CALENDAR.end.y + 24), "daily run" if Daily.on() else "as " + Career.TITLES[title],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)  # Your job title this run.
 	var corners := [CALENDAR.position, Vector2(CALENDAR.end.x, CALENDAR.position.y), CALENDAR.end, Vector2(CALENDAR.position.x, CALENDAR.end.y)]
 	for i in 4:
@@ -1865,6 +1888,11 @@ func _draw_title_picker() -> void:
 	overlay.draw_rect(CLOCK_IN, Doodle.HIGHLIGHTERS[1])
 	overlay.draw_rect(CLOCK_IN, Doodle.INK, false, 2.5)
 	Doodle.text(overlay, "Clock in", CLOCK_IN.get_center(), 32, Doodle.INK)
+	overlay.draw_rect(DAILY_BUTTON, Color.WHITE)
+	overlay.draw_rect(DAILY_BUTTON, Doodle.INK, false, 2.0)
+	Doodle.text(overlay, "Daily assignment", DAILY_BUTTON.get_center() - Vector2(0, 16), 28, Doodle.INK)
+	var record := Daily.summary()
+	Doodle.text(overlay, record, DAILY_BUTTON.get_center() + Vector2(0, 20), Doodle.fitting_size(record, 19, 480), Doodle.PENCIL.darkened(0.3))
 
 
 ## The red pen memo that opens a boss day: the manager's face, their name, and today's rule.

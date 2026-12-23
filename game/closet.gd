@@ -85,6 +85,7 @@ func leave() -> void:
 
 ## Two desk items you don't have, a memo or Training, a special paper, and an office upgrade.
 func fill_shelves() -> void:
+	Daily.seed_for("closet", game.day)
 	var all := Catalog.new_items()
 	all.shuffle()
 	var desk := all.filter(func(item): return item.kind == "Desk item" \

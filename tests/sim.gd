@@ -9,6 +9,7 @@ extends SceneTree
 ##   clock out at: clock out once the score is this many times the quota, 0 never (default 1.5)
 ##   chains:       1 plays normally, 0 breaks every chain after each frame, to compare scores without them (default 1)
 ##   picks:        1 takes the drawer offer it rates best (PICKS) and uses its memos, 0 picks at random (default 1)
+##   daily:        a date to play that day's daily assignment, the 8th argument (default none)
 ##   keep going:   1 plays on through a missed quota to the end of the month, to see how scores grow (default 0)
 ## --fixed-fps 60 makes every frame count as 1/60 of a second however fast it really runs, so physics and timers
 ## behave as in real play.
@@ -21,6 +22,7 @@ var clock_out_at := 1.5
 var chains := true
 var smart := true
 var keep_going := false
+var daily := ""  # A date like 2026-12-23 plays that day's daily assignment.
 var fails := {}  # Week number -> runs that ended that week.
 var run := 0
 var frames := 0  # Frames since the bot last acted, so it throws at a human pace.
@@ -62,6 +64,8 @@ func _initialize() -> void:
 		smart = args[5] != "0"
 	if args.size() > 6:
 		keep_going = args[6] != "0"
+	if args.size() > 7:
+		daily = args[7]
 	Career.save_path = SIM_SAVE  # A winning run promotes you. Never touch the player's real progress.
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
@@ -69,6 +73,8 @@ func _initialize() -> void:
 
 
 func _new_run() -> void:
+	if daily != "":
+		Daily.begin(daily)  # Every run gets the same deal, to see how much the play alone changes the result.
 	game.title = title
 	game.start_run()
 	reported_day = -1
@@ -169,7 +175,7 @@ func _after_day() -> void:
 		game.message = ""
 		game.offers = game.make_offers()
 	if game.run_over:
-		var won := game.message.begins_with("You survived") or game.message.begins_with("Promoted")
+		var won := game.message.begins_with("You survived") or game.message.begins_with("Promoted") or game.message.begins_with("Daily assignment done")
 		results.append({won = won, day = game.day})
 		if not won:
 			var week: int = game.day / game.DAYS.size() + 1

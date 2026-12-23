@@ -183,6 +183,7 @@ func next_day() -> void:
 	if game.day % Game.DAYS.size() == DAY:
 		var open: Array = EVENTS.keys().filter(func(id): return id not in used and possible(id))
 		if not open.is_empty():
+			Daily.seed_for("event", game.day)
 			show_event(open.pick_random())
 			return
 	game.closet.next_day()
@@ -213,6 +214,7 @@ func show_event(id: String) -> void:
 ## Takes the first button (a) or the second.
 func choose(a: bool) -> void:
 	var note := ""
+	Daily.seed_for("outcome", game.day)  # The lottery, the cabinet and the rest come out the same for everyone.
 	match [event, a]:
 		["shift", true]:
 			pending = {papers = -3, note = "Covering for Dana: 3 fewer papers"}
