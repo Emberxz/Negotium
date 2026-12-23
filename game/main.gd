@@ -256,6 +256,7 @@ func start_run() -> void:
 	upgrades.clear()
 	pairs = Catalog.new_items(Catalog.PAIRS)
 	clips = 0
+	carried = 0  # Papers saved on the last day of a won month don't follow you into the next run.
 	office.reset()
 	picking_title = false
 	var bosses := Catalog.new_items(Catalog.BOSSES)
