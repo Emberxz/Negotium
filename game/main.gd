@@ -258,6 +258,7 @@ func start_day(index: int) -> void:
 	day_over = false
 	run_over = false
 	message = ""
+	swiping = false  # The bin may have overflowed mid-swipe, which would leave the finger "down" for good.
 	for ball in get_balls():
 		ball.queue_free()
 	for node in today_only:
@@ -862,13 +863,13 @@ func _shows_wild_paper() -> bool:
 func _overlay_look() -> int:
 	var shown := pinned if pinned else item_at(pointer)
 	return hash([shown.title if shown else "", shown.level if shown else 0, pinned != null, swiping, leaving, picking_title,
-			picked_title, highest_title, boss_memo, message, day_id, clocked_out,
+			picked_title, highest_title, boss_memo, message, day_id, day_over, clocked_out,
 			offers.map(func(item): return item.title), flight.is_empty(), effects.size(), tallies.size(), chain])
 
 
 ## Something on the overlay is moving, so it has to be drawn every frame.
 func _overlay_moving() -> bool:
-	return not flight.is_empty() or not effects.is_empty() or not tallies.is_empty() or chain >= 2 \
+	return not flight.is_empty() or not effects.is_empty() or not tallies.is_empty() or (chain >= 2 and not day_over) \
 			or (not offers.is_empty() and drawer_seconds < DRAWER_SECONDS + 0.1)
 
 
