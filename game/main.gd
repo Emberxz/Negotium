@@ -171,11 +171,20 @@ var leaving := false  # The "Head to the hallway?" note is up and the run is pau
 var hallway: CanvasLayer  # The hallway, open over the paused run. Null when you're at work.
 var leave_input := Node.new()  # Takes taps on the note while the rest of the game is paused.
 var overlay := Node2D.new()  # Draws above the balls: the paper in flight, effects, the drawer, and notes.
+var bin_front := Node2D.new()  # Draws the front of the rim, above the balls and under the overlay.
+# What each layer looked like when it was last drawn. A layer is only drawn again once this changes, because
+# every shape drawn costs a phone's browser new graphics buffers.
+var page_look := 0
+var bin_front_look := 0.0
+var overlay_look := 0
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
 	_build_bin()
+	bin_front.z_index = 1
+	bin_front.draw.connect(_draw_bin_front)
+	add_child(bin_front)
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
@@ -770,8 +779,50 @@ func _process(delta: float) -> void:
 			flight = {}
 			_land(landed)
 
-	queue_redraw()
-	overlay.queue_redraw()
+	_redraw_changed_layers()
+
+
+## Draws the page, the rim and the overlay again only if something on them changed or is moving.
+func _redraw_changed_layers() -> void:
+	var look := _page_look()
+	if look != page_look or _shows_wild_paper():
+		page_look = look
+		queue_redraw()
+	if squeeze != bin_front_look:
+		bin_front_look = squeeze
+		bin_front.queue_redraw()
+	look = _overlay_look()
+	if look != overlay_look or _overlay_moving():
+		overlay_look = look
+		overlay.queue_redraw()
+
+
+## Everything the page shows, squashed into one number. Anything new drawn in _draw has to be added here.
+func _page_look() -> int:
+	return hash([day, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
+			boss.title if boss else week_bosses[day / DAYS.size()].title, numbers_hidden(), can_clock_out(), can_leave(),
+			desk_items.map(func(item): return item.label()), memos.map(func(item): return item.title),
+			courses.map(func(item): return [item.title, item.level]), special_papers.map(func(item): return item.title),
+			upgrades.map(func(item): return item.title), paper_number, paper_special, papers_left, stack.slice(-2)])
+
+
+## A wild paper's stripes turn, so the page keeps drawing while one is in your hand or next up.
+func _shows_wild_paper() -> bool:
+	return paper_special == "Wild Sticky Note" or stack.slice(-2).any(func(paper): return paper.special == "Wild Sticky Note")
+
+
+## Everything the overlay shows while nothing on it moves. Anything new drawn in _draw_overlay has to be added here.
+func _overlay_look() -> int:
+	var shown := pinned if pinned else item_at(pointer)
+	return hash([shown.title if shown else "", shown.level if shown else 0, pinned != null, swiping, leaving, picking_title,
+			picked_title, highest_title, boss_memo, message, message_hint, day_id, clocked_out,
+			offers.map(func(item): return item.title), flight.is_empty(), effects.size(), tallies.size(), chain])
+
+
+## Something on the overlay is moving, so it has to be drawn every frame.
+func _overlay_moving() -> bool:
+	return not flight.is_empty() or not effects.is_empty() or not tallies.is_empty() or chain >= 2 \
+			or (not offers.is_empty() and drawer_seconds < DRAWER_SECONDS + 0.1)
 
 
 func _physics_process(delta: float) -> void:
@@ -1295,9 +1346,9 @@ func _draw_bin_front() -> void:
 	var band := _rim_points(0.0)  # A solid band of metal around the top of the mesh.
 	var lower := _rim_points(MESH_BAND_HEIGHT)
 	lower.reverse()
-	overlay.draw_colored_polygon(band + lower, MESH_BAND)
-	Doodle.arc(overlay, center, _mouth_radii(), 0, PI, Doodle.INK, 4.0, 5)
-	Doodle.arc(overlay, center + Vector2(0, MESH_BAND_HEIGHT), _mouth_radii(), 0.04, PI - 0.04, Doodle.INK, 2.5, 6)
+	bin_front.draw_colored_polygon(band + lower, MESH_BAND)
+	Doodle.arc(bin_front, center, _mouth_radii(), 0, PI, Doodle.INK, 4.0, 5)
+	Doodle.arc(bin_front, center + Vector2(0, MESH_BAND_HEIGHT), _mouth_radii(), 0.04, PI - 0.04, Doodle.INK, 2.5, 6)
 
 
 ## The bin's outline: the back of the rim from left to right, then the floor from right to left.
@@ -1547,8 +1598,6 @@ func _flight_point(t: float) -> Vector2:
 
 
 func _draw_overlay() -> void:
-	_draw_bin_front()
-
 	if not flight.is_empty():
 		var t: float = flight.seconds / FLIGHT_SECONDS
 		for i in 12:

@@ -68,7 +68,8 @@ func _process(delta: float) -> void:
 				back_to_run.call()
 			else:
 				get_tree().change_scene_to_file(GAME_SCENE)
-	queue_redraw()  # The rainbow on the wild ball turns.
+	if clocking >= 0.0 or (screen == "collection" and tab == "Items"):  # The rainbow on the wild ball turns.
+		queue_redraw()  # Otherwise tap() draws again when something changes.
 
 
 func _unhandled_input(event: InputEvent) -> void:

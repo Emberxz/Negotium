@@ -12,9 +12,11 @@ var blank := false  # A blank 1 (Senior Associate and up): merges like a 1 but s
 var gear := false  # AW's Gear: spins the balls it lands on around itself, then turns into a plain ball.
 var gear_spin := 0.0  # How far the gear has turned, so its teeth turn too.  # A Wild Sticky Note: merges with any number.
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
+var look := 0  # What the ball looked like when it was last drawn.
 var time_over_rim := 0.0  # How long the ball has been resting above the bin's rim.
 
 
+const ROLL_STEP := 0.02  # A ball is drawn again once it has rolled this far, in radians.
 const DOT_SCALE := 0.4  # A dot is this much the size of a normal ball with its number.
 
 
@@ -47,7 +49,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()  # The ball rolls, so its creases have to be redrawn every frame.
+	# Drawn again only when it rolled or changed, since every shape drawn costs a phone's browser new graphics buffers.
+	var now := hash([snappedf(rotation, ROLL_STEP), wild, glitter, blank, gear, gear_spin])
+	if now != look or wild:  # A wild ball's stripes keep turning.
+		look = now
+		queue_redraw()
 
 
 func _draw() -> void:

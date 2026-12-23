@@ -13,6 +13,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Career.save_path = "user://demo_career.cfg"  # Never touch the player's real progress.
 	DirAccess.make_dir_recursive_absolute(folder)
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)

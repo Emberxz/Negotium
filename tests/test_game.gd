@@ -1,7 +1,7 @@
 extends SceneTree
 ## Checks the core rules: aiming, merging and scoring like 2048, the quota deciding the day,
 ## the drawer's offers, and what every item does.
-## Run: godot --headless --path . -s tests/test_game.gd
+## Run: godot --headless --fixed-fps 60 --path . -s tests/test_game.gd  (without --fixed-fps 60 it waits in real time)
 
 var failures := 0
 
