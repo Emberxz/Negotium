@@ -10,6 +10,10 @@ func run_tests() -> void:
 	game.desk_items.assign([item("Magnifying Glass")])
 	check(game.merge_points(dot) == 12, "Magnifying Glass: full number +10")
 
+	var before := game.output
+	game._spread({number = 1, special = "Confetti"})
+	check(game.output - before == Game.SPREAD_PAPERS["Confetti"], "the Glass pays for dot merges, not dots landing")
+
 	game.start_day(0)
 	game.desk_items.assign([item("Paper Shredder")])
 	spawn_twins(4)

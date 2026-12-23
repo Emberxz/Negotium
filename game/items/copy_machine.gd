@@ -20,4 +20,4 @@ func on_land(game: Game, ball: Ball) -> void:
 			copy.set(trait_name, ball.get(trait_name))
 		copy.linear_velocity = ball.linear_velocity
 		if not copy.blank:
-			game.score(game.merge_points(copy), copy.position)
+			game.score(game.land_points(copy), copy.position)

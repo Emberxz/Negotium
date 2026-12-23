@@ -14,4 +14,4 @@ func _init() -> void:
 
 func on_land(game: Game, ball: Ball) -> void:
 	if game.papers_left < LAST and not ball.blank:
-		game.score(game.merge_points(ball) * (TIMES - 1), ball.position + Vector2(0, 40))  # The landing already scored x1.
+		game.score(game.land_points(ball) * (TIMES - 1), ball.position + Vector2(0, 40))  # The landing already scored x1.

@@ -482,10 +482,16 @@ func chain_seconds() -> float:
 
 ## What a ball's merge scores before the chain: its number, or a tenth of it for a tiny dot.
 func merge_points(ball: Ball) -> int:
-	var points := ceili(ball.number * DOT_SCORE) if ball.dot else ball.number
+	var points := land_points(ball)
 	for item in _working_items():
 		points = item.merge_points(self, ball, points)
 	return points
+
+
+## What a paper scores as it goes in: its number, or a tenth for a tiny dot. Items that change what a merge is
+## worth (Magnifying Glass) don't change this.
+func land_points(ball: Ball) -> int:
+	return ceili(ball.number * DOT_SCORE) if ball.dot else ball.number
 
 
 ## The left and right edges of the bin's mouth. The Merger pushes them in.
@@ -900,7 +906,7 @@ func _spread(landed: Dictionary) -> void:
 	for i in count:
 		var x := lerpf(mouth_left() + 30, mouth_right() - 30, i / (count - 1.0))
 		var ball := spawn_dot(x) if landed.special == "Confetti" else spawn_ball(1, Vector2(x, BIN_TOP + Ball.radius_for(1)))
-		score(merge_points(ball), ball.position)
+		score(land_points(ball), ball.position)
 		for item in _working_items():
 			item.on_land(self, ball)
 
