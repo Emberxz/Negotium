@@ -7,7 +7,7 @@ const UNDERLINE_FROM := 3
 const RAYS_FROM := 5
 const SHAKE_FROM := 8
 const WILD_FROM := 10
-const SPOT := Vector2(360, 354)
+const SPOT := Vector2(360, 374)
 const STRIPE := 220.0  # How wide the timer stripe is when the chain has just grown.
 
 

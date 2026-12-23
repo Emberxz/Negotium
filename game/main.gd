@@ -96,7 +96,8 @@ const CLOCK_IN := Rect2(230, 1090, 260, 76)
 const DAILY_BUTTON := Rect2(110, 1182, 500, 82)  # Under Clock in, on the job postings clipboard.
 const NOTES_SIZE := 18
 const NOTES_WIDTH := 625.0
-const NOTES_LINE_Y := 336.0  # The pencil line under the desk listing Training and special paper.
+const NOTES_LINE_Y := 354.0  # The pencil line under the desk listing Training and special paper.
+const NOTES_LINE_STEP := 20.0
 const ITEM_NAME_Y := 285.0  # Each desk item's name, on the shelf's front edge.
 const SHELF := Rect2(66, 254, 460, 20)  # The shelf's top, from its back edge to its front edge.
 const SHELF_EDGE := 22.0  # How thick the shelf's front edge is drawn.
@@ -1211,7 +1212,6 @@ func item_at(spot: Vector2) -> Item:
 ## Training and special paper, written in pencil under the sticky notes: each name and where it sits.
 func _pencil_notes() -> Array:
 	var notes := []
-	var x := 84.0
 	var listed := {}  # Title -> how many, so owning the same special paper twice is written once.
 	for item in special_papers:
 		listed[item.title] = listed.get(item.title, 0) + 1
@@ -1223,14 +1223,23 @@ func _pencil_notes() -> Array:
 			if listed[item.title] > 1:
 				words += " x%d" % listed[item.title]
 			listed[item.title] = 0
-		var width := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTES_SIZE).x
-		notes.append({item = item, words = words, rect = Rect2(x, NOTES_LINE_Y - 18, width, 24)})
-		x += width + 18
-	# A long list shrinks to stay on the page.
-	var fit := minf(1.0, NOTES_WIDTH / maxf(x - 84.0, 1.0))
-	for note in notes:
-		note.size = int(NOTES_SIZE * fit)
-		note.rect = Rect2(84.0 + (note.rect.position.x - 84.0) * fit, note.rect.position.y, note.rect.size.x * fit, note.rect.size.y)
+		notes.append({item = item, words = words})
+	# A long list wraps onto a second line, and only shrinks if two aren't enough, so it stays readable on a phone.
+	var size := NOTES_SIZE
+	while true:
+		var x := 84.0
+		var line := 0
+		for note in notes:
+			var width := Doodle.font().get_string_size(note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			if x > 84.0 and x + width > 84.0 + NOTES_WIDTH:
+				x = 84.0
+				line += 1
+			note.size = size
+			note.rect = Rect2(x, NOTES_LINE_Y - 18 + line * NOTES_LINE_STEP, width, 24)
+			x += width + 18
+		if line < 2 or size <= 12:
+			break
+		size -= 1
 	return notes
 
 
@@ -1483,12 +1492,12 @@ func _draw_upgrades() -> void:
 		var title := memos[i].title if i < memos.size() else ""
 		DeskDoodles.memo(self, _memo_slot(i), _memo_note_size(), title, 10 + i)
 
-	for note in _pencil_notes():
+	for note in [] if shredding else _pencil_notes():  # The shred prompt takes their place.
 		if note.item is Pair:
 			var middle: float = note.rect.get_center().y + 1
 			draw_line(Vector2(note.rect.position.x - 4, middle), Vector2(note.rect.end.x + 4, middle), Color(Doodle.HIGHLIGHTERS[1], 0.9), 20.0)
 		draw_string(font, note.rect.position + Vector2(0, 18), note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size,
-				Doodle.INK if note.item is Pair else Doodle.PENCIL)
+				Doodle.INK if note.item is Pair else Doodle.PENCIL.darkened(0.35))
 	if shredding:
 		Doodle.text(self, "Tap a ball to promote it" if promoting else "Tap a ball to shred it", Vector2(360, 358), 26, Doodle.RED_PEN)
 
