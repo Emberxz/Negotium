@@ -60,13 +60,18 @@ static func draw(canvas: CanvasItem, note: Rect2, item: Item, kind: String, hint
 			HORIZONTAL_ALIGNMENT_CENTER, box.size.x, size, -1, Color(Doodle.INK, 0.9))
 	if hint == "":
 		return
-	# The "goes with" line along the bottom of the note, on two lines if a tall note is too narrow for it.
+	# The hint along the bottom of the note, on two lines if a tall note is too narrow for it. A perfect pair is in red.
+	var start := Pair.HINT if hint.begins_with(Pair.HINT) else "goes with "
 	var lines := [hint]
 	if not wide and Doodle.font().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALLEST).x > note.size.x - 8:
-		lines = ["goes with", hint.trim_prefix("goes with ")]
+		lines = [start.strip_edges(), hint.trim_prefix(start)]
 	for i in lines.size():
 		var spot := Vector2(middle, note.end.y - 12 - 18 * (lines.size() - 1 - i))
-		Doodle.text(canvas, lines[i], spot, Doodle.fitting_size(lines[i], SMALLEST, text_width), HINT_COLOR)
+		Doodle.text(canvas, lines[i], spot, Doodle.fitting_size(lines[i], SMALLEST, text_width), hint_color(hint))
+
+
+static func hint_color(hint: String) -> Color:
+	return Doodle.RED_PEN if hint.begins_with(Pair.HINT) else HINT_COLOR
 
 
 ## The little pop when you take something: its picture swells and fades over the next screen.

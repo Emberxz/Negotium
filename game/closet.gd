@@ -317,7 +317,7 @@ func _draw_ware(index: int) -> void:
 	var price := price_of(item)
 	Doodle.text(self, str(price), tag.position + Vector2(46, 15), 21, Doodle.INK if game.clips >= price else Doodle.RED_PEN)
 	var hint := item.goes_with(game.owned_items())
-	Doodle.text(self, hint, spot + Vector2(0, PLANK_BELOW + 42), Doodle.fitting_size(hint, 16, 280), Color("6b6b6b"))
+	Doodle.text(self, hint, spot + Vector2(0, PLANK_BELOW + 42), Doodle.fitting_size(hint, 16, 280), DrawerCards.hint_color(hint))
 
 
 func _draw_button(box: Rect2, words: String, fill: Color, ready: bool) -> void:

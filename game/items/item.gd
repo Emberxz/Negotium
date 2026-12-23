@@ -19,7 +19,7 @@ func goes_with(owned: Array) -> String:
 	for pair in Catalog.new_items(Catalog.PAIRS):
 		for other in owned:
 			if other.title != title and other.title == pair.partner(title):
-				return "perfect pair: " + other.title
+				return Pair.HINT + other.title
 	for other in owned:
 		if other.title != title and tags.any(func(tag): return tag in other.tags):
 			return "goes with " + other.title
