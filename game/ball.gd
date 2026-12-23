@@ -13,6 +13,7 @@ var gear := false  # AW's Gear: spins the balls it lands on around itself, then 
 var gear_spin := 0.0  # How far the gear has turned, so its teeth turn too.  # A Wild Sticky Note: merges with any number.
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
 var look := 0  # What the ball looked like when it was last drawn.
+var squash := 0.0  # Drawn this much wider and shorter while it springs back from a merge. Only the drawing.
 var time_over_rim := 0.0  # How long the ball has been resting above the bin's rim.
 
 
@@ -50,7 +51,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# Drawn again only when it rolled or changed, since every shape drawn costs a phone's browser new graphics buffers.
-	var now := hash([snappedf(rotation, ROLL_STEP), wild, glitter, blank, gear, gear_spin])
+	var now := hash([snappedf(rotation, ROLL_STEP), wild, glitter, blank, gear, gear_spin, squash])
 	if now != look or wild:  # A wild ball's stripes keep turning.
 		look = now
 		queue_redraw()
@@ -58,7 +59,7 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	# Undo the ball's spin for the drawing, so the number stays upright, then spin only the creases.
-	draw_set_transform(Vector2.ZERO, -rotation)
+	draw_set_transform(Vector2.ZERO, -rotation, Vector2(1.0 + squash, 1.0 - squash))
 	if junk:
 		Doodle.junk_ball(self, Vector2.ZERO, radius(), get_instance_id(), rotation)
 		return

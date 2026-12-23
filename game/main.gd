@@ -195,6 +195,7 @@ func _ready() -> void:
 	bin_front.z_index = 1
 	bin_front.draw.connect(_draw_bin_front)
 	add_child(bin_front)
+	add_child(Juice.new())  # Squashes, scraps, the score bump and the quota stamp.
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
@@ -1319,7 +1320,7 @@ func _draw_score() -> void:
 		draw_line(Vector2(left - 4, baseline - 10), Vector2(left + SCORE_LINE_WIDTH, baseline - 10), Color(Doodle.HIGHLIGHTERS[1], 0.85), 26.0)
 	else:
 		draw_line(Vector2(left, baseline + 8), Vector2(left + SCORE_LINE_WIDTH * total / target, baseline + 8), Doodle.PENCIL, 3.0)
-	draw_string(font, Vector2(left, baseline), "Score  %d / %d" % [total, target], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Doodle.INK)
+	# The "Score 12 / 50" line itself is drawn by Juice, which bumps it when it grows.
 	draw_string(font, Vector2(left, baseline + 30), "Output %d  x  Synergy %s" % [output, String.num(synergy(), 2)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
 
@@ -1662,7 +1663,9 @@ func _draw_overlay() -> void:
 		var t: float = flight.seconds / FLIGHT_SECONDS
 		for i in 12:
 			overlay.draw_circle(_flight_point(t * i / 12.0), 2.0, Doodle.PENCIL)  # Pencil dots behind the paper.
-		_draw_paper(overlay, _flight_point(t), flight.number, flight.special, lerpf(IN_HAND_SCALE, 1.0, t), 99)
+		overlay.draw_set_transform_matrix(Juice.flight_pose(_flight_point(t), t, flight.special, flight.aim.x))
+		_draw_paper(overlay, Vector2.ZERO, flight.number, flight.special, lerpf(IN_HAND_SCALE, 1.0, t), 99)
+		overlay.draw_set_transform(Vector2.ZERO)
 
 	for effect in effects:
 		var t: float = effect.seconds / EFFECT_SECONDS
