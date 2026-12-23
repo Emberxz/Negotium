@@ -20,11 +20,19 @@ const HIGHLIGHTERS := [Color("ffffff"), Color("fff27a"), Color("ffb3d1"), Color(
 
 const RAINBOW_TURN_SPEED := 1.5  # How fast a wild ball's stripes turn, in radians a second.
 
+const OWN_FONT := preload("res://game/negotium_hand.ttf")  # Made by tools/make_font.py.
+
+static var use_own_font := OS.get_system_font_path("Noteworthy") == ""  # Browsers can't see a phone's fonts.
 static var _hand_font: SystemFont
 
 
-## A handwriting font that ships with both macOS and iOS. Placeholder until we pick our own.
+## The handwriting everything is written in: the one that ships with macOS and iOS, or our own where there isn't one.
 static func font() -> Font:
+	return OWN_FONT if use_own_font else title_font()
+
+
+## The system's handwriting font. Only the gold title on the door asks for it by name, so that never changes.
+static func title_font() -> Font:
 	if _hand_font == null:
 		_hand_font = SystemFont.new()
 		_hand_font.font_names = PackedStringArray(["Noteworthy", "Marker Felt", "Bradley Hand"])
@@ -33,15 +41,15 @@ static func font() -> Font:
 
 
 ## This font size, or smaller if needed so the words fit this wide.
-static func fitting_size(words: String, size: int, width: float) -> int:
-	var wide := font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+static func fitting_size(words: String, size: int, width: float, face := font()) -> int:
+	var wide := face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	return size if wide <= width else int(size * width / wide)
 
 
-static func text(canvas: CanvasItem, words: String, center: Vector2, size: int, color: Color) -> void:
-	var width := font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var baseline := (font().get_ascent(size) - font().get_descent(size)) / 2.0
-	canvas.draw_string(font(), center + Vector2(-width / 2.0, baseline), words,
+static func text(canvas: CanvasItem, words: String, center: Vector2, size: int, color: Color, face := font()) -> void:
+	var width := face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var baseline := (face.get_ascent(size) - face.get_descent(size)) / 2.0
+	canvas.draw_string(face, center + Vector2(-width / 2.0, baseline), words,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 

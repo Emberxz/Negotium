@@ -233,7 +233,8 @@ func _draw_door() -> void:
 		var start := GLASS.position + Vector2(20 + i * 55, GLASS.size.y - 10)
 		draw_line(start, start + Vector2(60, -90), Color(1, 1, 1, 0.7), 4.0, true)
 	_outline(GLASS, 12)
-	_gold_text("NEGOTIUM", GLASS.get_center() - Vector2(0, 20), Doodle.fitting_size("NEGOTIUM", 44, GLASS.size.x - GLASS_PADDING * 2))
+	_gold_text("NEGOTIUM", GLASS.get_center() - Vector2(0, 20), Doodle.fitting_size("NEGOTIUM", 44, GLASS.size.x - GLASS_PADDING * 2,
+			Doodle.title_font()))
 
 	# The brass nameplate with whoever is going to work today.
 	draw_rect(NAMEPLATE, Doodle.GOLD)
@@ -521,8 +522,8 @@ func _draw_clipboard(heading: String) -> void:
 
 ## Gold lettering with a darker edge, like paint on a glass door.
 func _gold_text(words: String, center: Vector2, size: int) -> void:
-	Doodle.text(self, words, center + Vector2(1.5, 2), size, Doodle.GOLD_EDGE)
-	Doodle.text(self, words, center, size, Doodle.GOLD)
+	Doodle.text(self, words, center + Vector2(1.5, 2), size, Doodle.GOLD_EDGE, Doodle.title_font())
+	Doodle.text(self, words, center, size, Doodle.GOLD, Doodle.title_font())
 
 
 ## A wobbly pen outline around a box.
