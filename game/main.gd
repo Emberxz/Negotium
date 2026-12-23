@@ -172,6 +172,7 @@ var chain_left := 0.0  # Seconds until the chain runs out.
 var pairs: Array[Item] = []  # Every perfect pair. Only complete ones do anything (see working_pairs).
 var clips := 0  # Paper clips saved this run, to spend in the supply closet.
 var closet: Closet
+var office: OfficeEvent
 var carried := 0  # Papers saved by clocking out, waiting for tomorrow's stack.
 var quota_reached := false  # Today's score has reached the quota at some point.
 var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer's heading.
@@ -216,6 +217,8 @@ func _ready() -> void:
 	add_child(leave_input)
 	closet = Closet.new(self)
 	add_child(closet)
+	office = OfficeEvent.new(self)
+	add_child(office)
 	title = Career.highest()
 	bin_look = Bins.chosen()
 	start_run()
@@ -238,6 +241,7 @@ func start_run() -> void:
 	upgrades.clear()
 	pairs = Catalog.new_items(Catalog.PAIRS)
 	clips = 0
+	office.reset()
 	picking_title = false
 	var bosses := Catalog.new_items(Catalog.BOSSES)
 	bosses.shuffle()
@@ -432,7 +436,7 @@ func base_squeeze() -> float:
 
 ## Today's quota, after Deadline Extension.
 func day_quota() -> int:
-	return int(quota(day) * quota_scale)
+	return int(quota(day) * quota_scale * office.quota_scale())
 
 
 ## What a merge scores once the chain multiplies it. Calculator uses this too, so its bonus grows with the chain.
@@ -1153,10 +1157,11 @@ func _tap_after_day(spot: Vector2) -> void:
 		if _offer_rect(i).has_point(spot):
 			DrawerCards.pop(self, offers[i], _offer_rect(i).get_center())
 			take(offers[i])
-			closet.next_day()
+			if not office.take_another(i):
+				office.next_day()
 			return
 	if _skip_rect().has_point(spot):
-		closet.next_day()
+		office.next_day()
 	elif _can_reroll() and _reroll_rect().has_point(spot):
 		_upgrade("Supply Closet").count_today("rerolled")
 		offers = make_drawer_offers()
@@ -1902,6 +1907,7 @@ func _draw_drawer() -> void:
 		heading = "%s beaten!  Take an office upgrade" % boss.title
 	elif boss:
 		heading = "%s beaten!  Take one for %s" % [boss.title, DAYS[(day + 1) % DAYS.size()]]
+	heading = office.drawer_heading(heading)
 	Doodle.text(overlay, heading, Vector2(360, DRAWER_TOP + 30), Doodle.fitting_size(heading, 30, 660), Doodle.INK)
 	if clocked_out > 0:
 		Doodle.text(overlay, "Clocked out early: %d paper%s saved for tomorrow" % [clocked_out, "" if clocked_out == 1 else "s"],

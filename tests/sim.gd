@@ -181,17 +181,41 @@ func _after_day() -> void:
 		else:
 			_new_run()
 		return
-	if not game.offers.is_empty():
+	var picking := true
+	while picking and not game.offers.is_empty():
 		var offers: Array = game.offers.duplicate()
 		offers.shuffle()  # Breaks ties at random.
 		if smart:
 			offers.sort_custom(func(a, b): return _worth(a) > _worth(b))
 		game.take(offers[0])
-	game.closet.next_day()
+		picking = game.office.take_another(game.offers.find(offers[0]))
+	game.office.next_day()
+	if game.office.visible:
+		_answer_event()
 	if game.closet.visible:
 		if smart:
 			_shop()
 		game.closet.leave()
+
+
+## Takes a sensible side of an office event: easy gains always, risks only when the day just won was comfortable.
+func _answer_event() -> void:
+	var comfortable := float(game.final_score()) / game.day_quota() > 1.6
+	var weakest := 10
+	for item in game.desk_items:
+		weakest = mini(weakest, _wanted(item))
+	var yes: bool = {"shift": comfortable, "cake": true, "printer": true, "lottery": false, "swap": smart and weakest <= 4,
+			"bet": game.day >= 10, "overtime": comfortable, "cabinet": true, "intern": true, "coffee": game.clips >= 8,
+			"video": comfortable}[game.office.event]
+	game.office.choose(yes if smart else randf() < 0.5)
+	if game.office.step == "pick":
+		var best := 0
+		for i in game.office.choices.size():
+			if PICKS.get(game.office.choices[i], 5) > PICKS.get(game.office.choices[best], 5):
+				best = i
+		game.office.pick(best)
+	elif game.office.step == "done":
+		game.office.leave()
 
 
 ## Spends clips the way a sensible player would: the best things first, swapping out a weak desk item for a
