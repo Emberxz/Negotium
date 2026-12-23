@@ -12,6 +12,7 @@ const HIGH_IN_BIN := 90.0  # A ball resting with its top this close under the ri
 const CHEER_CHAIN := 3
 const CHEER_NUMBER := 32
 const BUBBLE_SECONDS := 1.4
+const SURPRISE_GAP := Vector2(35, 70)  # Seconds, least and most, between idle surprises.
 const BUBBLE_GAP := 5.0  # At least this long between chatter. Big news skips the wait.
 const BUBBLE_SPOT := Vector2(0, -212)  # From the feet: above the head and raised hands.
 # Every pose is the same set of joints, measured from the feet, so any pose can tween into any other.
@@ -31,6 +32,8 @@ const POSES := {
 			elbows = [Vector2(-32, -138), Vector2(30, -100)], hands = [Vector2(-38, -178), Vector2(42, -122)]},
 	"slump": {head = Vector2(9, -120), neck = Vector2(2, -107), hip = Vector2(-4, -58),
 			elbows = [Vector2(-10, -76), Vector2(19, -76)], hands = [Vector2(-9, -44), Vector2(22, -44)]},
+	"stretch": {head = Vector2(-4, -150), neck = Vector2(0, -126), hip = Vector2(3, -66),
+			elbows = [Vector2(-26, -146), Vector2(26, -146)], hands = [Vector2(-8, -184), Vector2(12, -186)]},
 	"nervous": {head = Vector2(0, -146), neck = Vector2(0, -123), hip = Vector2(0, -64),
 			elbows = [Vector2(-28, -92), Vector2(28, -92)], hands = [Vector2(-5, -104), Vector2(9, -103)]},
 }
@@ -49,6 +52,7 @@ var next_check := 0.0
 var words := ""  # What's in the speech bubble.
 var words_left := 0.0
 var quiet_until := 0.0
+var next_surprise := SURPRISE_GAP.x
 var look := 0
 
 
@@ -135,6 +139,11 @@ func _process(delta: float) -> void:
 		scared = _bin_nearly_full()
 		if scared and not was:
 			say("uh oh", true)
+	if clock >= next_surprise:
+		next_surprise = clock + randf_range(SURPRISE_GAP.x, SURPRISE_GAP.y)
+		if current_mood() in ["idle", "sip"] and not game.day_over:  # Only when nothing else is going on.
+			react("stretch", 2.0)
+			say(["*yawn*", "is it 5 yet?", "lunch?"].pick_random())
 	mood = current_mood()
 	position = FEET + Vector2(minf(0.0, game.squeeze) * WIDER_BIN_STEP, 0)
 

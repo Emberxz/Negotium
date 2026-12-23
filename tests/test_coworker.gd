@@ -6,6 +6,10 @@ func run_tests() -> void:
 	var coworker: Coworker = game.get_children().filter(func(child): return child is Coworker)[0]
 	game.start_day(0)
 	check(coworker.current_mood() in ["idle", "sip"], "idle on a quiet morning")
+	coworker.clock = coworker.next_surprise
+	coworker._process(0.0)
+	check(coworker.mood == "stretch", "now and then they stretch when nothing is going on")
+	coworker.reaction_left = 0.0
 	game.happened.emit("miss", {number = 1, special = "", spot = Vector2.ZERO, power = 0.0})
 	check(coworker.current_mood() == "wince", "winces at a miss")
 	game.happened.emit("quota_reached", {})
