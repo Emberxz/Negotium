@@ -4,6 +4,7 @@ extends Node2D
 ## lands, the score line bumps, big merges nudge the page, and meeting the quota gets a rubber stamp.
 ## It listens to Game.happened and draws everything here, so the page and the balls only redraw as before.
 
+const RIM_SCRAPS := Color("ffd95c")
 const MOST_SCRAPS := 40  # Never more than this many bits in the air, so a phone keeps up.
 const SCRAPS_PER_MERGE := 14
 const SCRAP_GRAVITY := 900.0
@@ -19,6 +20,9 @@ const SCORE_SPOT := Vector2(200, 104)  # The score line's baseline, right of the
 const STAMP_SPOT := Vector2(498, 112)  # Beside the score, clear of the bin.
 const STAMP_SECONDS := 1.3
 const STAMP_DROP := 0.12  # How long the stamp takes to come down.
+const BEST_FROM := 64  # A new biggest number is only news from here up.
+const BEST_SPOT := Vector2(360, 486)  # High in the bin, where balls rarely sit.
+const SHOUT_SECONDS := 1.6
 
 var scraps := []  # Torn bits in the air, as {spot, speed, angle, spin, age, life, color, shape}.
 var puffs := []  # Pencil bursts where paper came down, as {spot, age, size}.
@@ -26,6 +30,8 @@ var pops := []  # Balls still springing back, as {ball, age}.
 var nudge_left := 0.0
 var bump_left := 0.0
 var stamp_age := -1.0  # Seconds since the stamp came down. Below 0 when there's none.
+var shouts := []  # Short bits of good news, as {words, spot, age}.
+var best := 1  # The biggest number made this run, not counting dots.
 var score_line := Node2D.new()  # Draws "Score 12 / 50", so a bump doesn't redraw the whole page.
 var score_shown := 0
 var score_words := ""
@@ -52,12 +58,21 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			puffs.clear()
 			pops.clear()
 			stamp_age = -1.0
+			shouts.clear()
+			if info.day == 0:
+				best = 1
 			queue_redraw()
 		"merge":
 			var ball: Ball = info.ball
 			pops.append({ball = ball, age = 0.0})
 			var step := int(round(log(ball.number) / log(2)))
-			_burst(ball.position, 2 + step + 2 * (info.chain - 1), Doodle.HIGHLIGHTERS[step % Doodle.HIGHLIGHTERS.size()], ball.radius())
+			var color: Color = BigPaper.color(ball.number) if ball.number >= BigPaper.FROM else Doodle.HIGHLIGHTERS[step % Doodle.HIGHLIGHTERS.size()]
+			_burst(ball.position, 2 + step + 2 * (info.chain - 1), color, ball.radius())
+			if ball.number > best and not ball.dot:
+				best = ball.number
+				if best >= BEST_FROM:
+					shout("New best: %d!" % best, BEST_SPOT)
+					_burst(BEST_SPOT, SCRAPS_PER_MERGE, RIM_SCRAPS)
 			if ball.number >= NUDGE_NUMBER or info.chain >= NUDGE_CHAIN:
 				nudge_left = NUDGE_SECONDS
 		"land":
@@ -67,6 +82,11 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			puffs.append({spot = info.spot, age = 0.0, size = 0.8})
 		"quota_reached":
 			stamp_age = 0.0
+
+
+## Pops a few words up on a highlighter stripe for a moment.
+func shout(words: String, spot: Vector2) -> void:
+	shouts.append({words = words, spot = spot, age = 0.0})
 
 
 ## Throws this many torn bits of paper out from a spot. The oldest make room once there are too many.
@@ -103,8 +123,11 @@ func _spring_balls(delta: float) -> void:
 
 ## Moves the bits, puffs and stamp, and redraws only while there are any.
 func _fly_scraps(delta: float) -> void:
-	if scraps.is_empty() and puffs.is_empty() and stamp_age < 0.0:
+	if scraps.is_empty() and puffs.is_empty() and shouts.is_empty() and stamp_age < 0.0:
 		return
+	for news in shouts:
+		news.age += delta
+	shouts = shouts.filter(func(news): return news.age < SHOUT_SECONDS)
 	for scrap in scraps:
 		scrap.age += delta
 		scrap.speed.y += SCRAP_GRAVITY * delta
@@ -164,8 +187,21 @@ func _draw() -> void:
 		edge.append(edge[0])
 		draw_polyline(edge, Color(Doodle.INK, 0.75 * fade), 1.5, true)
 	draw_set_transform(Vector2.ZERO)
+	for news in shouts:
+		_draw_shout(news)
 	if stamp_age >= 0.0:
 		_draw_stamp()
+
+
+## A shout springs up, drifts a little and fades.
+func _draw_shout(news: Dictionary) -> void:
+	var grow: float = 1.0 + 0.4 * maxf(0.0, 1.0 - news.age / 0.18)
+	var alpha := clampf((SHOUT_SECONDS - news.age) / 0.4, 0.0, 1.0)
+	var wide := Doodle.font().get_string_size(news.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+	draw_set_transform(news.spot - Vector2(0, 14.0 * news.age), -0.04, Vector2.ONE * grow)
+	draw_line(Vector2(-wide / 2.0 - 12, 8), Vector2(wide / 2.0 + 12, 8), Color(Doodle.HIGHLIGHTERS[1], alpha), 30.0)
+	Doodle.text(self, news.words, Vector2.ZERO, 34, Color(Doodle.RED_PEN, alpha))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The red rubber stamp: it drops in big, thumps flat, and fades away.

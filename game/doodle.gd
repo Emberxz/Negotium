@@ -87,6 +87,8 @@ static func arc(canvas: CanvasItem, center: Vector2, radii: Vector2, from: float
 static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, number: int, seed: int,
 		spin := 0.0, wild := false, gold := false) -> void:
 	var step := int(round(log(number) / log(2)))
+	var big := number >= BigPaper.FROM and not wild and not gold  # Past the highlighter colors.
+	var writing := BigPaper.ink(number) if big else INK
 	canvas.draw_circle(center + Vector2(2, 3), radius, SHADOW)
 	if wild:
 		rainbow(canvas, center, radius, spin)
@@ -95,6 +97,8 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 		canvas.draw_circle(center - Vector2(radius, radius) * 0.15, radius * 0.75, GOLD_SHINE)
 		# The shine streak stays top-left while the ball rolls, like light from one window.
 		canvas.draw_line(center + Vector2(-0.55, -0.1) * radius, center + Vector2(-0.1, -0.55) * radius, Color(1, 1, 1, 0.8), 4.0)
+	elif big:
+		BigPaper.fill(canvas, center, radius, number)
 	else:
 		canvas.draw_circle(center, radius, HIGHLIGHTERS[step % HIGHLIGHTERS.size()])
 
@@ -104,12 +108,14 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 		var angle := rng.randf() * TAU + spin
 		var from := center + Vector2.from_angle(angle) * radius * 0.85
 		var to := center + Vector2.from_angle(angle + rng.randf_range(0.3, 0.6)) * radius * 0.55
-		canvas.draw_line(from, to, Color(INK, 0.35), 1.5, true)
+		canvas.draw_line(from, to, Color(writing, 0.35), 1.5, true)
 
 	circle(canvas, center, radius, GOLD_EDGE if gold else INK, 2.5, seed)
 	circle(canvas, center, radius - 1.5, Color(GOLD_EDGE if gold else INK, 0.5), 1.0, seed + 1)
 	var label := "any" if wild else str(number)
-	text(canvas, label, center, fitting_size(label, int(radius * (0.7 if wild else 0.95)), radius * NUMBER_WIDTH), INK)
+	text(canvas, label, center, fitting_size(label, int(radius * (0.7 if wild else 0.95)), radius * NUMBER_WIDTH), writing)
+	if big:
+		BigPaper.trim(canvas, center, radius, number)
 
 
 ## A circle striped in every highlighter color, slowly turning, so a wild ball reads as "any number".
