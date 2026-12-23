@@ -726,9 +726,18 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 	if a.glitter or b.glitter:
 		synergy_today += GLITTER_BONUS
 		_add_effect("+%s Synergy" % GLITTER_BONUS, SYNERGY_NOTE_SPOT, Doodle.RED_PEN)
-	for item in _working_items():
+	for item in _working_items() + _paper_of(a) + _paper_of(b):
 		item.on_merge(self, ball, [a, b])
 	happened.emit("merge", {ball = ball, chain = chain, points = chain_points(ball)})
+
+
+## The special paper this ball came from, as a list of one, or an empty list for plain paper.
+## That paper's on_land and on_merge are called for its own ball only.
+func _paper_of(ball: Ball) -> Array[Item]:
+	for paper in special_papers:
+		if paper.title == ball.special:
+			return [paper]
+	return []
 
 
 ## Desk items, Training, and a Friday boss are always working. Memos wait to be tapped,
@@ -775,10 +784,11 @@ func _land(landed: Dictionary) -> void:
 		ball.glitter = landed.special == "Glitter Paper"
 		ball.gear = landed.special == "Gear"
 		ball.blank = landed.special == "Blank"
+		ball.special = landed.special
 		ball.linear_velocity = Vector2(0, lerpf(SOFTEST_DROP, HARDEST_DROP, throw_power(aim)))
 		if not ball.blank:
 			score(number, landed.end)  # Every paper that goes in scores its number, so each good throw feels rewarding.
-		for item in _working_items():
+		for item in _working_items() + _paper_of(ball):
 			item.on_land(self, ball)
 	else:
 		_add_effect(result, landed.end, Doodle.PENCIL)
@@ -1612,6 +1622,7 @@ func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String
 			Doodle.fade(canvas, spot, radius)
 		if special == "Gear":
 			Doodle.gear_teeth(canvas, spot, radius, 0.0)
+		Doodle.paper_mark(canvas, spot, radius, special)
 
 
 ## The wire in-tray on the left. It holds one sheet per paper left, so the stack shrinks as you throw.

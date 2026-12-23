@@ -11,6 +11,7 @@ var glitter := false  # Glitter Paper: its merge adds Synergy for the day.
 var blank := false  # A blank 1 (Senior Associate and up): merges like a 1 but scored nothing when it landed.
 var gear := false  # AW's Gear: spins the balls it lands on around itself, then turns into a plain ball.
 var gear_spin := 0.0  # How far the gear has turned, so its teeth turn too.  # A Wild Sticky Note: merges with any number.
+var special := ""  # The special paper it came from, if that paper does something later, like "Receipt".
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
 var look := 0  # What the ball looked like when it was last drawn.
 var squash := 0.0  # Drawn this much wider and shorter while it springs back from a merge. Only the drawing.
@@ -66,5 +67,6 @@ func _draw() -> void:
 	Doodle.paper_ball(self, Vector2.ZERO, radius(), number, get_instance_id(), rotation, wild, glitter)
 	if blank:
 		Doodle.fade(self, Vector2.ZERO, radius())
+	Doodle.paper_mark(self, Vector2.ZERO, radius(), special)
 	if gear:
 		Doodle.gear_teeth(self, Vector2.ZERO, radius(), gear_spin)

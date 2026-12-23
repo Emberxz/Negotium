@@ -39,6 +39,10 @@ const ITEMS := [
 	preload("res://game/items/trophy.gd"),
 	preload("res://game/items/rolodex.gd"),
 	preload("res://game/items/abacus.gd"),
+	# The paper clip build.
+	preload("res://game/items/piggy_bank.gd"),
+	preload("res://game/items/penny_jar.gd"),
+	preload("res://game/items/receipt.gd"),
 	# Training.
 	preload("res://game/items/filing_101.gd"),
 	preload("res://game/items/spreadsheet_training.gd"),

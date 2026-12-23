@@ -33,6 +33,8 @@ static func desk_item(canvas: CanvasItem, title: String, center: Vector2, size: 
 		"Org Chart": _org_chart(canvas, seed)
 		"Overtime Slip": _time_card(canvas, seed)
 		"Water Cooler": _water_cooler(canvas, seed)
+		"Piggy Bank": _piggy_bank(canvas, seed)
+		"Penny Jar": _penny_jar(canvas, seed)
 		"Paperweight": _paperweight(canvas, seed)
 		"Trophy": _trophy(canvas, seed)
 		"Rolodex": _rolodex(canvas, seed)
@@ -340,6 +342,29 @@ static func _abacus(canvas: CanvasItem, seed: int) -> void:
 		for i in 5:
 			var x := -29.0 + i * 10 if i < left else -11.0 + i * 10
 			_oval(canvas, Vector2(x, y), Vector2(4.5, 6), Doodle.HIGHLIGHTERS[1 + row], seed + 2 + i, 2.0)
+
+
+static func _piggy_bank(canvas: CanvasItem, seed: int) -> void:
+	for x in [-24.0, 12.0]:  # Legs.
+		_shape(canvas, _rect(x, 26, x + 13, 43), Doodle.HIGHLIGHTERS[2], seed + int(x), 2.5)
+	_shape(canvas, PackedVector2Array([Vector2(-14, -20), Vector2(-4, -40), Vector2(8, -20)]), Doodle.HIGHLIGHTERS[2], seed + 1, 2.5)
+	_oval(canvas, Vector2(-4, 8), Vector2(38, 30), Doodle.HIGHLIGHTERS[2], seed)
+	_oval(canvas, Vector2(36, 10), Vector2(10, 12), Doodle.HIGHLIGHTERS[2], seed + 2)
+	for y in [6.0, 14.0]:
+		canvas.draw_circle(Vector2(36, y), 2, Doodle.INK)
+	canvas.draw_circle(Vector2(18, -1), 3, Doodle.INK)
+	canvas.draw_line(Vector2(-18, -16), Vector2(-2, -17), Doodle.INK, 4.0)  # The slot.
+	Closet.draw_clip(canvas, Vector2(-12, -34), 0.9)
+	Doodle.arc(canvas, Vector2(-45, 2), Vector2(6, 6), 0, PI * 1.7, Doodle.INK, 2.5, seed + 3)
+
+
+static func _penny_jar(canvas: CanvasItem, seed: int) -> void:
+	_shape(canvas, PackedVector2Array([Vector2(-20, -30), Vector2(20, -30), Vector2(31, -18), Vector2(29, 43),
+			Vector2(-29, 43), Vector2(-31, -18)]), Color("e8f4ff"), seed)
+	for spot in [Vector2(-16, 30), Vector2(2, 34), Vector2(17, 27), Vector2(-9, 14), Vector2(11, 8), Vector2(-17, -2)]:
+		Closet.draw_clip(canvas, spot, 0.75)
+	_shape(canvas, _rect(-24, -44, 24, -30), CLAY, seed + 1)
+	canvas.draw_line(Vector2(-22, -10), Vector2(-20, 30), Color.WHITE, 4.0)
 
 
 ## Fills these points and outlines them in wobbly pen.

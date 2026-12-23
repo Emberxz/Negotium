@@ -486,7 +486,9 @@ func _draw_special_paper(title: String, center: Vector2) -> void:
 			Doodle.gear_teeth(self, center, 22, 0.0)
 		"Confetti": Doodle.confetti_ball(self, center, 26, 5)
 		"Envelope of 1s": Doodle.envelope(self, center, 60)
-		_: Doodle.paper_ball(self, center, 26, 2, 5)
+		_:
+			Doodle.paper_ball(self, center, 26, 2, 5)
+			Doodle.paper_mark(self, center, 26, title)
 
 
 ## The index card for a found entry: its name, kind, and what it does.

@@ -133,6 +133,20 @@ static func check_mark(canvas: CanvasItem, center: Vector2) -> void:
 			RED_PEN, 3.5)
 
 
+## A small mark on a ball that tells a special paper apart from plain paper.
+static func paper_mark(canvas: CanvasItem, center: Vector2, radius: float, special: String) -> void:
+	match special:
+		"Receipt":  # A torn till slip stuck to it.
+			var at := center + Vector2(radius, -radius) * 0.62
+			var slip := PackedVector2Array([at + Vector2(-8, -11), at + Vector2(8, -11), at + Vector2(8, 10), at + Vector2(4, 7),
+					at + Vector2(0, 11), at + Vector2(-4, 7), at + Vector2(-8, 10)])
+			canvas.draw_colored_polygon(slip, Color.WHITE)
+			slip.append(slip[0])
+			canvas.draw_polyline(slip, INK, 1.5, true)
+			for y in [-6.0, -1.0, 4.0]:
+				canvas.draw_line(at + Vector2(-5, y), at + Vector2(5, y), Color(INK, 0.7), 1.5)
+
+
 ## Square teeth around a ball's rim, for the Gear. They turn with the gear.
 static func gear_teeth(canvas: CanvasItem, center: Vector2, radius: float, spin: float) -> void:
 	for i in 10:
