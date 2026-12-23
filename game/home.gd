@@ -315,7 +315,7 @@ func _draw_doormat() -> void:
 
 ## A few plaques on the left wall. The last is still covered.
 func _draw_hall_of_fame() -> void:
-	Doodle.text(self, "Hall of fame", Vector2(HALL_OF_FAME.get_center().x, HALL_OF_FAME.position.y + 20), 24, Doodle.INK)
+	Doodle.text(self, "Hall of fame", Vector2(HALL_OF_FAME.get_center().x, HALL_OF_FAME.position.y + 20), Doodle.fitting_size("Hall of fame", 24, 108), Doodle.INK)
 	for i in 4:
 		var plaque := Rect2(HALL_OF_FAME.position.x + 22, HALL_OF_FAME.position.y + 55 + i * 100, 106, 80)
 		draw_rect(Rect2(plaque.position + Vector2(3, 4), plaque.size), Doodle.SHADOW)
