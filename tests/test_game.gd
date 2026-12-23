@@ -17,6 +17,7 @@ func _run() -> void:
 	Career.save_path = TEST_SAVE  # Never touch the player's real progress.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 	var game: Node2D = load("res://game/main.tscn").instantiate()
+	root.size = Vector2i(Page.SIZE)  # A headless window is a tiny square, which would move the page sideways.
 	root.add_child(game)
 	await process_frame
 
@@ -788,7 +789,7 @@ func _click(game: Game, spot: Vector2, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = pressed
-	event.position = spot
+	event.position = spot + Page.origin  # Where the page is on this window.
 	game._unhandled_input(event)
 
 

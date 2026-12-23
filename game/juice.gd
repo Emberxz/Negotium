@@ -51,7 +51,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	get_viewport().canvas_transform = Transform2D.IDENTITY  # Never leave the page nudged.
+	get_viewport().canvas_transform = Transform2D(0.0, Page.origin)  # Never leave the page nudged.
 
 
 func _on_happened(what: String, info: Dictionary) -> void:
@@ -168,7 +168,7 @@ func _nudge(delta: float) -> void:
 		return
 	nudge_left = maxf(0.0, nudge_left - delta)
 	var strength := NUDGE_PIXELS * nudge_left / NUDGE_SECONDS
-	get_viewport().canvas_transform = Transform2D(0.0, Vector2(sin(nudge_left * 90.0), cos(nudge_left * 70.0)) * strength)
+	get_viewport().canvas_transform = Transform2D(0.0, Page.origin + Vector2(sin(nudge_left * 90.0), cos(nudge_left * 70.0)) * strength)
 
 
 func _bump_score(delta: float) -> void:

@@ -10,7 +10,7 @@ func run_tests() -> void:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = pressed
-		event.position = game.THROW_SPOT if pressed else game.THROW_SPOT + Vector2(0, -200)
+		event.position = Page.origin + game.THROW_SPOT + (Vector2.ZERO if pressed else Vector2(0, -200))
 		game._unhandled_input(event)
 	check(not game.flight.is_empty(), "you can still throw")
 	check(game.shredding, "and Shred is still waiting for a ball")

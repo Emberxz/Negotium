@@ -204,6 +204,7 @@ var overlay_look := 0
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
+	Page.fit(get_viewport())
 	_build_bin()
 	bin_front.z_index = 1
 	bin_front.draw.connect(_draw_bin_front)
@@ -1701,7 +1702,7 @@ func _draw_hand() -> void:
 
 ## The bottom-left corner of the page, peeled up, with "hallway" written on the desk under it. Tap it to leave.
 func _draw_peeled_corner() -> void:
-	var corner := Vector2(0, 1280)
+	var corner := Page.bottom_left()
 	var along := corner + Vector2(PEEL_SIZE, 0)
 	var up := corner - Vector2(0, PEEL_SIZE)
 	draw_colored_polygon(PackedVector2Array([corner, along, up]), UNDER_PAGE)
@@ -1716,7 +1717,8 @@ func _draw_peeled_corner() -> void:
 
 ## Whether this spot is on the peeled corner. A little past the fold counts, so a thumb finds it.
 func on_peeled_corner(spot: Vector2) -> bool:
-	return spot.x + (1280.0 - spot.y) < PEEL_SIZE * PEEL_TAP_REACH
+	var from_corner := spot - Page.bottom_left()
+	return from_corner.x - from_corner.y < PEEL_SIZE * PEEL_TAP_REACH
 
 
 ## Whether you can leave for the hallway now: only while you're throwing, not mid-swipe or on a note.
@@ -1761,7 +1763,7 @@ func back_to_work() -> void:
 
 ## The note that asks before you leave. The run waits under it, paused, until you clock back in.
 func _draw_leave_note() -> void:
-	overlay.draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.6))
+	overlay.draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.6))
 	Doodle.sticky_note(overlay, Vector2(360, 620), 400, " ", 6)
 	Doodle.text(overlay, "Head to the hallway?", Vector2(360, 530), 34, Doodle.INK)
 	Doodle.text(overlay, "Your run waits right here", Vector2(360, 585), 22, Doodle.PENCIL)
@@ -1946,10 +1948,8 @@ func _draw_description(item: Item) -> void:
 ## The clipboard of job titles: CEO at the top, Intern at the bottom. Beaten titles are checked,
 ## locked ones have a padlock, and any unlocked one can be picked, so you can always play an easier one.
 func _draw_title_picker() -> void:
-	overlay.draw_rect(Rect2(0, 0, 720, 1280), Doodle.PAPER)
-	for y in range(80, 1280, 40):
-		overlay.draw_line(Vector2(0, y), Vector2(720, y), Doodle.RULED_LINE, 2.0)
-	overlay.draw_line(Vector2(56, 0), Vector2(56, 1280), Doodle.MARGIN_LINE, 3.0)
+	overlay.draw_rect(Page.BEYOND, Doodle.PAPER)
+	Doodle.notebook_page(overlay)
 	overlay.draw_rect(Rect2(CLIPBOARD.position + Vector2(6, 8), CLIPBOARD.size), Doodle.SHADOW)
 	overlay.draw_rect(CLIPBOARD, Color("d9b98c"))
 	overlay.draw_rect(CLIPBOARD.grow(-20), Color.WHITE)
@@ -1986,7 +1986,7 @@ func _draw_title_picker() -> void:
 
 ## The red pen memo that opens a boss day: the manager's face, their name, and today's rule.
 func _draw_boss_memo() -> void:
-	overlay.draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.6))
+	overlay.draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.6))
 	var slide := (1.0 - ease(minf(drawer_seconds / DRAWER_SECONDS, 1.0), 0.4)) * -900.0  # Drops in from the top.
 	overlay.draw_set_transform(Vector2(360, 600 + slide), -0.04)
 	var sheet := Rect2(-230, -260, 460, 520)
@@ -2018,7 +2018,7 @@ func _draw_drawer() -> void:
 	var slide := Vector2(0, (1.0 - opened) * 420)
 	overlay.draw_set_transform(slide)
 
-	var box := Rect2(Vector2(14, DRAWER_TOP), Vector2(692, 420))
+	var box := Rect2(Vector2(14, DRAWER_TOP), Vector2(692, Page.BEYOND.end.y - DRAWER_TOP))  # Past the bottom of any phone.
 	overlay.draw_rect(box, Color("efe6d2"))
 	overlay.draw_rect(Rect2(box.position + Vector2(14, 14), box.size - Vector2(28, 0)), Color("f8f2e4"))
 	Doodle.line(overlay, box.position, box.position + Vector2(box.size.x, 0), Doodle.INK, 3.0, 31)

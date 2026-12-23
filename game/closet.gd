@@ -238,7 +238,7 @@ func draw_drawer_note(canvas: CanvasItem, spot: Vector2) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 720, 1280), Doodle.PAPER)  # Solid, so the work page doesn't show through.
+	draw_rect(Page.BEYOND, Doodle.PAPER)  # Solid, so the work page doesn't show through.
 	Doodle.notebook_page(self)
 	Doodle.text(self, "The supply closet", Vector2(360, 62), 46, Doodle.INK)
 	var friday: Item = game.friday_boss(game.day / Game.DAYS.size())
@@ -330,7 +330,7 @@ func _draw_button(box: Rect2, words: String, fill: Color, ready: bool) -> void:
 
 ## The index card for a tapped item: what it does, then the button to buy or sell it.
 func _draw_card(item: Item, why: String, action: String, ready: bool) -> void:
-	draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.65))
+	draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.65))
 	draw_rect(Rect2(CARD.position + Vector2(5, 6), CARD.size), Doodle.SHADOW)
 	draw_rect(CARD, Color.WHITE)
 	draw_rect(CARD, Doodle.INK, false, 2.0)

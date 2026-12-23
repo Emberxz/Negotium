@@ -14,6 +14,7 @@ func _run() -> void:
 	Career.save_path = "user://test_%s.cfg" % get_script().resource_path.get_file().get_basename()  # Never the player's save.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
 	game = load("res://game/main.tscn").instantiate()
+	root.size = Vector2i(Page.SIZE)  # A headless window is a tiny square, which would move the page sideways.
 	root.add_child(game)
 	await process_frame
 	game.side.offering = false

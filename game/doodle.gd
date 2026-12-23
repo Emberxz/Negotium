@@ -287,10 +287,11 @@ static func sticky_note(canvas: CanvasItem, center: Vector2, size: float, label:
 
 ## The notebook page everything is drawn on: blue ruled lines, a red margin, and three punched holes.
 static func notebook_page(canvas: CanvasItem) -> void:
-	for y in range(80, 1280, 40):
-		canvas.draw_line(Vector2(0, y), Vector2(720, y), RULED_LINE, 2.0)
-	canvas.draw_line(Vector2(56, 0), Vector2(56, 1280), MARGIN_LINE, 3.0)
-	for y in [160, 640, 1120]:
+	var all := Page.BEYOND
+	for y in range(-480, int(all.end.y), 40):
+		canvas.draw_line(Vector2(all.position.x, y), Vector2(all.end.x, y), RULED_LINE, 2.0)
+	canvas.draw_line(Vector2(56, all.position.y), Vector2(56, all.end.y), MARGIN_LINE, 3.0)
+	for y in range(-320, int(all.end.y), 480):
 		canvas.draw_circle(Vector2(26, y), 11, Color("e6e2d6"))
 
 

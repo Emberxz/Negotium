@@ -61,6 +61,7 @@ var back_to_run := Callable()  # Set when you stepped out of a run: clocking in 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
+	Page.fit(get_viewport())
 	Sounds.ensure(get_tree())
 
 
@@ -217,7 +218,7 @@ func _cell_scale() -> float:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 720, 1280), Doodle.PAPER)  # Solid, so a paused run under the hallway doesn't show through.
+	draw_rect(Page.BEYOND, Doodle.PAPER)  # Solid, so a paused run under the hallway doesn't show through.
 	Doodle.notebook_page(self)
 	match screen:
 		"settings": _draw_settings()
@@ -260,15 +261,17 @@ func _waiting_run() -> Dictionary:
 
 ## Floorboards running toward the door, and a baseboard along the wall.
 func _draw_floor() -> void:
-	draw_rect(Rect2(0, FLOOR_Y, 720, 1280 - FLOOR_Y), WOOD)
+	draw_rect(Rect2(Page.BEYOND.position.x, FLOOR_Y, Page.BEYOND.size.x, Page.BEYOND.end.y - FLOOR_Y), WOOD)
 	var vanish := Vector2(360, 600)
-	for x in range(-300, 1100, 140):
-		var bottom := Vector2(x, 1280)
-		var top := bottom.lerp(vanish, (1280 - FLOOR_Y) / (1280 - vanish.y))
+	for x in range(-2540, 3340, 140):
+		var top := Vector2(x, 1280).lerp(vanish, (1280 - FLOOR_Y) / (1280 - vanish.y))
+		var bottom := vanish.lerp(Vector2(x, 1280), (Page.BEYOND.end.y - vanish.y) / (1280 - vanish.y))
 		draw_line(top, bottom, WOOD_GRAIN, 2.0, true)
-	draw_rect(Rect2(0, FLOOR_Y - 16, 720, 16), Color.WHITE)
-	Doodle.line(self, Vector2(0, FLOOR_Y - 16), Vector2(720, FLOOR_Y - 16), Doodle.INK, 2.0, 1)
-	Doodle.line(self, Vector2(0, FLOOR_Y), Vector2(720, FLOOR_Y), Doodle.INK, 2.5, 2)
+	var left := Page.BEYOND.position.x
+	var right := Page.BEYOND.end.x
+	draw_rect(Rect2(left, FLOOR_Y - 16, right - left, 16), Color.WHITE)
+	Doodle.line(self, Vector2(left, FLOOR_Y - 16), Vector2(right, FLOOR_Y - 16), Doodle.INK, 2.0, 1)
+	Doodle.line(self, Vector2(left, FLOOR_Y), Vector2(right, FLOOR_Y), Doodle.INK, 2.5, 2)
 
 
 ## The lit sign above the door showing your highest title, like an elevator's floor number.
@@ -460,7 +463,7 @@ func _draw_settings() -> void:
 
 
 func _draw_reset_confirm() -> void:
-	draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.7))
+	draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.7))
 	Doodle.sticky_note(self, Vector2(360, 640), 420, " ", 8)
 	Doodle.text(self, "Are you sure?", Vector2(360, 560), 40, Doodle.INK)
 	Doodle.text(self, "This forgets your titles and finds.", Vector2(360, 615), 22, Doodle.PENCIL)

@@ -64,7 +64,7 @@ func ready_for_taps() -> bool:
 func _draw() -> void:
 	var stats := game.stats
 	var won: bool = not game.message_lost
-	draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.75))
+	draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.75))
 	draw_rect(Rect2(SHEET.position + Vector2(7, 9), SHEET.size), Doodle.SHADOW)
 	draw_rect(SHEET, Color.WHITE)
 	draw_rect(SHEET, Doodle.INK, false, 2.5)

@@ -328,7 +328,7 @@ func tap(spot: Vector2) -> void:
 # Everything below only draws.
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 720, 1280), Doodle.PAPER)
+	draw_rect(Page.BEYOND, Doodle.PAPER)
 	Doodle.notebook_page(self)
 	draw_rect(Rect2(CARD.position + Vector2(6, 8), CARD.size), Doodle.SHADOW)
 	draw_rect(CARD, Color.WHITE)

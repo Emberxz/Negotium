@@ -264,7 +264,7 @@ func _swipe() -> void:
 	var end := start + (aim - Game.THROW_SPOT) / Game.AIM_SCALE * 0.05  # A swipe this quick counts as 0.05 s.
 	game._unhandled_input(_button(start, true))
 	var motion := InputEventMouseMotion.new()
-	motion.position = start.lerp(end, 0.5) + Vector2(randf_range(-60, 60), 0)
+	motion.position = start.lerp(end, 0.5) + Page.origin + Vector2(randf_range(-60, 60), 0)
 	game._unhandled_input(motion)
 	if randf() < 0.97:  # Sometimes the finger stays down.
 		game._unhandled_input(_button(end, false))
@@ -279,7 +279,7 @@ func _button(spot: Vector2, pressed: bool) -> InputEventMouseButton:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = pressed
-	event.position = spot
+	event.position = spot + Page.origin
 	return event
 
 

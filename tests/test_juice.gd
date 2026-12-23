@@ -19,4 +19,4 @@ func run_tests() -> void:
 	check(juice.nudge_left > 0.0, "a big merge nudges the page")
 	await wait_for(func(): return juice.scraps.is_empty() and juice.pops.is_empty() and juice.stamp_age < 0.0)
 	check(juice.scraps.is_empty() and ball.squash == 0.0, "scraps fall away and the ball is round again")
-	check(root.canvas_transform == Transform2D.IDENTITY, "the page comes back to where it was")
+	check(root.canvas_transform == Transform2D(0.0, Page.origin), "the page comes back to where it was")
