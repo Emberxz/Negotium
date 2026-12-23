@@ -133,7 +133,8 @@ func _tap_collection(spot: Vector2) -> void:
 			tab = Collection.TABS[i]
 	var entries := Collection.entries(tab)
 	for i in entries.size():
-		if _cell_rect(i).has_point(spot) and Collection.found(entries[i].id):
+		# An award you haven't earned still opens, to say how to earn it.
+		if _cell_rect(i).has_point(spot) and (Collection.found(entries[i].id) or entries[i].kind == "Award"):
 			shown_entry = entries[i]
 
 
@@ -151,7 +152,14 @@ func _tab_rect(index: int) -> Rect2:
 
 
 func _cell_rect(index: int) -> Rect2:
-	return Rect2(Vector2(GRID_LEFT + (index % COLUMNS) * (CELL.x + 4), GRID_TOP + (index / COLUMNS) * CELL.y), CELL)
+	var k := _cell_scale()
+	var columns := COLUMNS if k == 1.0 else COLUMNS + 1
+	return Rect2(Vector2(GRID_LEFT + (index % columns) * (CELL.x + 4) * k, GRID_TOP + (index / columns) * CELL.y * k), CELL * k)
+
+
+## A tab with more than 7 rows of frames shrinks them to fit one more in each row, so they all stay on the page.
+func _cell_scale() -> float:
+	return 1.0 if Collection.entries(tab).size() <= COLUMNS * 7 else float(COLUMNS) / (COLUMNS + 1)
 
 
 func _draw() -> void:
@@ -419,9 +427,10 @@ func _draw_collection() -> void:
 		_draw_entry_card(shown_entry)
 
 
-## One picture frame: the thing's drawing if found, a padlock if locked, or a covered "?" for a secret.
+## One picture frame: the thing's drawing if found, a padlock if locked, or a covered "?" for a secret award.
 func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
-	var frame := Rect2(cell.position + Vector2((cell.size.x - FRAME) / 2, 0), Vector2(FRAME, FRAME))
+	var side := FRAME * cell.size.x / CELL.x
+	var frame := Rect2(cell.position + Vector2((cell.size.x - side) / 2, 0), Vector2(side, side))
 	var found := Collection.found(entry.id)
 	draw_rect(Rect2(frame.position + Vector2(3, 4), frame.size), Doodle.SHADOW)
 	draw_rect(frame, WOOD_EDGE)
@@ -432,12 +441,15 @@ func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
 	var center := inside.get_center()
 	if found:
 		_draw_entry_picture(entry, center, seed)
-	elif entry.kind == "Secret":
+	elif entry.kind == "Award":
+		Awards.ribbon(self, center - Vector2(0, 8), 20)
+		draw_rect(inside, Color(LOCKED_GRAY, 0.8))  # Faded until you earn it.
+	elif entry.kind == "Secret award":
 		Doodle.text(self, "?", center, 44, Doodle.PENCIL)
 	else:  # A padlock.
 		draw_arc(center + Vector2(0, -6), 10, PI, TAU, 10, Doodle.PENCIL, 3.0, true)
 		draw_rect(Rect2(center + Vector2(-14, -6), Vector2(28, 22)), Doodle.PENCIL)
-	var label: String = entry.name if found or entry.kind == "Title" else "???"
+	var label: String = entry.name if found or entry.kind in ["Title", "Award"] else "???"
 	Doodle.text(self, label, Vector2(cell.get_center().x, frame.end.y + 16), Doodle.fitting_size(label, 15, cell.size.x - 6),
 			Doodle.INK if found else Doodle.PENCIL)
 
@@ -455,6 +467,7 @@ func _draw_entry_picture(entry: Dictionary, center: Vector2, seed: int) -> void:
 			for y in [-10.0, -2.0, 6.0]:
 				draw_line(center + Vector2(-18, y), center + Vector2(10, y), Color(Doodle.INK, 0.5), 1.5)
 			draw_circle(center + Vector2(18, 12), 7, Doodle.RED_PEN)
+		"Award", "Secret award": Awards.ribbon(self, center - Vector2(0, 8), 20)
 		"Title":
 			var plate := Rect2(center - Vector2(32, 12), Vector2(64, 24))
 			draw_rect(plate, Doodle.GOLD)

@@ -26,7 +26,7 @@ static func flip(key: String) -> void:
 ## Forgets your career and everything you've found. Your switches stay as they are.
 static func reset_save() -> void:
 	var save := _load()
-	for section in ["career", Collection.SECTION]:
+	for section in ["career", Collection.SECTION, Awards.SECTION]:
 		if save.has_section(section):
 			save.erase_section(section)
 	save.save(Career.save_path)

@@ -700,15 +700,15 @@ func _run() -> void:
 	Career.remember_title(2)
 	_check(Career.last_title() == 2, "the title you picked last is remembered for the door")
 
-	# The Hall of fame: everything in the game today counts as found, titles up to your best, no secrets yet.
+	# The Hall of fame: everything in the game today counts as found, titles up to your best, awards once earned.
 	var items := Catalog.ITEMS.size() + Catalog.UPGRADES.size()
-	var everything := items + Catalog.BOSSES.size() + Career.TITLES.size() + Collection.SECRET_COUNT
-	_check(Collection.total() == everything, "the collection lists every item, boss, title and secret")
+	var everything := items + Catalog.BOSSES.size() + Career.TITLES.size() + Awards.LIST.size()
+	_check(Collection.total() == everything, "the collection lists every item, boss, title and award")
 	_check(Collection.found_count() == items + Catalog.BOSSES.size() + 6, "found counts items, bosses, and titles up to Director")
-	Collection.unlock("secret:1")
-	Collection.unlock("secret:1")
+	Collection.unlock("award:clean")
+	Collection.unlock("award:clean")
 	_check(Collection.found_count() == items + Catalog.BOSSES.size() + 7 and Collection.unlocked().size() == 1,
-			"unlocking a secret counts once")
+			"unlocking an award counts once")
 
 	# The hallway: tap the thermostat for settings, pull the fire alarm, and confirm before the save is wiped.
 	var home: Home = load("res://game/home.tscn").instantiate()

@@ -174,6 +174,7 @@ var run_over := false
 var message := ""  # The heading on the report shown when the run ends.
 var message_lost := false  # The run ended in a loss, so the heading is in red.
 var stats := RunStats.new()  # What you did this run.
+var awards := Awards.new()  # Watches for awards you earn.
 var report := RunReport.new()  # The sheet shown when the run ends.
 var leaving := false  # The "Head to the hallway?" note is up and the run is paused.
 var hallway: CanvasLayer  # The hallway, open over the paused run. Null when you're at work.
@@ -197,6 +198,7 @@ func _ready() -> void:
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
 	add_child(stats)
+	add_child(awards)
 	add_child(report)
 	leave_input.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	leave_input.set_script(preload("res://game/leave_input.gd"))

@@ -11,6 +11,7 @@ const GROW_SECONDS := 0.9  # The bars take this long to be drawn in.
 const FACTS_TOP := 510.0
 const FACT_STEP := 62.0
 const DESK_TOP := 790.0
+const AWARDS_TOP := 895.0
 const IGNORE_TAPS := 0.6  # So a throw's last tap doesn't close the report before you've seen it.
 
 var game: Game
@@ -68,6 +69,7 @@ func _draw() -> void:
 	_draw_graph(stats.days)
 	_draw_facts(stats)
 	_draw_desk()
+	_draw_awards()
 	draw_rect(Rect2(AGAIN.position + Vector2(3, 5), AGAIN.size), Doodle.SHADOW)
 	draw_rect(AGAIN, Doodle.HIGHLIGHTERS[1])
 	draw_rect(AGAIN, Doodle.INK, false, 2.5)
@@ -128,6 +130,21 @@ func _draw_desk() -> void:
 		DeskDoodles.desk_item(self, game.desk_items[i].title, center, minf(76.0, step - 8), i)
 	if count:
 		Doodle.line(self, Vector2(110, DESK_TOP + 52), Vector2(610, DESK_TOP + 52), Doodle.INK, 2.5, 3)
+
+
+## Awards earned this run, up to 3 by name.
+func _draw_awards() -> void:
+	var names := game.awards.earned_this_run
+	if names.is_empty():
+		return
+	Doodle.text(self, "New awards", Vector2(360, AWARDS_TOP), 20, Doodle.PENCIL)
+	var shown := names.slice(-3)  # The latest ones, which are usually the hardest.
+	for i in shown.size():
+		var center := Vector2(360 + (i - (shown.size() - 1) / 2.0) * 185, AWARDS_TOP + 48)
+		Awards.ribbon(self, center, 22)
+		Doodle.text(self, shown[i], center + Vector2(0, 56), Doodle.fitting_size(shown[i], 20, 175), Doodle.INK)
+	if names.size() > shown.size():
+		Doodle.text(self, "and %d more" % (names.size() - shown.size()), Vector2(360, AWARDS_TOP + 132), 17, Doodle.PENCIL)
 
 
 ## 12345 as "12,345".

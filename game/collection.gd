@@ -1,15 +1,13 @@
 class_name Collection
-## The Hall of fame: every item, boss, title and secret, and which ones you've found.
-## Real unlocks are one list of ids in the save ("item:Stapler", "secret:1"), so new unlocks and
-## achievements only need new entries. Until those exist, everything in the game today counts as found,
-## titles count once you've reached them, and secrets stay covered.
+## The Hall of fame: every item, boss, title and award, and which ones you've found.
+## Real unlocks are one list of ids in the save ("award:clean"), so new unlocks only need new
+## entries. Items and bosses all count as found, titles count once you've reached them, and awards once earned (see Awards).
 
 const SECTION := "collection"
-const TABS := ["Items", "Bosses", "Titles", "Secrets"]
-const SECRET_COUNT := 4  # Placeholders until real secrets exist.
+const TABS := ["Items", "Bosses", "Titles", "Awards"]
 
 
-## Every entry on a tab, in order, as {id, name, kind, about, item}. Item is null for titles and secrets.
+## Every entry on a tab, in order, as {id, name, kind, about, item}. Item is null for titles and awards.
 static func entries(tab: String) -> Array:
 	var list := []
 	match tab:
@@ -22,9 +20,10 @@ static func entries(tab: String) -> Array:
 		"Titles":
 			for i in Career.TITLES.size():
 				list.append({id = "title:" + Career.TITLES[i], name = Career.TITLES[i], kind = "Title", about = Career.RULES[i], item = null})
-		"Secrets":
-			for i in SECRET_COUNT:
-				list.append({id = "secret:%d" % (i + 1), name = "???", kind = "Secret", about = "", item = null})
+		"Awards":
+			for award in Awards.LIST:
+				list.append({id = Awards.PREFIX + award.id, name = award.name, kind = "Secret award" if award.secret else "Award",
+						about = award.about, item = null})
 	return list
 
 
