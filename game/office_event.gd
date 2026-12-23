@@ -10,6 +10,7 @@ extends Node2D
 const DAY := 1  # Tuesday.
 const LOTTERY_PRICE := 3
 const LOTTERY_PRIZE := 9
+const COFFEE_PRICE := 4
 const BET_NUMBER := 16
 const BET_WIN := 6
 const BET_LOSS := 3
@@ -193,7 +194,7 @@ func next_day() -> void:
 func possible(id: String) -> bool:
 	match id:
 		"lottery": return game.clips >= LOTTERY_PRICE
-		"coffee": return game.clips >= 4
+		"coffee": return game.clips >= COFFEE_PRICE
 		"bet": return game.clips >= BET_LOSS
 		"swap": return not game.desk_items.is_empty()
 		"intern": return not game.memos.is_empty()
@@ -246,7 +247,7 @@ func choose(a: bool) -> void:
 			game.memos.remove_at(0)
 			game.clips += 5
 		["coffee", true]:
-			game.clips -= 4
+			game.clips -= COFFEE_PRICE
 			pending = {synergy = 1.0, note = "Good coffee: +1 Synergy"}
 		["video", true]:
 			var course: Item = Catalog.new_items().filter(func(item): return item.kind == "Training").pick_random()
