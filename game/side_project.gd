@@ -21,7 +21,7 @@ const GOALS := {
 }
 const DOT_MAKERS := ["Hole Punch", "Paper Shredder", "Confetti"]
 const TIDY_BALLS := 4
-const NOTE := Rect2(606, 462, 106, 176)  # Right of the bin, clear of even a Bigger Bin, above the throwing area.
+const NOTE := Rect2(606, 600, 106, 176)  # Low enough that the narrowing bin leaves a gap, even a Bigger Bin.
 
 var game: Game
 var offering := true  # Tests turn this off, so a goal never pays clips in the middle of another check.
