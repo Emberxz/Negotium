@@ -33,6 +33,10 @@ static func desk_item(canvas: CanvasItem, title: String, center: Vector2, size: 
 		"Org Chart": _org_chart(canvas, seed)
 		"Overtime Slip": _time_card(canvas, seed)
 		"Water Cooler": _water_cooler(canvas, seed)
+		"Magnifying Glass": _magnifying_glass(canvas, seed)
+		"Paper Shredder": _shredder(canvas, seed)
+		"Metronome": _metronome(canvas, seed)
+		"Stress Ball": _stress_ball(canvas, seed)
 		_:
 			canvas.draw_set_transform(Vector2.ZERO)
 			Doodle.sticky_note(canvas, center, size, title, seed)
@@ -239,6 +243,50 @@ static func _water_cooler(canvas: CanvasItem, seed: int) -> void:
 	Doodle.line(canvas, Vector2(-14, 24), Vector2(14, 24), Doodle.INK, 2.0, seed + 5)  # Drip tray.
 	# A paper cone cup on the side.
 	_shape(canvas, PackedVector2Array([Vector2(28, 26), Vector2(44, 26), Vector2(36, 42)]), Color.WHITE, seed + 6, 2.0)
+
+
+static func _magnifying_glass(canvas: CanvasItem, seed: int) -> void:
+	_shape(canvas, PackedVector2Array([Vector2(8, 10), Vector2(18, 2), Vector2(44, 34), Vector2(34, 43)]), CLAY, seed)
+	_oval(canvas, Vector2(-10, -14), Vector2(32, 32), METAL, seed + 1, 4.0)
+	_oval(canvas, Vector2(-10, -14), Vector2(24, 24), WATER, seed + 2, 2.0)
+	for spot in [Vector2(-18, -10), Vector2(-4, -4)]:  # Two dots, looking big under the glass.
+		_oval(canvas, spot, Vector2(6, 6), Color.WHITE, seed + 3, 2.0)
+	canvas.draw_arc(Vector2(-10, -14), 17, PI * 1.1, PI * 1.45, 8, Color.WHITE, 4.0, true)
+
+
+static func _shredder(canvas: CanvasItem, seed: int) -> void:
+	_shape(canvas, _rect(-18, -46, 18, -20), Color.WHITE, seed + 1, 2.0)  # A sheet going in.
+	for y in [-39.0, -32.0]:
+		canvas.draw_line(Vector2(-11, y), Vector2(11, y), Color(Doodle.INK, 0.5), 1.5)
+	_shape(canvas, _rect(-40, -22, 40, -2), STEEL, seed)
+	canvas.draw_line(Vector2(-24, -17), Vector2(24, -17), Doodle.INK, 3.0)
+	for i in 8:  # Strips coming out into the basket.
+		var x := -28.0 + i * 8
+		canvas.draw_line(Vector2(x, -2), Vector2(x + (3 if i % 2 else -3), 22), Doodle.INK, 2.0)
+	_shape(canvas, PackedVector2Array([Vector2(-36, 14), Vector2(36, 14), Vector2(30, 43), Vector2(-30, 43)]), METAL, seed + 2)
+	canvas.draw_circle(Vector2(31, -12), 3.5, Doodle.RED_PEN)
+
+
+static func _metronome(canvas: CanvasItem, seed: int) -> void:
+	_shape(canvas, PackedVector2Array([Vector2(-12, -44), Vector2(12, -44), Vector2(32, 42), Vector2(-32, 42)]), CLAY, seed)
+	_shape(canvas, PackedVector2Array([Vector2(-7, -34), Vector2(7, -34), Vector2(17, 16), Vector2(-17, 16)]), MANILA, seed + 1, 2.0)
+	for i in 5:
+		canvas.draw_line(Vector2(-4, -26 + i * 9), Vector2(4, -26 + i * 9), Color(Doodle.INK, 0.6), 1.5)
+	canvas.draw_line(Vector2(0, 22), Vector2(28, -38), Doodle.INK, 3.5)  # The ticking arm.
+	_shape(canvas, PackedVector2Array([Vector2(16, -24), Vector2(28, -18), Vector2(24, -10), Vector2(12, -16)]), METAL, seed + 2, 2.0)
+	canvas.draw_circle(Vector2(0, 26), 4, Doodle.INK)
+
+
+static func _stress_ball(canvas: CanvasItem, seed: int) -> void:
+	_oval(canvas, Vector2(0, 10), Vector2(37, 32), Doodle.HIGHLIGHTERS[3], seed)
+	for side in [-1.0, 1.0]:  # Squeezed: a tired face.
+		canvas.draw_polyline(PackedVector2Array([Vector2(side * 19, -3), Vector2(side * 9, 2), Vector2(side * 19, 7)]),
+				Doodle.INK, 3.0)
+	Doodle.arc(canvas, Vector2(0, 24), Vector2(10, 6), PI * 1.1, PI * 1.9, Doodle.INK, 3.0, seed + 1)
+	for side in [-1.0, 1.0]:
+		for i in 3:
+			var out := Vector2(side, (i - 1) * 0.5).normalized()
+			canvas.draw_line(Vector2(0, 10) + out * 42, Vector2(0, 10) + out * 49, Doodle.PENCIL, 2.0)
 
 
 ## Fills these points and outlines them in wobbly pen.

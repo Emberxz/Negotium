@@ -36,8 +36,8 @@ const TAB_SIZE := Vector2(140, 48)
 const GRID_TOP := 300.0
 const GRID_LEFT := 64.0
 const COLUMNS := 6
-const CELL := Vector2(100, 124)
-const FRAME := 88.0
+const CELL := Vector2(100, 106)  # Short enough for 9 rows of items.
+const FRAME := 82.0
 
 const WOOD := Color("f4e8d2")
 const WOOD_EDGE := Color("e6d2ae")
@@ -157,9 +157,9 @@ func _cell_rect(index: int) -> Rect2:
 	return Rect2(Vector2(GRID_LEFT + (index % columns) * (CELL.x + 4) * k, GRID_TOP + (index / columns) * CELL.y * k), CELL * k)
 
 
-## A tab with more than 7 rows of frames shrinks them to fit one more in each row, so they all stay on the page.
+## A tab with more than 9 rows of frames shrinks them to fit one more in each row, so they all stay on the page.
 func _cell_scale() -> float:
-	return 1.0 if Collection.entries(tab).size() <= COLUMNS * 7 else float(COLUMNS) / (COLUMNS + 1)
+	return 1.0 if Collection.entries(tab).size() <= COLUMNS * 9 else float(COLUMNS) / (COLUMNS + 1)
 
 
 func _draw() -> void:
@@ -450,7 +450,7 @@ func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
 		draw_arc(center + Vector2(0, -6), 10, PI, TAU, 10, Doodle.PENCIL, 3.0, true)
 		draw_rect(Rect2(center + Vector2(-14, -6), Vector2(28, 22)), Doodle.PENCIL)
 	var label: String = entry.name if found or entry.kind in ["Title", "Award"] else "???"
-	Doodle.text(self, label, Vector2(cell.get_center().x, frame.end.y + 16), Doodle.fitting_size(label, 15, cell.size.x - 6),
+	Doodle.text(self, label, Vector2(cell.get_center().x, frame.end.y + 13), Doodle.fitting_size(label, 15, cell.size.x - 6),
 			Doodle.INK if found else Doodle.PENCIL)
 
 

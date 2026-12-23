@@ -29,6 +29,11 @@ const ITEMS := [
 	preload("res://game/items/budget_approval.gd"),
 	preload("res://game/items/happy_hour.gd"),
 	preload("res://game/items/clean_sweep.gd"),
+	# The dot build and the chain build.
+	preload("res://game/items/magnifying_glass.gd"),
+	preload("res://game/items/paper_shredder.gd"),
+	preload("res://game/items/metronome.gd"),
+	preload("res://game/items/stress_ball.gd"),
 	# Training.
 	preload("res://game/items/filing_101.gd"),
 	preload("res://game/items/spreadsheet_training.gd"),

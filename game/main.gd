@@ -422,7 +422,15 @@ func day_quota() -> int:
 
 ## What a merge scores once the chain multiplies it. Calculator uses this too, so its bonus grows with the chain.
 func chain_points(ball: Ball) -> int:
-	return ceili(merge_points(ball) * maxi(chain, 1) * (boss.merge_times() if boss else 1.0))
+	return ceili(merge_points(ball) * chain_times() * (boss.merge_times() if boss else 1.0))
+
+
+## The chain multiplier: x1, x2, x3... plus a Metronome's head start.
+func chain_times() -> int:
+	var times := maxi(chain, 1)
+	for item in _working_items():
+		times += item.chain_bonus()
+	return times
 
 
 ## How long a chain waits for the next merge. Newton's Cradle makes it longer.
@@ -435,7 +443,10 @@ func chain_seconds() -> float:
 
 ## What a ball's merge scores before the chain: its number, or a tenth of it for a tiny dot.
 func merge_points(ball: Ball) -> int:
-	return ceili(ball.number * DOT_SCORE) if ball.dot else ball.number
+	var points := ceili(ball.number * DOT_SCORE) if ball.dot else ball.number
+	for item in _working_items():
+		points = item.merge_points(self, ball, points)
+	return points
 
 
 ## The left and right edges of the bin's mouth. The Merger pushes them in.
@@ -1700,7 +1711,7 @@ func _draw_chain() -> void:
 	var width := 220.0 * chain_left / chain_seconds()
 	overlay.draw_line(CHAIN_SPOT + Vector2(-width / 2.0, 14), CHAIN_SPOT + Vector2(width / 2.0, 14),
 			Color(Doodle.HIGHLIGHTERS[1], 0.9), 14.0)
-	Doodle.text(overlay, "CHAIN x%d" % chain, CHAIN_SPOT, 34 + mini(chain, 8) * 3, Doodle.RED_PEN)
+	Doodle.text(overlay, "CHAIN x%d" % chain_times(), CHAIN_SPOT, 34 + mini(chain, 8) * 3, Doodle.RED_PEN)
 
 
 ## The index card saying what an item does. An open memo's card has room for its Use button.

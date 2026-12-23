@@ -41,6 +41,16 @@ func on_merge(_game: Game, _ball: Ball, _parts: Array) -> void:
 	pass
 
 
+## What a ball's merge scores before the chain, given what it would score without this item.
+func merge_points(_game: Game, _ball: Ball, points: int) -> int:
+	return points
+
+
+## Extra added to the chain multiplier.
+func chain_bonus() -> int:
+	return 0
+
+
 ## Every physics step while a day is going.
 func on_physics(_game: Game, _delta: float) -> void:
 	pass
