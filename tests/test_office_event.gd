@@ -48,6 +48,7 @@ func run_tests() -> void:
 	check(game.day == 3 and game.desk_items.size() + game.memos.size() + game.courses.size() + game.special_papers.size() >= count + 1,
 			"for a second pick")
 
+	game.desk_items.clear()  # The overtime picks could be a Piggy Bank, which pays clips.
 	game.clips = 5
 	_event("bet", true)
 	game.output = game.day_quota()
