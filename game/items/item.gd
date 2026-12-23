@@ -61,6 +61,11 @@ func chain_seconds(_game: Game, seconds: float) -> float:
 	return seconds
 
 
+## What this desk item adds to Synergy, before anything multiplies it.
+func synergy_add(_game: Game) -> float:
+	return 0.0
+
+
 ## What this desk item multiplies Synergy by.
 func synergy_times(_game: Game) -> float:
 	return 1.0

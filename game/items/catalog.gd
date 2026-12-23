@@ -34,6 +34,11 @@ const ITEMS := [
 	preload("res://game/items/paper_shredder.gd"),
 	preload("res://game/items/metronome.gd"),
 	preload("res://game/items/stress_ball.gd"),
+	# The big ball build and the many-small build.
+	preload("res://game/items/paperweight.gd"),
+	preload("res://game/items/trophy.gd"),
+	preload("res://game/items/rolodex.gd"),
+	preload("res://game/items/abacus.gd"),
 	# Training.
 	preload("res://game/items/filing_101.gd"),
 	preload("res://game/items/spreadsheet_training.gd"),

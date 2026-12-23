@@ -39,6 +39,7 @@ const PICKS := {
 	"Closing Time": 4, "Paper Airplane": 4, "Second Inbox": 4, "Neat Freak": 3, "Envelope of 1s": 3,
 	"Clean Sweep": 3, "Supply Closet": 3, "Window Office": 2, "Confetti": 2, "Gear": 2, "Hole Punch": 2,
 	"Shred": 0, "Bulk Discount": 4,
+	"Paperweight": 8, "Trophy": 7, "Rolodex": 8, "Abacus": 7,
 	"Metronome": 9, "Stress Ball": 6, "Magnifying Glass": 4, "Paper Shredder": 3,
 }
 

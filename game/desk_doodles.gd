@@ -33,6 +33,10 @@ static func desk_item(canvas: CanvasItem, title: String, center: Vector2, size: 
 		"Org Chart": _org_chart(canvas, seed)
 		"Overtime Slip": _time_card(canvas, seed)
 		"Water Cooler": _water_cooler(canvas, seed)
+		"Paperweight": _paperweight(canvas, seed)
+		"Trophy": _trophy(canvas, seed)
+		"Rolodex": _rolodex(canvas, seed)
+		"Abacus": _abacus(canvas, seed)
 		"Magnifying Glass": _magnifying_glass(canvas, seed)
 		"Paper Shredder": _shredder(canvas, seed)
 		"Metronome": _metronome(canvas, seed)
@@ -287,6 +291,55 @@ static func _stress_ball(canvas: CanvasItem, seed: int) -> void:
 		for i in 3:
 			var out := Vector2(side, (i - 1) * 0.5).normalized()
 			canvas.draw_line(Vector2(0, 10) + out * 42, Vector2(0, 10) + out * 49, Doodle.PENCIL, 2.0)
+
+
+static func _paperweight(canvas: CanvasItem, seed: int) -> void:
+	for i in 3:  # A few loose sheets it's holding down.
+		_shape(canvas, _rect(-44 + i * 3, 38 - i * 5, 40 + i * 2, 43 - i * 5), Color.WHITE, seed + 5 + i, 1.5)
+	var dome := PackedVector2Array()
+	for i in 17:
+		dome.append(Vector2(0, 28) + Vector2.from_angle(PI + PI * i / 16.0) * Vector2(34, 46))
+	_shape(canvas, dome, WATER, seed)
+	for i in 5:  # A flower sealed in the glass.
+		_oval(canvas, Vector2(0, 8) + Vector2.from_angle(TAU * i / 5.0) * 9, Vector2(6, 6), Doodle.HIGHLIGHTERS[2], seed + i, 1.5)
+	_oval(canvas, Vector2(0, 8), Vector2(5, 5), Doodle.HIGHLIGHTERS[1], seed, 1.5)
+	canvas.draw_arc(Vector2(0, 20), 27, PI * 1.12, PI * 1.38, 8, Color.WHITE, 4.0, true)
+
+
+static func _trophy(canvas: CanvasItem, seed: int) -> void:
+	for side in [-1.0, 1.0]:
+		Doodle.arc(canvas, Vector2(side * 24, -24), Vector2(14, 13), -PI / 2, PI * 1.5, Doodle.INK, 3.0, seed)
+	_shape(canvas, PackedVector2Array([Vector2(-26, -42), Vector2(26, -42), Vector2(20, -10), Vector2(8, 4),
+			Vector2(-8, 4), Vector2(-20, -10)]), Doodle.GOLD, seed)
+	_shape(canvas, _rect(-5, 4, 5, 22), Doodle.GOLD, seed + 1, 2.0)
+	_shape(canvas, _rect(-24, 22, 24, 43), CLAY, seed + 2)
+	_shape(canvas, _rect(-13, 28, 13, 37), Doodle.GOLD_SHINE, seed + 3, 1.5)
+	canvas.draw_line(Vector2(-16, -34), Vector2(-11, -12), Color.WHITE, 4.0)
+
+
+static func _rolodex(canvas: CanvasItem, seed: int) -> void:
+	_shape(canvas, _rect(-36, 30, 36, 43), STEEL, seed)
+	for i in 5:  # Cards fanned round the spindle, each with a colored tab.
+		var out := Vector2.from_angle(-PI / 2 + (i - 2) * 0.42)
+		var side := out.orthogonal() * 22
+		var foot := Vector2(0, 22)
+		_shape(canvas, PackedVector2Array([foot + side * 0.7, foot + out * 56 + side, foot + out * 56 - side,
+				foot - side * 0.7]), Color.WHITE, seed + 1 + i, 2.0)
+		canvas.draw_line(foot + out * 50 - side * 0.5, foot + out * 50 + side * 0.3, Doodle.HIGHLIGHTERS[1 + i].darkened(0.15), 6.0)
+	for x in [-30.0, 30.0]:
+		_oval(canvas, Vector2(x, 20), Vector2(10, 10), METAL, seed + 9)
+
+
+static func _abacus(canvas: CanvasItem, seed: int) -> void:
+	_shape(canvas, _rect(-44, -36, 44, 42), CLAY, seed)
+	_shape(canvas, _rect(-36, -28, 36, 34), Color.WHITE, seed + 1, 2.0)
+	for row in 4:
+		var y := -18.0 + row * 14
+		canvas.draw_line(Vector2(-36, y), Vector2(36, y), Doodle.INK, 1.5)
+		var left: int = [2, 4, 1, 3][row]  # Beads pushed to each end.
+		for i in 5:
+			var x := -29.0 + i * 10 if i < left else -11.0 + i * 10
+			_oval(canvas, Vector2(x, y), Vector2(4.5, 6), Doodle.HIGHLIGHTERS[1 + row], seed + 2 + i, 2.0)
 
 
 ## Fills these points and outlines them in wobbly pen.

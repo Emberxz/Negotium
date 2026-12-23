@@ -516,10 +516,12 @@ func memo_slots() -> int:
 	return MEMO_SLOTS + (1 if owns("Second Inbox") else 0)
 
 
-## Synergy multiplies Output. It starts at 1, Training adds to it, and some desk items multiply it.
+## Synergy multiplies Output. It starts at 1, Training and some desk items add to it, and others multiply it.
 ## Multipliers stack on each other, so a good build gets to big numbers fast, like Balatro's x Mult.
 func synergy() -> float:
 	var total := 1.0 + synergy_today
+	for item in working_desk():
+		total += item.synergy_add(self)  # Every add counts before any multiply, so the order on your desk doesn't matter.
 	for item in working_desk():
 		total *= item.synergy_times(self)
 	return total
