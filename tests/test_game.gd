@@ -702,7 +702,7 @@ func _run() -> void:
 
 	# The Hall of fame: everything in the game today counts as found, titles up to your best, awards once earned.
 	var items := Catalog.ITEMS.size() + Catalog.UPGRADES.size()
-	var everything := items + Catalog.BOSSES.size() + Career.TITLES.size() + Awards.LIST.size()
+	var everything := items + Catalog.BOSSES.size() + Career.TITLES.size() + Catalog.PAIRS.size() + Awards.LIST.size()
 	_check(Collection.total() == everything, "the collection lists every item, boss, title and award")
 	_check(Collection.found_count() == items + Catalog.BOSSES.size() + 6, "found counts items, bosses, and titles up to Director")
 	Collection.unlock("award:clean")

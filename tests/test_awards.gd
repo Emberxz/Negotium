@@ -6,7 +6,7 @@ func run_tests() -> void:
 	spawn_twins(32)
 	await wait_for(func(): return _has("ball_64"))
 	check(_has("ball_64") and not _has("ball_256"), "making a 64 earns Big paper and nothing bigger")
-	check(game.awards.waiting[0].id == "ball_64", "its slip shows")
+	check(game.awards.waiting[0].name == "Big paper", "its slip shows")
 	game.clock_out()
 	check(_has("first_day") and _has("early") and _has("clean"), "a met quota, 6 saved papers and 1 ball left each earn theirs")
 	var count: int = game.awards.earned_this_run.size()

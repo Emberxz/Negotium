@@ -141,7 +141,12 @@ func _earn(id: String) -> void:
 	for award in LIST:
 		if award.id == id:
 			earned_this_run.append(award.name)
-			waiting.append(award)
+			show_slip("Award earned", award.name)
+
+
+## Slides in a slip with these words, after any that are already waiting.
+func show_slip(heading: String, name: String) -> void:
+	waiting.append({heading = heading, name = name})
 
 
 func _save_papers() -> void:
@@ -174,7 +179,7 @@ func _draw_slip() -> void:
 	slip.draw_rect(SLIP, Color("fffdf5"))
 	slip.draw_rect(SLIP, Doodle.GOLD_EDGE, false, 2.5)
 	ribbon(slip, SLIP.position + Vector2(38, 28), 17)
-	slip.draw_string(Doodle.font(), SLIP.position + Vector2(72, 25), "Award earned", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Doodle.PENCIL)
+	slip.draw_string(Doodle.font(), SLIP.position + Vector2(72, 25), waiting[0].heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Doodle.PENCIL)
 	var name: String = waiting[0].name
 	slip.draw_string(Doodle.font(), SLIP.position + Vector2(72, 53), name, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			Doodle.fitting_size(name, 27, SLIP.size.x - 84), Doodle.INK)

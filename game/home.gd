@@ -32,7 +32,7 @@ const CONFIRM_YES := Rect2(180, 690, 170, 56)
 const CONFIRM_NO := Rect2(370, 690, 170, 56)
 
 const TAB_TOP := 225.0
-const TAB_SIZE := Vector2(140, 48)
+const TAB_SIZE := Vector2(114, 48)
 const GRID_TOP := 300.0
 const GRID_LEFT := 64.0
 const COLUMNS := 6
@@ -441,6 +441,10 @@ func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
 	var center := inside.get_center()
 	if found:
 		_draw_entry_picture(entry, center, seed)
+	elif entry.kind == "Perfect pair":  # One half drawn, to give you an idea.
+		DeskDoodles.desk_item(self, entry.item.needs[0], center - Vector2(16, 0), 38, seed)
+		Doodle.text(self, "?", center + Vector2(20, 0), 34, Doodle.PENCIL)
+		draw_rect(inside, Color(LOCKED_GRAY, 0.5))
 	elif entry.kind == "Award":
 		Awards.ribbon(self, center - Vector2(0, 8), 20)
 		draw_rect(inside, Color(LOCKED_GRAY, 0.8))  # Faded until you earn it.
@@ -467,6 +471,9 @@ func _draw_entry_picture(entry: Dictionary, center: Vector2, seed: int) -> void:
 			for y in [-10.0, -2.0, 6.0]:
 				draw_line(center + Vector2(-18, y), center + Vector2(10, y), Color(Doodle.INK, 0.5), 1.5)
 			draw_circle(center + Vector2(18, 12), 7, Doodle.RED_PEN)
+		"Perfect pair":
+			for i in 2:
+				DeskDoodles.desk_item(self, entry.item.needs[i], center + Vector2(-18 + 36 * i, 0), 38, seed + i)
 		"Award", "Secret award": Awards.ribbon(self, center - Vector2(0, 8), 20)
 		"Title":
 			var plate := Rect2(center - Vector2(32, 12), Vector2(64, 24))

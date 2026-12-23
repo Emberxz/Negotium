@@ -85,6 +85,22 @@ const BOSSES := [
 ]
 
 
+# Perfect pairs: two desk items that do something extra together.
+const PAIRS := [
+	preload("res://game/pairs/break_room.gd"),
+	preload("res://game/pairs/heavy_duty.gd"),
+	preload("res://game/pairs/number_crunchers.gd"),
+	preload("res://game/pairs/perfect_rhythm.gd"),
+	preload("res://game/pairs/fine_print.gd"),
+	preload("res://game/pairs/savings_plan.gd"),
+	preload("res://game/pairs/zen_garden.gd"),
+	preload("res://game/pairs/employee_of_the_month.gd"),
+	preload("res://game/pairs/night_shift.gd"),
+	preload("res://game/pairs/people_person.gd"),
+	preload("res://game/pairs/clean_exit.gd"),
+]
+
+
 ## A fresh copy of every item, so each run starts with no levels or counters carried over.
 static func new_items(scripts := ITEMS) -> Array[Item]:
 	var items: Array[Item] = []

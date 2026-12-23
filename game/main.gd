@@ -97,6 +97,8 @@ const BLANKS := 2  # Blank 1s a day from Senior Associate, doubled at CEO.
 const TITLE_ROW := Vector2(460, 70)  # One title's row on the clipboard.
 const CLIPBOARD := Rect2(110, 110, 500, 800)
 const CLOCK_IN := Rect2(230, 1090, 260, 76)
+const NOTES_SIZE := 18
+const NOTES_WIDTH := 625.0
 const NOTES_LINE_Y := 336.0  # The pencil line under the desk listing Training and special paper.
 const ITEM_NAME_Y := 285.0  # Each desk item's name, on the shelf's front edge.
 const SHELF := Rect2(66, 254, 460, 20)  # The shelf's top, from its back edge to its front edge.
@@ -170,6 +172,7 @@ var day_over := false
 var seconds_since_merge := 0.0
 var chain := 0  # Merges in the current chain. 0 once it has run out.
 var chain_left := 0.0  # Seconds until the chain runs out.
+var pairs: Array[Item] = []  # Every perfect pair. Only complete ones do anything (see working_pairs).
 var clips := 0  # Paper clips saved this run, to spend in the supply closet.
 var closet: Closet
 var carried := 0  # Papers saved by clocking out, waiting for tomorrow's stack.
@@ -233,6 +236,7 @@ func start_run() -> void:
 	special_papers.clear()
 	courses.clear()
 	upgrades.clear()
+	pairs = Catalog.new_items(Catalog.PAIRS)
 	clips = 0
 	picking_title = false
 	var bosses := Catalog.new_items(Catalog.BOSSES)
@@ -308,7 +312,7 @@ func start_day(index: int) -> void:
 	papers_left = stack.size()
 	_deal_paper()
 
-	for item in desk_items + memos + special_papers + courses + upgrades + week_bosses + wednesday_bosses:
+	for item in desk_items + memos + special_papers + courses + upgrades + pairs + week_bosses + wednesday_bosses:
 		item.today.clear()  # "Every Nth" counts start over each day.
 	for item in _working_items():
 		item.on_day_start(self)
@@ -334,6 +338,12 @@ func add_for_today(node: Node) -> void:
 ## The desk items that work today. Hiring Freeze sends the newest ones home.
 func working_desk() -> Array[Item]:
 	return desk_items.slice(0, maxi(0, desk_items.size() - (boss.desk_items_off() if boss else 0)))
+
+
+## The perfect pairs with both items on your desk and working today.
+func working_pairs() -> Array[Item]:
+	var desk := working_desk()
+	return pairs.filter(func(pair): return pair.complete(desk))
 
 
 ## A tiny paper dot dropped in at the mouth (Hole Punch, Confetti).
@@ -527,7 +537,7 @@ func synergy() -> float:
 	var total := 1.0 + synergy_today
 	for item in working_desk():
 		total += item.synergy_add(self)  # Every add counts before any multiply, so the order on your desk doesn't matter.
-	for item in working_desk():
+	for item in working_desk() + working_pairs():
 		total *= item.synergy_times(self)
 	return total
 
@@ -558,6 +568,8 @@ func can_clock_out() -> bool:
 func clock_out() -> void:
 	carried = mini(MOST_CARRIED, papers_left)
 	clocked_out = carried
+	for item in _working_items():
+		item.on_clock_out(self)
 	happened.emit("clock_out", {saved = carried})
 	stack.clear()
 	papers_left = 0
@@ -669,7 +681,12 @@ func owned_items() -> Array[Item]:
 ## Puts an item where it belongs: on your desk, with your memos, into your paper, or into Training.
 func take(item: Item) -> void:
 	match item.kind:
-		"Desk item": desk_items.append(item)
+		"Desk item":
+			desk_items.append(item)
+			for pair in pairs:
+				if item.title in pair.needs and pair.complete(desk_items):
+					Collection.unlock(Pair.PREFIX + pair.title)
+					awards.show_slip("Perfect pair!", pair.title)
 		"Memo": memos.append(item)
 		"Special paper": special_papers.append(item)
 		"Office upgrade": upgrades.append(item)
@@ -772,7 +789,7 @@ func _paper_of(ball: Ball) -> Array[Item]:
 ## Desk items, Training, and a Friday boss are always working. Memos wait to be tapped,
 ## special paper is in your stack, and office upgrades are checked by name.
 func _working_items() -> Array[Item]:
-	return working_desk() + courses + ([boss] if boss else [])
+	return working_desk() + working_pairs() + courses + ([boss] if boss else [])
 
 
 ## Papers in DULL_FIRST only do something next to other balls, so none is the first paper in hand.
@@ -1159,11 +1176,25 @@ func item_at(spot: Vector2) -> Item:
 func _pencil_notes() -> Array:
 	var notes := []
 	var x := 84.0
-	for item in courses + special_papers:
+	var listed := {}  # Title -> how many, so owning the same special paper twice is written once.
+	for item in special_papers:
+		listed[item.title] = listed.get(item.title, 0) + 1
+	for item in working_pairs() + courses + special_papers:
 		var words: String = "%s lv %d" % [item.title, item.level] if item.kind == "Training" else item.title
-		var width := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		if item.kind == "Special paper":
+			if listed[item.title] == 0:
+				continue
+			if listed[item.title] > 1:
+				words += " x%d" % listed[item.title]
+			listed[item.title] = 0
+		var width := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTES_SIZE).x
 		notes.append({item = item, words = words, rect = Rect2(x, NOTES_LINE_Y - 18, width, 24)})
 		x += width + 18
+	# A long list shrinks to stay on the page.
+	var fit := minf(1.0, NOTES_WIDTH / maxf(x - 84.0, 1.0))
+	for note in notes:
+		note.size = int(NOTES_SIZE * fit)
+		note.rect = Rect2(84.0 + (note.rect.position.x - 84.0) * fit, note.rect.position.y, note.rect.size.x * fit, note.rect.size.y)
 	return notes
 
 
@@ -1432,7 +1463,11 @@ func _draw_upgrades() -> void:
 		DeskDoodles.memo(self, _memo_slot(i), _memo_note_size(), title, 10 + i)
 
 	for note in _pencil_notes():
-		draw_string(font, note.rect.position + Vector2(0, 18), note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
+		if note.item is Pair:
+			var middle: float = note.rect.get_center().y + 1
+			draw_line(Vector2(note.rect.position.x - 4, middle), Vector2(note.rect.end.x + 4, middle), Color(Doodle.HIGHLIGHTERS[1], 0.9), 20.0)
+		draw_string(font, note.rect.position + Vector2(0, 18), note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size,
+				Doodle.INK if note.item is Pair else Doodle.PENCIL)
 	if shredding:
 		Doodle.text(self, "Tap a ball to promote it" if promoting else "Tap a ball to shred it", Vector2(360, 358), 26, Doodle.RED_PEN)
 

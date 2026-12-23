@@ -4,7 +4,7 @@ class_name Collection
 ## entries. Items and bosses all count as found, titles count once you've reached them, and awards once earned (see Awards).
 
 const SECTION := "collection"
-const TABS := ["Items", "Bosses", "Titles", "Awards"]
+const TABS := ["Items", "Bosses", "Titles", "Pairs", "Awards"]
 
 
 ## Every entry on a tab, in order, as {id, name, kind, about, item}. Item is null for titles and awards.
@@ -20,6 +20,10 @@ static func entries(tab: String) -> Array:
 		"Titles":
 			for i in Career.TITLES.size():
 				list.append({id = "title:" + Career.TITLES[i], name = Career.TITLES[i], kind = "Title", about = Career.RULES[i], item = null})
+		"Pairs":
+			for pair in Catalog.new_items(Catalog.PAIRS):
+				list.append({id = Pair.PREFIX + pair.title, name = pair.title, kind = pair.kind,
+						about = "%s + %s: %s" % [pair.needs[0], pair.needs[1], pair.about], item = pair})
 		"Awards":
 			for award in Awards.LIST:
 				list.append({id = Awards.PREFIX + award.id, name = award.name, kind = "Secret award" if award.secret else "Award",

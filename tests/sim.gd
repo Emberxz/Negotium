@@ -185,7 +185,7 @@ func _after_day() -> void:
 		var offers: Array = game.offers.duplicate()
 		offers.shuffle()  # Breaks ties at random.
 		if smart:
-			offers.sort_custom(func(a, b): return PICKS.get(a.title, 5) > PICKS.get(b.title, 5))
+			offers.sort_custom(func(a, b): return _worth(a) > _worth(b))
 		game.take(offers[0])
 	game.closet.next_day()
 	if game.closet.visible:
@@ -219,7 +219,7 @@ func _shop() -> void:
 
 
 func _wanted(item: Item) -> int:
-	return PICKS.get(item.title, 5)
+	return _worth(item)
 
 
 func _summary() -> void:
@@ -233,3 +233,8 @@ func _summary() -> void:
 		print("  Week %d: median score x%.2f of quota, missed %d of %d days" % [week, list[list.size() / 2], missed, list.size()])
 	if not keep_going:
 		print("  Runs ended in week: %s" % ", ".join(fails.keys().map(func(w): return "%d (%d)" % [w, fails[w]])))
+
+
+## How much the bot wants this item. The other half of a perfect pair is worth more.
+func _worth(item: Item) -> int:
+	return PICKS.get(item.title, 5) + (3 if item.goes_with(game.owned_items()).begins_with("perfect pair") else 0)

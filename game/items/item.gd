@@ -13,8 +13,13 @@ var level := 1  # Only Training uses this. Taking a course again raises its leve
 var today := {}  # Counts for "every Nth" effects. The game clears them every morning, so they never carry over.
 
 
-## "goes with Hole Punch" if something you own is part of the same build, or "".
+## "perfect pair: Stapler" if you own this item's other half, "goes with Hole Punch" if something you own is
+## part of the same build, or "".
 func goes_with(owned: Array) -> String:
+	for pair in Catalog.new_items(Catalog.PAIRS):
+		for other in owned:
+			if other.title != title and other.title == pair.partner(title):
+				return "perfect pair: " + other.title
 	for other in owned:
 		if other.title != title and tags.any(func(tag): return tag in other.tags):
 			return "goes with " + other.title
@@ -29,6 +34,11 @@ func count_today(key: Variant) -> int:
 
 ## A new day starts.
 func on_day_start(_game: Game) -> void:
+	pass
+
+
+## You clocked out early.
+func on_clock_out(_game: Game) -> void:
 	pass
 
 
