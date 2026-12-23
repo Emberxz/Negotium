@@ -27,6 +27,13 @@ func run_tests() -> void:
 	await wait_for(func(): return game.get_balls().size() == 2)
 	check(game.clips == 4, "only once")
 
+	side.goal = "chain4"
+	side.done = false
+	side.progress = 0
+	var dot: Ball = game.spawn_dot(360)
+	game.happened.emit("merge", {ball = dot, chain = 4, points = 1})
+	check(side.done, "a chain of 4 counts when its last merge is two dots")
+
 	game.start_day(6)
 	side.goal = "nomiss"
 	side.done = false

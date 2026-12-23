@@ -70,6 +70,10 @@ func _on_happened(what: String, info: Dictionary) -> void:
 
 func _merged(ball: Ball, chain: int) -> void:
 	_count("merges")
+	if chain >= 4:
+		_count("chain4")
+	if chain >= 6:
+		_count("chain6")
 	if ball.dot:
 		_count("dots")
 		return
@@ -77,10 +81,6 @@ func _merged(ball: Ball, chain: int) -> void:
 		_count("big16")
 	if ball.number >= 32:
 		_count("big32")
-	if chain >= 4:
-		_count("chain4")
-	if chain >= 6:
-		_count("chain6")
 
 
 ## Picks this week's goal from the ones you can do, never the same as last week's.
