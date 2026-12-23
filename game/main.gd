@@ -912,10 +912,16 @@ func _merge_touching_twins() -> void:
 		for j in range(i + 1, balls.size()):
 			var a: Ball = balls[i]
 			var b: Ball = balls[j]
-			if a.junk or b.junk or (a.size > 0 and b.size > 0) or a.dot != b.dot:
-				continue  # Junk never merges, Reply All's big 1s only merge with your own 1s, and dots only with dots.
-			if (a.number == b.number or a.wild or b.wild) and touching(a, b):
+			if can_merge(a, b) and touching(a, b):
 				_merge(a, b)
+
+
+## Whether these two would merge if they touched. Junk never merges, Reply All's big 1s only merge with your
+## own 1s, and dots only with dots.
+func can_merge(a: Ball, b: Ball) -> bool:
+	if a.junk or b.junk or (a.size > 0 and b.size > 0) or a.dot != b.dot:
+		return false
+	return a.number == b.number or a.wild or b.wild
 
 
 func _under_floor(ball: Ball) -> bool:
