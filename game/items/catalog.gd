@@ -58,6 +58,10 @@ const BOSSES := [
 	preload("res://game/bosses/it_outage.gd"),
 	preload("res://game/bosses/coffee_spill.gd"),
 	preload("res://game/bosses/paperwork_pileup.gd"),
+	preload("res://game/bosses/the_audit.gd"),
+	preload("res://game/bosses/hiring_freeze.gd"),
+	preload("res://game/bosses/mandatory_meeting.gd"),
+	preload("res://game/bosses/red_tape.gd"),
 ]
 
 

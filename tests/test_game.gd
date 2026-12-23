@@ -284,7 +284,7 @@ func _run() -> void:
 	for title in picked:
 		unique[title] = true
 	_check(game.WEEKS == 4 and picked.size() == 4 and unique.size() == 4, "a run picks 4 different bosses")
-	_check(Catalog.BOSSES.size() == 8, "there are 8 bosses to pick from")
+	_check(Catalog.BOSSES.size() == 12, "there are 12 bosses to pick from")
 	game.start_day(19)
 	game.output = game.quota(19)
 	game.end_day()

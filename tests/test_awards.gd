@@ -21,7 +21,7 @@ func run_tests() -> void:
 		game.start_day(4)
 		game.output = game.day_quota() * 2
 		game.end_day()
-	check(_has("all_bosses") and _has("first_week") and _has("bare_desk"), "beating all 8 bosses is remembered across runs")
+	check(_has("all_bosses") and _has("first_week") and _has("bare_desk"), "beating every boss is remembered across runs")
 	check(Collection.entries("Awards").size() == Awards.LIST.size(), "the Hall of fame lists every award")
 	var code := FileAccess.get_file_as_string("res://game/awards.gd")
 	for award in Awards.LIST:

@@ -88,6 +88,8 @@ func _process(_delta: float) -> bool:
 func _play() -> void:
 	if frames < 40 or game.paper_number == 0 or not game.flight.is_empty():
 		return
+	if game.boss and game.boss.title == "Mandatory Meeting" and game.boss.clock > game.boss.OPEN_SECONDS - game.FLIGHT_SECONDS - 0.1:
+		return  # Wait for the meeting to end, like anyone would.
 	frames = 0
 	if smart:
 		_use_memos()

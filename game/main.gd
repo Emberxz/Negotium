@@ -147,6 +147,7 @@ var courses: Array[Item] = []  # Training you've taken. Taking a course again ra
 var upgrades: Array[Item] = []  # Office upgrades. They last the whole run.
 var week_bosses: Array[Item] = []  # One boss for each week's Friday.
 var boss: Item = null  # Today's boss, only on a Friday.
+var today_only: Array[Node] = []  # Things a boss put on the page, cleared away the next morning.
 var boss_memo := false  # True while the boss's memo is up at the start of a Friday, before you tap it away.
 var offers: Array[Item] = []  # What's in the drawer after a day, waiting for you to take one.
 var drawer_seconds := 0.0  # How long the drawer has been sliding open.
@@ -259,6 +260,10 @@ func start_day(index: int) -> void:
 	message = ""
 	for ball in get_balls():
 		ball.queue_free()
+	for node in today_only:
+		if is_instance_valid(node):
+			node.queue_free()
+	today_only.clear()
 
 	pinned = null
 	boss = week_bosses[index / DAYS.size()] if is_boss_day(index) else null
@@ -306,6 +311,17 @@ func start_day(index: int) -> void:
 
 func get_balls() -> Array:
 	return get_children().filter(func(child): return child is Ball and not child.is_queued_for_deletion())
+
+
+## Puts something of today's boss on the page until the day is over.
+func add_for_today(node: Node) -> void:
+	today_only.append(node)
+	add_child(node)
+
+
+## The desk items that work today. Hiring Freeze sends the newest ones home.
+func working_desk() -> Array[Item]:
+	return desk_items.slice(0, maxi(0, desk_items.size() - (boss.desk_items_off() if boss else 0)))
 
 
 ## A tiny paper dot dropped in at the mouth (Hole Punch, Confetti).
@@ -399,7 +415,7 @@ func day_quota() -> int:
 
 ## What a merge scores once the chain multiplies it. Calculator uses this too, so its bonus grows with the chain.
 func chain_points(ball: Ball) -> int:
-	return merge_points(ball) * maxi(chain, 1)
+	return ceili(merge_points(ball) * maxi(chain, 1) * (boss.merge_times() if boss else 1.0))
 
 
 ## How long a chain waits for the next merge. Newton's Cradle makes it longer.
@@ -486,7 +502,7 @@ func memo_slots() -> int:
 ## Multipliers stack on each other, so a good build gets to big numbers fast, like Balatro's x Mult.
 func synergy() -> float:
 	var total := 1.0 + synergy_today
-	for item in desk_items:
+	for item in working_desk():
 		total *= item.synergy_times(self)
 	return total
 
@@ -697,7 +713,7 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 ## Desk items, Training, and a Friday boss are always working. Memos wait to be tapped,
 ## special paper is in your stack, and office upgrades are checked by name.
 func _working_items() -> Array[Item]:
-	return desk_items + courses + ([boss] if boss else [])
+	return working_desk() + courses + ([boss] if boss else [])
 
 
 ## Gear and Wild Sticky Note only do something next to other balls, so neither is the first paper in hand.
@@ -727,6 +743,8 @@ func _land(landed: Dictionary) -> void:
 	var number: int = landed.number
 	var aim: Vector2 = landed.aim
 	var result := landing_result(aim)
+	if result == "in" and boss and boss.bin_closed():
+		result = "In a meeting!"
 	happened.emit("land" if result == "in" else "miss", {number = number, special = landed.special, spot = landed.end, power = throw_power(aim)})
 	if result == "in" and landed.special in SPREAD_PAPERS:
 		_spread(landed)
@@ -1336,6 +1354,9 @@ func _draw_upgrades() -> void:
 			Doodle.sticky_note(self, center, size, "", i)  # An empty, dashed slot.
 		else:
 			DeskDoodles.desk_item(self, desk_items[i].title, center, size, i)
+			if i >= working_desk().size():
+				draw_rect(Rect2(center - Vector2.ONE * size / 2.0, Vector2.ONE * size), Color(Doodle.PAPER, 0.7))
+				Doodle.text(self, "off", center, 24, Doodle.RED_PEN)
 			_draw_item_name(desk_items[i].label(), center.x, size + SLOT_GAP)
 	for i in memo_slots():
 		var title := memos[i].title if i < memos.size() else ""

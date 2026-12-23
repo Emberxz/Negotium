@@ -81,6 +81,21 @@ func hides_aim() -> bool:
 	return false
 
 
+## Bosses only: what each merge's own points are multiplied by.
+func merge_times() -> float:
+	return 1.0
+
+
+## Bosses only: how many of your newest desk items do nothing today.
+func desk_items_off() -> int:
+	return 0
+
+
+## Bosses only: whether something covers the bin right now, so paper bounces off.
+func bin_closed() -> bool:
+	return false
+
+
 ## Memos only: what happens when you tap it. A memo is used up after this.
 func use(_game: Game) -> void:
 	pass
