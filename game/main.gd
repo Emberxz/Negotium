@@ -168,6 +168,8 @@ var day_over := false
 var seconds_since_merge := 0.0
 var chain := 0  # Merges in the current chain. 0 once it has run out.
 var chain_left := 0.0  # Seconds until the chain runs out.
+var clips := 0  # Paper clips saved this run, to spend in the supply closet.
+var closet: Closet
 var carried := 0  # Papers saved by clocking out, waiting for tomorrow's stack.
 var quota_reached := false  # Today's score has reached the quota at some point.
 var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer's heading.
@@ -206,6 +208,8 @@ func _ready() -> void:
 	leave_input.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	leave_input.set_script(preload("res://game/leave_input.gd"))
 	add_child(leave_input)
+	closet = Closet.new(self)
+	add_child(closet)
 	title = Career.highest()
 	start_run()
 	open_title_picker()
@@ -225,6 +229,7 @@ func start_run() -> void:
 	special_papers.clear()
 	courses.clear()
 	upgrades.clear()
+	clips = 0
 	picking_title = false
 	var bosses := Catalog.new_items(Catalog.BOSSES)
 	bosses.shuffle()
@@ -848,7 +853,7 @@ func _redraw_changed_layers() -> void:
 
 ## Everything the page shows, squashed into one number. Anything new drawn in _draw has to be added here.
 func _page_look() -> int:
-	return hash([day, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
+	return hash([day, clips, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
 			boss.title if boss else week_bosses[day / DAYS.size()].title, numbers_hidden(), can_clock_out(), can_leave(),
 			desk_items.map(func(item): return item.label()), memos.map(func(item): return item.title),
 			courses.map(func(item): return [item.title, item.level]), special_papers.map(func(item): return item.title),
@@ -1074,10 +1079,10 @@ func _tap_after_day(spot: Vector2) -> void:
 	for i in offers.size():
 		if _offer_rect(i).has_point(spot):
 			take(offers[i])
-			start_day(day + 1)
+			closet.next_day()
 			return
 	if _skip_rect().has_point(spot):
-		start_day(day + 1)
+		closet.next_day()
 	elif _can_reroll() and _reroll_rect().has_point(spot):
 		_upgrade("Supply Closet").count_today("rerolled")
 		offers = make_upgrade_offers() if is_friday_boss() else make_offers()
@@ -1323,6 +1328,7 @@ func _draw_score() -> void:
 	# The "Score 12 / 50" line itself is drawn by Juice, which bumps it when it grows.
 	draw_string(font, Vector2(left, baseline + 30), "Output %d  x  Synergy %s" % [output, String.num(synergy(), 2)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
+	Closet.draw_count(self, Vector2(640, 124), clips)
 
 	# This week's boss, in red pen in the top right, so you can plan for Friday all week.
 	var heading := "Today's boss" if boss else "Friday's boss"
@@ -1826,4 +1832,5 @@ func _draw_drawer() -> void:
 	Doodle.text(overlay, "skip", _skip_rect().get_center(), 26, Doodle.PENCIL)
 	if _can_reroll():
 		Doodle.text(overlay, "re-roll", _reroll_rect().get_center(), 26, Doodle.PENCIL)
+	closet.draw_drawer_note(overlay, Vector2(462, DRAWER_TOP + 330))
 	overlay.draw_set_transform(Vector2.ZERO)

@@ -38,7 +38,7 @@ const PICKS := {
 	"Water Cooler": 5, "Glitter Paper": 5, "Happy Hour": 5, "Org Chart": 5, "Wild Sticky Note": 5,
 	"Closing Time": 4, "Paper Airplane": 4, "Second Inbox": 4, "Neat Freak": 3, "Envelope of 1s": 3,
 	"Clean Sweep": 3, "Supply Closet": 3, "Window Office": 2, "Confetti": 2, "Gear": 2, "Hole Punch": 2,
-	"Shred": 0,
+	"Shred": 0, "Bulk Discount": 4,
 }
 
 
@@ -172,7 +172,39 @@ func _after_day() -> void:
 		if smart:
 			offers.sort_custom(func(a, b): return PICKS.get(a.title, 5) > PICKS.get(b.title, 5))
 		game.take(offers[0])
-	game.start_day(game.day + 1)
+	game.closet.next_day()
+	if game.closet.visible:
+		if smart:
+			_shop()
+		game.closet.leave()
+
+
+## Spends clips the way a sensible player would: the best things first, swapping out a weak desk item for a
+## clearly better one, and one re-stock if there's plenty left.
+func _shop() -> void:
+	for visit in 2:
+		var order := range(game.closet.stock.size()).filter(func(i): return game.closet.stock[i].item != null)
+		order.sort_custom(func(a, b): return _wanted(game.closet.stock[a].item) > _wanted(game.closet.stock[b].item))
+		for i in order:
+			var item: Item = game.closet.stock[i].item
+			if _wanted(item) < 5:
+				continue
+			if item.kind == "Desk item" and game.desk_items.size() >= game.desk_slots():
+				var weakest := 0
+				for j in game.desk_items.size():
+					if _wanted(game.desk_items[j]) < _wanted(game.desk_items[weakest]):
+						weakest = j
+				if _wanted(item) < _wanted(game.desk_items[weakest]) + 3 \
+						or game.clips + Closet.SELL_PRICE < game.closet.price_of(item):
+					continue
+				game.closet.sell(weakest)
+			game.closet.buy(i)
+		if game.clips < 14 or not game.closet.restock():
+			return
+
+
+func _wanted(item: Item) -> int:
+	return PICKS.get(item.title, 5)
 
 
 func _summary() -> void:

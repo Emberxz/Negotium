@@ -46,6 +46,7 @@ const UPGRADES := [
 	preload("res://game/upgrades/personal_assistant.gd"),
 	preload("res://game/upgrades/bigger_bin.gd"),
 	preload("res://game/upgrades/supply_closet.gd"),
+	preload("res://game/upgrades/bulk_discount.gd"),
 ]
 
 # Each run picks one of these at random for each Friday, never the same one twice.
