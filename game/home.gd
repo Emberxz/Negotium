@@ -40,7 +40,7 @@ const GRID_TOP := 300.0
 const GRID_LEFT := 64.0
 const COLUMNS := 6
 const CELL := Vector2(100, 106)  # Short enough for 9 rows of items.
-const FRAME := 82.0
+const FRAME := 74.0  # Leaves room under it for a long name on two lines.
 
 const WOOD := Color("f4e8d2")
 const WOOD_EDGE := Color("e6d2ae")
@@ -504,8 +504,17 @@ func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
 		draw_arc(center + Vector2(0, -6), 10, PI, TAU, 10, Doodle.PENCIL, 3.0, true)
 		draw_rect(Rect2(center + Vector2(-14, -6), Vector2(28, 22)), Doodle.PENCIL)
 	var label: String = entry.name if found or entry.kind in ["Title", "Award"] else "???"
-	Doodle.text(self, label, Vector2(cell.get_center().x, frame.end.y + 13), Doodle.fitting_size(label, 15, cell.size.x - 6),
-			Doodle.INK if found else Doodle.PENCIL)
+	var wide := cell.size.x + 2
+	var lines: Array = [label]
+	if " " in label and Doodle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > wide:
+		var at := label.find(" ")  # Break at the space nearest the middle.
+		for i in label.length():
+			if label[i] == " " and absi(i * 2 - label.length()) < absi(at * 2 - label.length()):
+				at = i
+		lines = [label.left(at), label.substr(at + 1)]
+	for i in lines.size():
+		Doodle.text(self, lines[i], Vector2(cell.get_center().x, frame.end.y + 8 + i * 14),
+				Doodle.fitting_size(lines[i], 17 if lines.size() == 1 else 15, wide), Doodle.INK if found else Doodle.PENCIL.darkened(0.25))
 
 
 ## What's drawn inside a found frame: the item's own doodle where it has one.
