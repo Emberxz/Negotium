@@ -20,6 +20,6 @@ func run_tests() -> void:
 	check(game.synergy() == 1.0, "Trophy does nothing yet")
 	spawn_twins(8)
 	await wait_for(func(): return game.output > 0)
-	check(game.synergy() == 2.0, "making a 16 doubles Synergy")
+	check(game.synergy() == 1.75, "making a 16 gives x1.75 Synergy")
 	game.start_day(1)
 	check(game.synergy() == 1.0, "for that day only")
