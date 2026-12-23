@@ -174,7 +174,7 @@ func _after_day() -> void:
 		if not won:
 			var week: int = game.day / game.DAYS.size() + 1
 			fails[week] = fails.get(week, 0) + 1
-		print("RUN %d: %s on %s" % [run + 1, "WON" if won else game.message, game.day_name(game.day)])
+		print("RUN %d: %s on %s, %d side projects" % [run + 1, "WON" if won else game.message, game.day_name(game.day), game.side.completed])
 		run += 1
 		if run >= runs:
 			_summary()

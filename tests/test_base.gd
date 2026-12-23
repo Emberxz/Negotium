@@ -16,6 +16,7 @@ func _run() -> void:
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
+	game.side.offering = false
 	game.start_run()
 	await run_tests()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))

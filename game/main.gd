@@ -172,6 +172,7 @@ var pairs: Array[Item] = []  # Every perfect pair. Only complete ones do anythin
 var clips := 0  # Paper clips saved this run, to spend in the supply closet.
 var closet: Closet
 var office: OfficeEvent
+var side: SideProject
 var carried := 0  # Papers saved by clocking out, waiting for tomorrow's stack.
 var quota_reached := false  # Today's score has reached the quota at some point.
 var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer's heading.
@@ -219,6 +220,8 @@ func _ready() -> void:
 	add_child(closet)
 	office = OfficeEvent.new(self)
 	add_child(office)
+	side = SideProject.new(self)
+	add_child(side)
 	title = Career.highest()
 	bin_look = Bins.chosen()
 	start_run()
