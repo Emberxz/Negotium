@@ -2,11 +2,13 @@
 # Runs every test file at once and prints only failures, then a line per file. Run: tests/run_all.sh
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
+"$GODOT" --headless --path . --import > /dev/null 2>&1  # Learns new class names. Without them a test hangs.
 logs=$(mktemp -d)
 for file in tests/test_*.gd; do
 	name=$(basename "$file" .gd)
 	[ "$name" = test_base ] && continue
-	"$GODOT" --headless --fixed-fps 60 --path . -s "$file" > "$logs/$name" 2>&1 &
+	# A test that hasn't finished in 60 seconds is stuck, so it's stopped and counts as failed.
+	perl -e 'alarm 60; exec @ARGV' "$GODOT" --headless --fixed-fps 60 --path . -s "$file" > "$logs/$name" 2>&1 &
 done
 wait
 failed=0
