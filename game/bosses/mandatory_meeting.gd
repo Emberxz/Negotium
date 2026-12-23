@@ -23,6 +23,7 @@ func on_day_start(game: Game) -> void:
 	lid.z_index = 1
 	lid.draw.connect(_draw_lid.bind(game))
 	game.add_for_today(lid)
+	game.move_child(lid, game.overlay.get_index())  # Over the rim, but under the notes and cards.
 
 
 func on_physics(_game: Game, delta: float) -> void:
