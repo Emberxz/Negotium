@@ -14,7 +14,7 @@ signal happened(what: String, info: Dictionary)
 const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 const WEEKS := 4  # A month. Each run picks this many bosses at random, one for each Friday.
 # The quota jumps 5 times each new week, like Balatro's antes, and climbs a little each day within a week.
-const WEEK_QUOTAS := [50, 150, 400, 900]  # Monday's quota in each week.
+const WEEK_QUOTAS := [50, 190, 620, 1750]  # Monday's quota in each week.
 const DAY_QUOTA_STEPS := [1.0, 1.25, 1.5, 1.75, 2.0]  # Each day's quota as a multiple of that Monday's.
 const PAPERS_PER_DAY := 12
 const NEW_PAPER_NUMBERS := [1, 1, 1, 2, 2, 4]  # Picked at random, so 1s are most common.

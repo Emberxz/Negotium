@@ -100,8 +100,8 @@ func _run() -> void:
 
 	# The quota starts small and steps up each week. Meeting the last one wins the run.
 	_check(game.quota(0) == 50 and game.quota(4) == 100, "week 1 quotas go from 50 to 100")
-	_check(game.quota(5) == 150 and game.quota(10) == 400 and game.quota(19) == 1800,
-			"each Monday steps up to 150, then 400, up to 1,800 on week 4 Friday")
+	_check(game.quota(5) == 190 and game.quota(10) == 620 and game.quota(19) == 3500,
+			"each Monday steps up to 190, then 620, up to 3,500 on week 4 Friday")
 
 	# The drawer mixes kinds, and never offers a desk item you own or one you have no room for.
 	game.start_run()
