@@ -21,7 +21,7 @@ const EVENTS := {
 			prop = "Overtime Slip", a = "Cover it: 3 fewer papers tomorrow, +6 paper clips", b = "Also have a thing"},
 	"cake": {text = "There's cake in the break room. Nobody knows whose birthday it is.", mood = "party", says = "cake!",
 			prop = "cake", a = "Eat it here: +1 Synergy tomorrow, but 2 papers are blank", b = "Take a slice home: +2 paper clips"},
-	"printer": {text = "The printer says PC LOAD LETTER. Everyone is looking at you.", mood = "panic", says = "help",
+	"printer": {text = "The printer says it's jammed in tray 3. There is no tray 3.", mood = "panic", says = "help",
 			prop = "Copy Machine", a = "Fix it: +4 papers tomorrow, and a junk scrap in the bin", b = "Look busy and walk on"},
 	"lottery": {text = "Office lottery. Gary swears it isn't rigged. Gary won last week.", mood = "cheer", says = "you in?",
 			prop = "ticket", a = "Pay 3 paper clips: half the time you win 9", b = "Keep your clips"},
