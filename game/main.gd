@@ -954,7 +954,7 @@ func _redraw_changed_layers() -> void:
 
 ## Everything the page shows, squashed into one number. Anything new drawn in _draw has to be added here.
 func _page_look() -> int:
-	return hash([day, clips, promoting, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
+	return hash([day, clips, promoting, chain >= 2, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
 			boss.title if boss else week_bosses[day / DAYS.size()].title, numbers_hidden(), can_clock_out(), can_leave(),
 			desk_items.map(func(item): return item.label()), memos.map(func(item): return item.title),
 			courses.map(func(item): return [item.title, item.level]), special_papers.map(func(item): return item.title),
@@ -1493,7 +1493,10 @@ func _draw_upgrades() -> void:
 		var title := memos[i].title if i < memos.size() else ""
 		DeskDoodles.memo(self, _memo_slot(i), _memo_note_size(), title, 10 + i)
 
-	for note in [] if shredding else _pencil_notes():  # The shred prompt takes their place.
+	var notes := [] if shredding else _pencil_notes()  # The shred prompt takes their place.
+	for note in notes:
+		if chain >= 2 and note.rect.position.y > notes[0].rect.position.y:
+			break  # The chain banner covers the second line.
 		if note.item is Pair:
 			var middle: float = note.rect.get_center().y + 1
 			draw_line(Vector2(note.rect.position.x - 4, middle), Vector2(note.rect.end.x + 4, middle), Color(Doodle.HIGHLIGHTERS[1], 0.9), 20.0)
