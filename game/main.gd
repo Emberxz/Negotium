@@ -596,10 +596,14 @@ func end_day() -> void:
 		message_lost = false
 		happened.emit("run_over", {won = true, reason = message})
 	else:
-		offers = make_upgrade_offers() if is_friday_boss() else make_offers()
-		if offers.is_empty():
-			offers = make_offers()  # You already own every office upgrade.
+		offers = make_drawer_offers()
 		drawer_seconds = 0.0
+
+
+## What goes in the drawer after today: office upgrades after a Friday boss, or else the usual things.
+func make_drawer_offers() -> Array[Item]:
+	var picked := make_upgrade_offers() if is_friday_boss() else make_offers()
+	return picked if not picked.is_empty() else make_offers()  # You already own every office upgrade.
 
 
 ## A few office upgrades you don't have yet, to choose from after beating a boss.
@@ -1152,7 +1156,7 @@ func _tap_after_day(spot: Vector2) -> void:
 		closet.next_day()
 	elif _can_reroll() and _reroll_rect().has_point(spot):
 		_upgrade("Supply Closet").count_today("rerolled")
-		offers = make_upgrade_offers() if is_friday_boss() else make_offers()
+		offers = make_drawer_offers()
 
 
 ## The item under this spot: a desk item, a memo, or a name on the Training line. Null if none.
