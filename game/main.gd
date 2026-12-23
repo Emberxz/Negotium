@@ -1019,8 +1019,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_leave_note()
 	elif event.pressed and can_clock_out() and CLOCK_OUT.has_point(spot):
 		clock_out()
-	elif event.pressed and shredding:
-		shred_at(spot)
+	elif event.pressed and shredding and shred_at(spot):
+		pass  # Taps that miss every ball still throw, so an empty bin can't leave you stuck.
 	elif event.pressed and pinned and pinned.kind == "Memo" and _use_rect(pinned).has_point(spot):
 		var memo := pinned
 		pinned = null
