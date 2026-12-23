@@ -48,6 +48,7 @@ const GEAR_TURN_SECONDS := 3.0  # AW's Gear makes one full turn in this long, th
 const GEAR_GRAB_MARGIN := 6.0  # Balls this close to the gear when it lands get grabbed.
 const GEAR_FLING := 2.0  # Grabbed balls are let go this many times faster than they were spinning.
 const SPREAD_PAPERS := {"Confetti": 4, "Envelope of 1s": 3}  # Special papers that land as this many balls.
+const DULL_FIRST := ["Gear", "Wild Sticky Note", "Rubber Stamp", "Bubble Wrap"]  # Need balls in the bin to matter.
 const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a graze still merges.
 # Chains: a merge within this long of the last one carries the chain on. The 1st merge scores x1, the 2nd x2, and so on.
 const CHAIN_SECONDS := 3.0  # Long enough to land a throw and keep it going. Newton's Cradle makes it 5.
@@ -152,6 +153,7 @@ var boss_memo := false  # True while the boss's memo is up at the start of a Fri
 var offers: Array[Item] = []  # What's in the drawer after a day, waiting for you to take one.
 var drawer_seconds := 0.0  # How long the drawer has been sliding open.
 var shredding := false  # Set by the Shred memo: the next ball you tap gets shredded.
+var promoting := false  # Set by the Promotion Letter: the next tap (see shredding) doubles the ball instead.
 var pointer := Vector2(-1, -1)  # Where the mouse or finger is, to show what the item under it does.
 var pinned: Item = null  # The item whose description a tap opened. It stays open until tapped again.
 var title := 0  # Your job title this run, from Career.TITLES. Higher titles add harder rules.
@@ -692,12 +694,31 @@ func add_papers(count: int) -> void:
 func shred_at(spot: Vector2) -> bool:
 	for ball in get_balls():
 		if ball.position.distance_to(spot) < ball.radius() + 8:
+			if promoting:
+				if ball.junk or ball.gear:
+					continue
+				promote(ball)
+				promoting = false
+				shredding = false
+				return true
 			_add_effect("shred!", ball.position, Doodle.PENCIL)
 			happened.emit("shred", {ball = ball})
 			ball.queue_free()
 			shredding = false
 			return true
 	return false
+
+
+## Swaps a ball for one a step higher, and scores it like a merge (Promotion Letter, Rubber Stamp).
+func promote(ball: Ball) -> void:
+	var bigger := spawn_ball(ball.number * 2, ball.position, 0, ball.dot)
+	bigger.wild = ball.wild
+	bigger.glitter = ball.glitter
+	bigger.special = ball.special
+	bigger.linear_velocity = ball.linear_velocity
+	ball.merged = true  # So it can't merge in the moment before it's gone.
+	ball.queue_free()
+	score(merge_points(bigger), bigger.position)
 
 
 func touching(a: Ball, b: Ball, margin := TOUCH_MARGIN) -> bool:
@@ -746,10 +767,10 @@ func _working_items() -> Array[Item]:
 	return working_desk() + courses + ([boss] if boss else [])
 
 
-## Gear and Wild Sticky Note only do something next to other balls, so neither is the first paper in hand.
+## Papers in DULL_FIRST only do something next to other balls, so none is the first paper in hand.
 ## If one is next up, it trades places with the nearest plain paper further along. With no plain paper, it stays.
 func _keep_dull_papers_off_top() -> void:
-	if stack.is_empty() or not stack[-1].special in ["Gear", "Wild Sticky Note"]:
+	if stack.is_empty() or not stack[-1].special in DULL_FIRST:
 		return
 	for i in range(stack.size() - 2, -1, -1):
 		if stack[i].special == "":
@@ -876,7 +897,7 @@ func _redraw_changed_layers() -> void:
 
 ## Everything the page shows, squashed into one number. Anything new drawn in _draw has to be added here.
 func _page_look() -> int:
-	return hash([day, clips, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
+	return hash([day, clips, promoting, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
 			boss.title if boss else week_bosses[day / DAYS.size()].title, numbers_hidden(), can_clock_out(), can_leave(),
 			desk_items.map(func(item): return item.label()), memos.map(func(item): return item.title),
 			courses.map(func(item): return [item.title, item.level]), special_papers.map(func(item): return item.title),
@@ -913,7 +934,7 @@ func _physics_process(delta: float) -> void:
 	if not quota_reached and final_score() >= day_quota():
 		quota_reached = true
 		happened.emit("quota_reached", {})
-	for item in _working_items():
+	for item in _working_items() + special_papers:
 		item.on_physics(self, delta)
 	_spin_gears(delta)
 	if sides.size() == 2:
@@ -1405,7 +1426,7 @@ func _draw_upgrades() -> void:
 	for note in _pencil_notes():
 		draw_string(font, note.rect.position + Vector2(0, 18), note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	if shredding:
-		Doodle.text(self, "Tap a ball to shred it", Vector2(360, 358), 26, Doodle.RED_PEN)
+		Doodle.text(self, "Tap a ball to promote it" if promoting else "Tap a ball to shred it", Vector2(360, 358), 26, Doodle.RED_PEN)
 
 
 ## A desk item's name under it, on a little white label stuck to the shelf's edge.

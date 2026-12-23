@@ -147,6 +147,21 @@ static func paper_mark(canvas: CanvasItem, center: Vector2, radius: float, speci
 				canvas.draw_line(at + Vector2(-5, y), at + Vector2(5, y), Color(INK, 0.7), 1.5)
 
 
+	match special:
+		"Rubber Stamp":  # A round red stamp with an up arrow.
+			var at := center + Vector2(radius, -radius) * 0.62
+			canvas.draw_circle(at, 11, Color.WHITE)
+			canvas.draw_arc(at, 11, 0, TAU, 20, RED_PEN, 2.5, true)
+			canvas.draw_polyline(PackedVector2Array([at + Vector2(-5, 0), at + Vector2(0, -6), at + Vector2(5, 0)]), RED_PEN, 2.5)
+			canvas.draw_line(at + Vector2(0, -5), at + Vector2(0, 6), RED_PEN, 2.5)
+		"Bubble Wrap":  # Bubbles all the way round.
+			for i in 10:
+				var at := center + Vector2.from_angle(TAU * i / 10.0) * (radius + 2)
+				canvas.draw_circle(at, 6, Color("e8f4ff"))
+				canvas.draw_arc(at, 6, 0, TAU, 12, Color(INK, 0.8), 1.5, true)
+				canvas.draw_circle(at + Vector2(-2, -2), 1.5, Color.WHITE)
+
+
 ## Square teeth around a ball's rim, for the Gear. They turn with the gear.
 static func gear_teeth(canvas: CanvasItem, center: Vector2, radius: float, spin: float) -> void:
 	for i in 10:

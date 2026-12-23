@@ -52,7 +52,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# Drawn again only when it rolled or changed, since every shape drawn costs a phone's browser new graphics buffers.
-	var now := hash([snappedf(rotation, ROLL_STEP), wild, glitter, blank, gear, gear_spin, squash])
+	var now := hash([snappedf(rotation, ROLL_STEP), wild, glitter, blank, gear, gear_spin, squash, special])
 	if now != look or wild:  # A wild ball's stripes keep turning.
 		look = now
 		queue_redraw()

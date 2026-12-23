@@ -39,6 +39,7 @@ const PICKS := {
 	"Closing Time": 4, "Paper Airplane": 4, "Second Inbox": 4, "Neat Freak": 3, "Envelope of 1s": 3,
 	"Clean Sweep": 3, "Supply Closet": 3, "Window Office": 2, "Confetti": 2, "Gear": 2, "Hole Punch": 2,
 	"Shred": 0, "Bulk Discount": 4,
+	"Rubber Stamp": 6, "Promotion Letter": 6, "Reorg": 3, "Bubble Wrap": 3,
 	"Penny Jar": 7, "Piggy Bank": 5, "Receipt": 3,
 	"Paperweight": 8, "Trophy": 7, "Rolodex": 8, "Abacus": 7,
 	"Metronome": 9, "Stress Ball": 6, "Magnifying Glass": 4, "Paper Shredder": 3,
@@ -106,8 +107,19 @@ func _play() -> void:
 ## Uses every memo but Shred as soon as it can, since none of them is worth saving for the bot.
 func _use_memos() -> void:
 	for i in range(game.memos.size() - 1, -1, -1):
-		if game.memos[i].title != "Shred":
-			game.use_memo(i)
+		match game.memos[i].title:
+			"Shred": pass
+			"Reorg":  # Only worth it with a pile to shake.
+				if game.get_balls().size() >= 8:
+					game.use_memo(i)
+			"Promotion Letter":  # On the biggest ball in the bin.
+				var balls := game.get_balls().filter(func(ball): return not ball.junk and not ball.gear)
+				if not balls.is_empty():
+					balls.sort_custom(func(a, b): return a.number > b.number)
+					game.use_memo(i)
+					game.shred_at(balls[0].position)
+			_:
+				game.use_memo(i)
 
 
 ## Where to throw: onto the lowest twin of the paper in hand, or else the lowest spot in the bin.
