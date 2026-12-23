@@ -933,7 +933,7 @@ func _under_floor(ball: Ball) -> bool:
 ## A merge among them, or one full turn, stops it: it lets them go with a fling and becomes a plain ball.
 func _spin_gears(delta: float) -> void:
 	for gear in get_balls():
-		if not gear.gear or spinning.any(func(spin): return spin.gear == gear):
+		if not gear.gear or gear.freeze or spinning.any(func(spin): return spin.gear == gear):
 			continue
 		var near := get_balls().filter(func(other): return other != gear and not other.freeze and touching(gear, other, GEAR_GRAB_MARGIN))
 		if near.is_empty():
@@ -990,7 +990,7 @@ func _inside_bin(spot: Vector2, radius: float) -> Vector2:
 func _resting_over_rim(ball: Ball) -> bool:
 	var inside_bin := ball.position.x > mouth_left() and ball.position.x < mouth_right()
 	var above_rim := ball.position.y - ball.radius() < BIN_TOP
-	var resting := ball.linear_velocity.length() < 30.0
+	var resting := not ball.freeze and ball.linear_velocity.length() < 30.0  # A gear swinging it around isn't resting.
 	return inside_bin and above_rim and resting
 
 
