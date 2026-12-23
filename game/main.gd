@@ -233,9 +233,10 @@ func _ready() -> void:
 
 
 ## A finished daily run goes in the save. Connected after RunStats, so the last day is already logged.
-func _record_daily(what: String, _info: Dictionary) -> void:
+func _record_daily(what: String, info: Dictionary) -> void:
 	if what == "run_over" and Daily.on():
-		var cleared := stats.days.filter(func(each): return each.score >= each.quota).size()
+		var finished := stats.days if info.won else stats.days.slice(0, -1)  # The day you lost doesn't count, even if it overflowed late.
+		var cleared := finished.filter(func(each): return each.score >= each.quota).size()
 		Daily.record(cleared, stats.days.reduce(func(sum, each): return sum + each.score, 0))
 
 

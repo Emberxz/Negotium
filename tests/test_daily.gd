@@ -23,6 +23,13 @@ func run_tests() -> void:
 	check(Daily.summary("2026-12-27").ends_with("Streak: 1"), "a missed day starts it over")
 	Daily.end()
 
+	Daily.begin("2027-01-05")
+	game.start_run()
+	game.output = 100000
+	game._lose("The bin overflowed")
+	check(Daily.summary("2027-01-05").begins_with("today's best: 0 days"), "the day the bin overflowed isn't cleared")
+	Daily.end()
+
 	var highest := Career.highest()
 	game.open_title_picker()
 	game._tap_title_picker(Game.DAILY_BUTTON.get_center())
