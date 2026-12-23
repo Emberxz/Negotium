@@ -1013,6 +1013,9 @@ func _physics_process(delta: float) -> void:
 		if ball.position.y > OFF_THE_PAGE:
 			ball.queue_free()  # Spilled out of the bin and fell off the page.
 			continue
+		if _on_ledge(ball):
+			ball.queue_free()  # Spilled, and caught on the floor that sticks out under the sides.
+			continue
 		if _under_floor(ball):
 			# A big crush squeezed it through the floor. Spilled balls fall outside the corners, so this one belongs inside.
 			ball.position = Vector2(clampf(ball.position.x, BIN_BOTTOM_LEFT + squeeze, BIN_BOTTOM_RIGHT - squeeze), BIN_BOTTOM - ball.radius())
@@ -1041,6 +1044,12 @@ func can_merge(a: Ball, b: Ball) -> bool:
 	if a.junk or b.junk or (a.size > 0 and b.size > 0) or a.dot != b.dot:
 		return false
 	return a.number == b.number or a.wild or b.wild
+
+
+## Low down and outside the bin's bottom corners, where only a spilled ball can be.
+func _on_ledge(ball: Ball) -> bool:
+	var outside := ball.position.x < BIN_BOTTOM_LEFT + squeeze - ball.radius() or ball.position.x > BIN_BOTTOM_RIGHT - squeeze + ball.radius()
+	return outside and not ball.freeze and ball.position.y > BIN_BOTTOM - ball.radius() - FLOOR_DIP
 
 
 func _under_floor(ball: Ball) -> bool:
