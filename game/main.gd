@@ -5,6 +5,11 @@ extends Node2D
 ## After each day you take one thing from the desk drawer: a desk item, a memo, special paper, or Training.
 ## Every Friday a boss changes one rule, and beating it earns an office upgrade.
 
+## Tells sound, effects, stats and achievements what just happened, so they can live in their own files.
+## what: "day_start", "throw", "land", "miss", "merge", "chain_over", "quota_reached", "day_over", "run_over", "take",
+## "memo", "shred" or "clock_out". info holds the details, listed where each one is sent.
+signal happened(what: String, info: Dictionary)
+
 # Tuning. These are starting guesses, meant to be changed after playing.
 const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 const WEEKS := 4  # A month. Each run picks this many bosses at random, one for each Friday.
@@ -163,6 +168,7 @@ var seconds_since_merge := 0.0
 var chain := 0  # Merges in the current chain. 0 once it has run out.
 var chain_left := 0.0  # Seconds until the chain runs out.
 var carried := 0  # Papers saved by clocking out, waiting for tomorrow's stack.
+var quota_reached := false  # Today's score has reached the quota at some point.
 var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer's heading.
 var run_over := false
 var message := ""  # The big note shown when the run ends.
@@ -233,6 +239,7 @@ func start_day(index: int) -> void:
 	chain = 0
 	chain_left = 0.0
 	clocked_out = 0
+	quota_reached = false
 	squeeze = base_squeeze()
 	if sides.size() == 2:
 		sides[0].position.x = squeeze
@@ -287,6 +294,7 @@ func start_day(index: int) -> void:
 		spawn_ball(1, Vector2(x, BIN_TOP + 60), SCRAP_SIZE).junk = true
 	if owns("Personal Assistant") and index % DAYS.size() == 0 and memos.size() < memo_slots():
 		take(Catalog.new_items().filter(func(item): return item.kind == "Memo").pick_random())
+	happened.emit("day_start", {day = day, boss = boss})
 
 
 func get_balls() -> Array:
@@ -330,6 +338,7 @@ func throw(velocity: Vector2, bend := 0.0) -> void:
 	# The path heads off where the swipe pointed, then bends toward where it really lands, like a curveball.
 	flight = {number = paper_number, special = paper_special, aim = aim, bend_point = Vector2(straight.x, end.y),
 			end = end, seconds = 0.0}
+	happened.emit("throw", {number = paper_number, special = paper_special})
 	paper_number = 0
 	paper_special = ""
 	for item in _working_items():
@@ -501,6 +510,7 @@ func can_clock_out() -> bool:
 func clock_out() -> void:
 	carried = mini(MOST_CARRIED, papers_left)
 	clocked_out = carried
+	happened.emit("clock_out", {saved = carried})
 	stack.clear()
 	papers_left = 0
 	paper_number = 0
@@ -517,6 +527,8 @@ func end_day() -> void:
 	if missed and boss == null and parachute and not parachute.used:
 		parachute.used = true
 		missed = false  # Saved, once a run. The drawer opens as usual, with its own heading.
+	if not missed:
+		happened.emit("day_over", {score = final_score(), quota = day_quota()})
 	if missed:
 		_lose("Missed the quota" if boss == null else "%s beat you" % boss.title)
 	elif day == WEEKS * DAYS.size() - 1:
@@ -525,6 +537,7 @@ func end_day() -> void:
 		if Career.promote_from(title):
 			message = "Promoted to %s!" % Career.TITLES[title + 1]
 		message_hint = "Tap to pick a title"
+		happened.emit("run_over", {won = true, reason = message})
 	else:
 		offers = make_upgrade_offers() if is_friday_boss() else make_offers()
 		if offers.is_empty():
@@ -546,6 +559,7 @@ func _lose(reason: String) -> void:
 	run_over = true
 	message = reason
 	message_hint = "Tap to try again"
+	happened.emit("run_over", {won = false, reason = reason})
 
 
 ## Three different things for the drawer, mixed at random but never all the same kind.
@@ -610,6 +624,7 @@ func take(item: Item) -> void:
 				item.level += 1
 			else:
 				courses.append(item)
+	happened.emit("take", {item = item})
 
 
 ## Uses up a memo from your desk.
@@ -617,6 +632,7 @@ func use_memo(index: int) -> void:
 	var memo: Item = memos[index]
 	memos.remove_at(index)
 	memo.use(self)
+	happened.emit("memo", {item = memo})
 
 
 ## Adds plain papers to the bottom of today's stack (Rush Order).
@@ -633,6 +649,7 @@ func shred_at(spot: Vector2) -> bool:
 	for ball in get_balls():
 		if ball.position.distance_to(spot) < ball.radius() + 8:
 			_add_effect("shred!", ball.position, Doodle.PENCIL)
+			happened.emit("shred", {ball = ball})
 			ball.queue_free()
 			shredding = false
 			return true
@@ -667,6 +684,7 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 		_add_effect("+%s Synergy" % GLITTER_BONUS, SYNERGY_NOTE_SPOT, Doodle.RED_PEN)
 	for item in _working_items():
 		item.on_merge(self, ball, [a, b])
+	happened.emit("merge", {ball = ball, chain = chain, points = chain_points(ball)})
 
 
 ## Desk items, Training, and a Friday boss are always working. Memos wait to be tapped,
@@ -702,6 +720,7 @@ func _land(landed: Dictionary) -> void:
 	var number: int = landed.number
 	var aim: Vector2 = landed.aim
 	var result := landing_result(aim)
+	happened.emit("land" if result == "in" else "miss", {number = number, special = landed.special, spot = landed.end, power = throw_power(aim)})
 	if result == "in" and landed.special in SPREAD_PAPERS:
 		_spread(landed)
 	elif result == "in":
@@ -830,8 +849,12 @@ func _physics_process(delta: float) -> void:
 		return
 	seconds_since_merge += delta
 	chain_left = maxf(0.0, chain_left - delta)
-	if chain_left == 0.0:
+	if chain_left == 0.0 and chain > 0:
+		happened.emit("chain_over", {length = chain})
 		chain = 0
+	if not quota_reached and final_score() >= day_quota():
+		quota_reached = true
+		happened.emit("quota_reached", {})
 	for item in _working_items():
 		item.on_physics(self, delta)
 	_spin_gears(delta)
