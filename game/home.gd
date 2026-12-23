@@ -512,7 +512,7 @@ func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
 func _draw_entry_picture(entry: Dictionary, center: Vector2, seed: int) -> void:
 	match entry.kind:
 		"Desk item": ItemArt.draw(self, entry.kind, entry.name, center, 64, seed)
-		"Memo", "Special paper", "Training": ItemArt.draw(self, entry.kind, entry.name, center, 64 if entry.kind != "Training" else 56, seed)
+		"Memo", "Special paper", "Training", "Office upgrade": ItemArt.draw(self, entry.kind, entry.name, center, 64 if entry.kind != "Training" else 56, seed)
 		"Boss": BossDoodles.face(self, entry.name, center - Vector2(0, 2), 20)
 		"Perfect pair":
 			for i in 2:
