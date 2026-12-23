@@ -17,6 +17,9 @@ const FLOOR_SIGN := Rect2(270, 160, 180, 52)
 const HALL_OF_FAME := Rect2(66, 300, 150, 470)  # The plaques, and where a tap opens the collection.
 const THERMOSTAT := Vector2(610, 520)
 const THERMOSTAT_TAP := Rect2(540, 440, 150, 190)
+const FLOOR_BIN := Vector2(128, 1088)  # The little bin on the floor, which opens the bin picker.
+const FLOOR_BIN_TAP := Rect2(66, 1025, 130, 150)
+const BIN_CARD := Vector2(270, 270)
 const SQUASH_SECONDS := 0.18
 const SQUASH := Vector2(0.06, -0.08)  # How much wider and shorter the door gets at the middle of its squash.
 const SWIPE_DOWN := 60.0  # A swipe down the door this long also clocks in.
@@ -46,7 +49,7 @@ const GLASS_TINT := Color("dfeaf0")
 const MAT := Color("c9a77a")
 const LOCKED_GRAY := Color("dcdad3")
 
-var screen := "hallway"  # "hallway", "settings" or "collection".
+var screen := "hallway"  # "hallway", "settings", "collection" or "bins".
 var tab := "Items"  # The open tab in the collection.
 var shown_entry := {}  # The collection entry whose description is open.
 var confirming_reset := false
@@ -95,10 +98,14 @@ func tap(spot: Vector2) -> void:
 				screen = "collection"
 			elif THERMOSTAT_TAP.has_point(spot):
 				screen = "settings"
+			elif FLOOR_BIN_TAP.has_point(spot):
+				screen = "bins"
 		"settings":
 			_tap_settings(spot)
 		"collection":
 			_tap_collection(spot)
+		"bins":
+			_tap_bins(spot)
 	Sounds.tap()  # After the tap, so switching Sound off is silent.
 	queue_redraw()
 
@@ -140,6 +147,46 @@ func _tap_collection(spot: Vector2) -> void:
 			shown_entry = entries[i]
 
 
+func _tap_bins(spot: Vector2) -> void:
+	if BACK_LINK.has_point(spot):
+		screen = "hallway"
+	for i in Bins.LIST.size():
+		if _bin_card(i).has_point(spot) and Bins.earned() >= Bins.LIST[i].awards:
+			Bins.choose(Bins.LIST[i].id)
+
+
+func _bin_card(index: int) -> Rect2:
+	return Rect2(Vector2(78 + (index % 2) * (BIN_CARD.x + 24), 240 + (index / 2) * (BIN_CARD.y + 26)), BIN_CARD)
+
+
+## Every bin, with the one in use marked and locked ones saying how many awards they need.
+func _draw_bins() -> void:
+	Doodle.back_link(self, BACK_LINK, "hallway")
+	Doodle.text(self, "Bins", Vector2(360, 140), 44, Doodle.INK)
+	var earned := Bins.earned()
+	Doodle.text(self, "%d award%s earned" % [earned, "" if earned == 1 else "s"], Vector2(360, 190), 22, Doodle.PENCIL)
+	var chosen := Bins.chosen()
+	for i in Bins.LIST.size():
+		var bin: Dictionary = Bins.LIST[i]
+		var card := _bin_card(i)
+		var open: bool = earned >= bin.awards
+		draw_rect(Rect2(card.position + Vector2(4, 5), card.size), Doodle.SHADOW)
+		draw_rect(card, Color.WHITE)
+		var middle := card.position + Vector2(card.size.x / 2, 108)
+		Bins.icon(self, bin.id, middle, 130)
+		if not open:
+			draw_rect(Rect2(card.position, Vector2(card.size.x, 196)), Color(LOCKED_GRAY, 0.8))
+			Doodle.padlock(self, middle)
+		_outline(card, 90 + i)
+		Doodle.text(self, bin.name, card.position + Vector2(card.size.x / 2, 214), 28, Doodle.INK if open else Doodle.PENCIL)
+		var note_at := card.position + Vector2(card.size.x / 2, 248)
+		if bin.id == chosen:
+			draw_line(note_at + Vector2(-44, 4), note_at + Vector2(44, 4), Doodle.HIGHLIGHTERS[1], 20.0)
+			Doodle.text(self, "in use", note_at, 20, Doodle.INK)
+		else:
+			Doodle.text(self, "tap to use" if open else "at %d awards" % bin.awards, note_at, 20, Doodle.PENCIL)
+
+
 ## The door and its frame: a tap anywhere on it clocks in, not just on the small handle.
 func _door_area() -> Rect2:
 	return DOOR.grow_individual(CASING, CASING, CASING, 0)
@@ -170,6 +217,7 @@ func _draw() -> void:
 	match screen:
 		"settings": _draw_settings()
 		"collection": _draw_collection()
+		"bins": _draw_bins()
 		_: _draw_hallway()
 
 
@@ -188,7 +236,9 @@ func _draw_hallway() -> void:
 	_draw_hall_of_fame()
 	_draw_thermostat()
 	DeskDoodles.desk_item(self, "Houseplant", Vector2(615, 925), 160, 3)
-	Doodle.junk_ball(self, Vector2(140, 1090), 22, 9)
+	Bins.icon(self, Bins.chosen(), FLOOR_BIN, 74)
+	Doodle.junk_ball(self, Vector2(192, 1116), 17, 9)
+	Doodle.text(self, "bins", FLOOR_BIN + Vector2(0, 66), 22, Doodle.PENCIL)
 
 
 ## Floorboards running toward the door, and a baseboard along the wall.

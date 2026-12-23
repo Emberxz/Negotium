@@ -185,6 +185,7 @@ var leaving := false  # The "Head to the hallway?" note is up and the run is pau
 var hallway: CanvasLayer  # The hallway, open over the paused run. Null when you're at work.
 var leave_input := Node.new()  # Takes taps on the note while the rest of the game is paused.
 var overlay := Node2D.new()  # Draws above the balls: the paper in flight, effects, the drawer, and notes.
+var bin_look := "mesh"  # The bin you picked in the hallway (see Bins). Only the drawing changes.
 var bin_front := Node2D.new()  # Draws the front of the rim, above the balls and under the overlay.
 # What each layer looked like when it was last drawn. A layer is only drawn again once this changes, because
 # every shape drawn costs a phone's browser new graphics buffers.
@@ -216,6 +217,7 @@ func _ready() -> void:
 	closet = Closet.new(self)
 	add_child(closet)
 	title = Career.highest()
+	bin_look = Bins.chosen()
 	start_run()
 	open_title_picker()
 
@@ -1472,6 +1474,9 @@ func _draw_item_name(words: String, x: float, width: float) -> void:
 
 ## The back of the bin, drawn under the balls. The front rim is drawn over them, in _draw_bin_front.
 func _draw_bin() -> void:
+	if bin_look != "mesh":
+		Bins.back(self, bin_look)
+		return
 	var body := _bin_outline()
 	for i in range(-4, 17):  # See-through wire diamonds.
 		_bin_mesh_wire(i / 16.0, 0.25)
@@ -1486,6 +1491,9 @@ func _draw_bin() -> void:
 
 ## The front half of the rim, over the balls, so the bin looks round.
 func _draw_bin_front() -> void:
+	if bin_look != "mesh":
+		Bins.front(self, bin_front, bin_look)
+		return
 	var center := Vector2(360, BIN_TOP)
 	var band := _rim_points(0.0)  # A solid band of metal around the top of the mesh.
 	var lower := _rim_points(MESH_BAND_HEIGHT)
@@ -1627,6 +1635,9 @@ func back_to_work() -> void:
 		hallway = null
 	get_tree().paused = false
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
+	bin_look = Bins.chosen()  # You may have switched bins out there.
+	queue_redraw()
+	bin_front.queue_redraw()
 
 
 ## The note that asks before you leave. The run waits under it, paused, until you clock back in.
