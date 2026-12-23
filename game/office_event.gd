@@ -18,28 +18,28 @@ const SWAP_CHOICES := 3
 # Every event: what's said, the two buttons, and how the coworker looks while asking.
 const EVENTS := {
 	"shift": {text = "Dana needs someone to cover a shift. Dana has \"a thing\".", mood = "nervous", says = "pleeease?",
-			prop = "Overtime Slip", a = "Cover it: 3 fewer papers tomorrow, +6 paper clips", b = "Also have a thing"},
+			prop = "rota", a = "Cover it: 3 fewer papers tomorrow, +6 paper clips", b = "Also have a thing"},
 	"cake": {text = "There's cake in the break room. Nobody knows whose birthday it is.", mood = "party", says = "cake!",
 			prop = "cake", a = "Eat it here: +1 Synergy tomorrow, but 2 papers are blank", b = "Take a slice home: +2 paper clips"},
 	"printer": {text = "The printer says it's jammed in tray 3. There is no tray 3.", mood = "panic", says = "help",
-			prop = "Copy Machine", a = "Fix it: +4 papers tomorrow, and a junk scrap in the bin", b = "Look busy and walk on"},
+			prop = "printer", a = "Fix it: +4 papers tomorrow, and a junk scrap in the bin", b = "Look busy and walk on"},
 	"lottery": {text = "Office lottery. Gary swears it isn't rigged. Gary won last week.", mood = "cheer", says = "you in?",
 			prop = "ticket", a = "Pay 3 paper clips: half the time you win 9", b = "Keep your clips"},
 	"swap": {text = "Facilities wants you to swap desks. Something always goes missing.", mood = "wince", says = "sorry",
-			prop = "Neat Freak", a = "Swap: lose a random desk item, pick 1 of 3 new ones", b = "Chain yourself to your desk"},
+			prop = "desks", a = "Swap: lose a random desk item, pick 1 of 3 new ones", b = "Chain yourself to your desk"},
 	"bet": {text = "Kim bets you can't make a 16 tomorrow. Kim has a spreadsheet about it.", mood = "idle", says = "bet?",
-			prop = "Trophy", a = "Take the bet: make a 16 and win 6 paper clips, or lose 3", b = "Decline, with dignity"},
+			prop = "spreadsheet", a = "Take the bet: make a 16 and win 6 paper clips, or lose 3", b = "Decline, with dignity"},
 	"overtime": {text = "An overtime form lands on your desk. The fine print is longer than the form.", mood = "sip",
-			says = "sign here", prop = "Closing Time", a = "Sign: tomorrow's quota +30%, then take 2 from the drawer",
+			says = "sign here", prop = "form", a = "Sign: tomorrow's quota +30%, then take 2 from the drawer",
 			b = "Lose the form"},
 	"cabinet": {text = "You pry open an old filing cabinet. It smells like 1994.", mood = "wince", says = "ew",
 			prop = "cabinet", a = "Dig in the back: a random special paper", b = "Empty the tray: +3 paper clips"},
 	"intern": {text = "The intern wants to practice shredding. On something real.", mood = "idle", says = "can I?",
-			prop = "Paper Shredder", a = "Hand over your oldest memo: +5 paper clips", b = "Absolutely not"},
+			prop = "shredder", a = "Hand over your oldest memo: +5 paper clips", b = "Absolutely not"},
 	"coffee": {text = "It's your turn for the coffee run. They remember.", mood = "sip", says = "oat milk",
-			prop = "Coffee Mug", a = "Pay 4 paper clips: +1 Synergy tomorrow", b = "Hide in the stairwell"},
+			prop = "cups", a = "Pay 4 paper clips: +1 Synergy tomorrow", b = "Hide in the stairwell"},
 	"video": {text = "HR needs a face for a safety video. Yours is nearby.", mood = "cheer", says = "action!",
-			prop = "Org Chart", a = "Star in it: 2 fewer papers tomorrow, +1 level of a random Training", b = "Duck"},
+			prop = "camera", a = "Star in it: 2 fewer papers tomorrow, +1 level of a random Training", b = "Duck"},
 }
 
 const CARD := Rect2(50, 140, 620, 940)
@@ -386,8 +386,81 @@ func _draw_prop(prop: String, spot: Vector2) -> void:
 				draw_rect(drawer, Color("e4e8ef"))
 				draw_rect(drawer, Doodle.INK, false, 2.5)
 				draw_line(drawer.get_center() + Vector2(-12, 0), drawer.get_center() + Vector2(12, 0), Doodle.INK, 4.0)
-		_:
-			DeskDoodles.desk_item(self, prop, spot, 124, 8)
+		"rota":  # The shift list, with one name circled.
+			_draw_sheet(Rect2(spot + Vector2(-56, -66), Vector2(112, 128)))
+			Doodle.text(self, "SHIFTS", spot + Vector2(0, -48), 20, Doodle.INK)
+			for i in 3:
+				Doodle.text(self, ["Lee", "Dana", "Sam"][i], spot + Vector2(0, -20 + i * 34), 20, Doodle.INK)
+			Doodle.circle(self, spot + Vector2(0, 14), 23, Doodle.RED_PEN, 2.5, 3)
+		"printer":
+			DeskDoodles.desk_item(self, "Copy Machine", spot, 124, 8)
+			var screen := Rect2(spot + Vector2(-82, -112), Vector2(164, 36))
+			_draw_sheet(screen)
+			Doodle.text(self, "JAM: TRAY 3", screen.get_center(), 17, Doodle.RED_PEN)
+		"desks":  # Two desks trading places.
+			for x in [-62.0, 22.0]:
+				var top := Rect2(spot + Vector2(x, 16), Vector2(62, 10))
+				draw_rect(top, Color("e6d2ae"))
+				draw_rect(top, Doodle.INK, false, 2.5)
+				for leg in [6.0, 56.0]:
+					draw_line(top.position + Vector2(leg, 10), top.position + Vector2(leg, 46), Doodle.INK, 3.0)
+			for way in [1.0, -1.0]:
+				var middle := spot + Vector2(10, -26)
+				draw_arc(middle, 40, PI * (1.15 if way > 0 else 0.15), PI * (1.85 if way > 0 else 0.85), 16, Doodle.RED_PEN, 3.0, true)
+				var tip := middle + Vector2.from_angle(PI * (1.85 if way > 0 else 0.85)) * 40
+				draw_colored_polygon(PackedVector2Array([tip + Vector2(10, 8) * way, tip + Vector2(-9, 2) * way, tip + Vector2(3, -10) * way]),
+						Doodle.RED_PEN)
+		"spreadsheet":
+			var sheet := Rect2(spot + Vector2(-64, -50), Vector2(128, 108))
+			_draw_sheet(sheet)
+			draw_rect(Rect2(sheet.position, Vector2(128, 24)), Doodle.HIGHLIGHTERS[3])
+			for i in range(1, 4):
+				draw_line(sheet.position + Vector2(0, i * 27), sheet.position + Vector2(128, i * 27), Doodle.PENCIL, 1.5)
+				draw_line(sheet.position + Vector2(i * 32, 0), sheet.position + Vector2(i * 32, 108), Doodle.PENCIL, 1.5)
+			draw_rect(sheet, Doodle.INK, false, 2.5)
+			Doodle.text(self, "%d?" % BET_NUMBER, sheet.get_center() + Vector2(16, 14), 34, Doodle.RED_PEN)
+		"form":  # Longer than it has any right to be, curling onto the floor.
+			_draw_sheet(Rect2(spot + Vector2(-40, -92), Vector2(80, 154)))
+			for i in 9:
+				draw_line(spot + Vector2(-30, -74 + i * 12), spot + Vector2(30 - (i % 3) * 10, -74 + i * 12), Doodle.PENCIL, 2.0)
+			draw_line(spot + Vector2(-24, 46), spot + Vector2(30, 46), Doodle.INK, 2.0)
+			Doodle.text(self, "x", spot + Vector2(-28, 36), 20, Doodle.RED_PEN)
+			draw_arc(spot + Vector2(52, 50), 12, -PI * 0.5, PI, 14, Doodle.INK, 2.5, true)
+			draw_line(spot + Vector2(40, 62), spot + Vector2(52, 62), Doodle.INK, 2.5)
+		"shredder":  # A memo already on its way in.
+			_draw_sheet(Rect2(spot + Vector2(-28, -96), Vector2(56, 60)))
+			Doodle.text(self, "MEMO", spot + Vector2(0, -74), 17, Doodle.RED_PEN)
+			DeskDoodles.desk_item(self, "Paper Shredder", spot, 124, 8)
+		"cups":  # The whole team's order in one tray.
+			for i in 3:
+				var at := spot + Vector2(-44 + i * 44, 0)
+				var cup := PackedVector2Array([at + Vector2(-18, -30), at + Vector2(18, -30), at + Vector2(13, 34), at + Vector2(-13, 34)])
+				draw_colored_polygon(cup, Color.WHITE)
+				cup.append(cup[0])
+				draw_polyline(cup, Doodle.INK, 2.5, true)
+				draw_rect(Rect2(at + Vector2(-21, -40), Vector2(42, 10)), Doodle.INK)
+				Doodle.text(self, ["KIM", "OAT", "?"][i], at + Vector2(0, -6), 15, Doodle.INK)
+			var tray := Rect2(spot + Vector2(-70, 24), Vector2(140, 30))
+			draw_rect(tray, Bins.CARD)
+			draw_rect(tray, Doodle.INK, false, 2.5)
+		"camera":  # On a tripod, recording.
+			for x in [-30.0, 0.0, 30.0]:
+				draw_line(spot + Vector2(0, -4), spot + Vector2(x, 62), Doodle.INK, 3.0, true)
+			var body := Rect2(spot + Vector2(-42, -58), Vector2(84, 54))
+			draw_rect(body, Color("d5dbe6"))
+			draw_rect(body, Doodle.INK, false, 2.5)
+			var lens := PackedVector2Array([body.position + Vector2(0, 14), body.position + Vector2(-28, 2),
+					body.position + Vector2(-28, 52), body.position + Vector2(0, 40)])
+			draw_colored_polygon(lens, Doodle.PENCIL)
+			lens.append(lens[0])
+			draw_polyline(lens, Doodle.INK, 2.5, true)
+			draw_circle(body.position + Vector2(66, 14), 7, Doodle.RED_PEN)
+			Doodle.text(self, "REC", body.position + Vector2(54, 38), 16, Doodle.RED_PEN)
+
+
+func _draw_sheet(box: Rect2) -> void:
+	draw_rect(box, Color.WHITE)
+	draw_rect(box, Doodle.INK, false, 2.5)
 
 
 ## A pencil reminder under the bin while yesterday's choice is playing out.
