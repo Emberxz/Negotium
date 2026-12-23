@@ -382,7 +382,7 @@ func _draw_hall_of_fame() -> void:
 		var picture := plaque.position + Vector2(plaque.size.x / 2, 28)
 		match i:
 			0: DeskDoodles.desk_item(self, "Coffee Mug", picture, 44, 1)
-			1: Doodle.manager_face(self, picture - Vector2(0, 4), 13)
+			1: BossDoodles.face(self, "IT Outage", picture - Vector2(2, 3), 14)
 			2: Doodle.paper_ball(self, picture, 20, 64, 4)
 	Doodle.text(self, "tap to look", Vector2(HALL_OF_FAME.get_center().x, HALL_OF_FAME.end.y - 10), 18, Doodle.PENCIL)
 
