@@ -107,7 +107,7 @@ const CALENDAR := Rect2(70, 18, 108, 118)  # The desk calendar showing the day.
 const SCORE_LINE_WIDTH := 436.0
 const MESH_BAND := Color("dfe4ec")
 const MESH_BAND_HEIGHT := 12.0  # The metal band around the top of the mesh bin.
-const HALLWAY_LINK := Rect2(220, 690, 280, 50)  # On the end-of-run note, under its hint.
+const HALLWAY_LINK := Rect2(220, 1138, 280, 50)  # On the end-of-run report, under its New run button.
 const HOME_SCENE := "res://game/home.tscn"
 
 # The way back to the hallway mid-run: peel up the page's bottom-left corner.
@@ -171,8 +171,10 @@ var carried := 0  # Papers saved by clocking out, waiting for tomorrow's stack.
 var quota_reached := false  # Today's score has reached the quota at some point.
 var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer's heading.
 var run_over := false
-var message := ""  # The big note shown when the run ends.
-var message_hint := ""
+var message := ""  # The heading on the report shown when the run ends.
+var message_lost := false  # The run ended in a loss, so the heading is in red.
+var stats := RunStats.new()  # What you did this run.
+var report := RunReport.new()  # The sheet shown when the run ends.
 var leaving := false  # The "Head to the hallway?" note is up and the run is paused.
 var hallway: CanvasLayer  # The hallway, open over the paused run. Null when you're at work.
 var leave_input := Node.new()  # Takes taps on the note while the rest of the game is paused.
@@ -194,6 +196,8 @@ func _ready() -> void:
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
+	add_child(stats)
+	add_child(report)
 	leave_input.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	leave_input.set_script(preload("res://game/leave_input.gd"))
 	add_child(leave_input)
@@ -536,7 +540,7 @@ func end_day() -> void:
 		message = "You survived the month!"
 		if Career.promote_from(title):
 			message = "Promoted to %s!" % Career.TITLES[title + 1]
-		message_hint = "Tap to pick a title"
+		message_lost = false
 		happened.emit("run_over", {won = true, reason = message})
 	else:
 		offers = make_upgrade_offers() if is_friday_boss() else make_offers()
@@ -558,7 +562,7 @@ func _lose(reason: String) -> void:
 	day_over = true
 	run_over = true
 	message = reason
-	message_hint = "Tap to try again"
+	message_lost = true
 	happened.emit("run_over", {won = false, reason = reason})
 
 
@@ -834,7 +838,7 @@ func _shows_wild_paper() -> bool:
 func _overlay_look() -> int:
 	var shown := pinned if pinned else item_at(pointer)
 	return hash([shown.title if shown else "", shown.level if shown else 0, pinned != null, swiping, leaving, picking_title,
-			picked_title, highest_title, boss_memo, message, message_hint, day_id, clocked_out,
+			picked_title, highest_title, boss_memo, message, day_id, clocked_out,
 			offers.map(func(item): return item.title), flight.is_empty(), effects.size(), tallies.size(), chain])
 
 
@@ -1030,7 +1034,8 @@ func _tap_after_day(spot: Vector2) -> void:
 	if run_over and HALLWAY_LINK.has_point(spot):
 		get_tree().change_scene_to_file(HOME_SCENE)
 	elif run_over:
-		open_title_picker()
+		if report.ready_for_taps() and RunReport.AGAIN.has_point(spot):
+			open_title_picker()
 		return
 	if drawer_seconds < DRAWER_SECONDS:
 		return  # Ignore taps while the drawer is still sliding open.
@@ -1647,11 +1652,6 @@ func _draw_overlay() -> void:
 		_draw_boss_memo()
 	elif not offers.is_empty():
 		_draw_drawer()
-	elif message != "":
-		Doodle.sticky_note(overlay, Vector2(360, 600), 380, " ", 3)
-		Doodle.text(overlay, message, Vector2(360, 570), 40, Doodle.INK)
-		Doodle.text(overlay, message_hint, Vector2(360, 640), 26, Doodle.PENCIL)
-		Doodle.back_link(overlay, HALLWAY_LINK, "or go to the hallway")
 
 
 ## CHAIN x3 in red pen over a yellow highlighter bar that shrinks as the chain runs out.
