@@ -57,6 +57,7 @@ var back_to_run := Callable()  # Set when you stepped out of a run: clocking in 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
+	Sounds.ensure(get_tree())
 
 
 func _process(delta: float) -> void:
@@ -98,6 +99,7 @@ func tap(spot: Vector2) -> void:
 			_tap_settings(spot)
 		"collection":
 			_tap_collection(spot)
+	Sounds.tap()  # After the tap, so switching Sound off is silent.
 	queue_redraw()
 
 
@@ -372,9 +374,6 @@ func _draw_settings() -> void:
 		draw_rect(toggle, Doodle.INK, false, 2.0)
 		draw_string(Doodle.font(), row.position + Vector2(110, 52), Settings.LABELS[key], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Doodle.INK)
 		Doodle.text(self, "on" if on else "off", row.position + Vector2(410, 42), 28, Doodle.INK if on else Doodle.PENCIL)
-	var note_y := SWITCH_TOP + Settings.SWITCHES.size() * SWITCH_STEP + 30
-	draw_multiline_string(Doodle.font(), Vector2(130, note_y), "Saved for later: the game has no sound or vibration yet.",
-			HORIZONTAL_ALIGNMENT_CENTER, 460, 18, -1, Doodle.PENCIL)
 
 	# The red fire alarm pull station that resets your save.
 	draw_rect(Rect2(FIRE_ALARM.position + Vector2(4, 5), FIRE_ALARM.size), Doodle.SHADOW)
