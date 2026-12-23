@@ -459,7 +459,7 @@ func _draw_entry_picture(entry: Dictionary, center: Vector2, seed: int) -> void:
 	match entry.kind:
 		"Desk item": DeskDoodles.desk_item(self, entry.name, center, 64, seed)
 		"Memo": DeskDoodles.memo(self, center, 58, entry.name, seed)
-		"Boss": Doodle.manager_face(self, center - Vector2(0, 8), 20)
+		"Boss": BossDoodles.face(self, entry.name, center - Vector2(0, 2), 20)
 		"Special paper": _draw_special_paper(entry.name, center)
 		"Training":  # A certificate with a red seal.
 			draw_rect(Rect2(center - Vector2(28, 20), Vector2(56, 40)), Color.WHITE)

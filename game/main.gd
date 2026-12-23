@@ -281,6 +281,7 @@ func start_day(index: int) -> void:
 	if title >= Career.MANAGER and index % DAYS.size() == WEDNESDAY and index / DAYS.size() < wednesday_bosses.size():
 		boss = wednesday_bosses[index / DAYS.size()]
 	boss_memo = boss != null
+	drawer_seconds = 0.0  # Also times the boss memo sliding in.
 
 	stack.clear()
 	for i in PAPERS_PER_DAY + (EXTRA_PAPERS if owns("Paper Supply Contract") else 0):
@@ -927,7 +928,7 @@ func _overlay_look() -> int:
 ## Something on the overlay is moving, so it has to be drawn every frame.
 func _overlay_moving() -> bool:
 	return not flight.is_empty() or not effects.is_empty() or not tallies.is_empty() or (chain >= 2 and not day_over) \
-			or (not offers.is_empty() and drawer_seconds < DRAWER_SECONDS + 0.1)
+			or (not offers.is_empty() and drawer_seconds < DRAWER_SECONDS + 0.1) or (boss_memo and drawer_seconds < 0.8)
 
 
 func _physics_process(delta: float) -> void:
@@ -1389,7 +1390,7 @@ func _draw_score() -> void:
 	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 46), boss_name, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
 			26, Doodle.RED_PEN)
 	var name_width := font.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	Doodle.manager_face(self, Vector2(BOSS_PREVIEW.end.x - name_width - 22, BOSS_PREVIEW.position.y + 30), 12)
+	BossDoodles.face(self, boss_name, Vector2(BOSS_PREVIEW.end.x - name_width - 24, BOSS_PREVIEW.position.y + 34), 12)
 
 
 ## A tear-off desk calendar: the week on a red band, and the day under it. Fridays are red.
@@ -1830,18 +1831,22 @@ func _draw_title_picker() -> void:
 ## The red pen memo that opens a boss day: the manager's face, their name, and today's rule.
 func _draw_boss_memo() -> void:
 	overlay.draw_rect(Rect2(0, 0, 720, 1280), Color(Doodle.PAPER, 0.6))
-	overlay.draw_set_transform(Vector2(360, 600), -0.04)
+	var slide := (1.0 - ease(minf(drawer_seconds / DRAWER_SECONDS, 1.0), 0.4)) * -900.0  # Drops in from the top.
+	overlay.draw_set_transform(Vector2(360, 600 + slide), -0.04)
 	var sheet := Rect2(-230, -260, 460, 520)
 	overlay.draw_rect(Rect2(sheet.position + Vector2(6, 8), sheet.size), Doodle.SHADOW)
 	overlay.draw_rect(sheet, Color.WHITE)
 	overlay.draw_rect(sheet.grow(-12), Doodle.RED_PEN, false, 3.0)
 	Doodle.text(overlay, "MEMO", Vector2(0, -210), 40, Doodle.RED_PEN)
-	Doodle.manager_face(overlay, Vector2(0, -95), 70)
+	BossDoodles.face(overlay, boss.title, Vector2(0, -96), 62)
 	Doodle.text(overlay, "From: " + boss.title, Vector2(0, 30), 36, Doodle.INK)
 	overlay.draw_multiline_string(Doodle.font(), Vector2(-190, 90), boss.about, HORIZONTAL_ALIGNMENT_CENTER, 380, 28, -1,
 			Doodle.INK)
 	Doodle.text(overlay, "Tap to start", Vector2(0, 215), 24, Doodle.PENCIL)
 	overlay.draw_set_transform(Vector2.ZERO)
+	var pressed := clampf((drawer_seconds - DRAWER_SECONDS - 0.1) / 0.12, 0.0, 1.0)  # Stamped once it's landed.
+	if pressed > 0.0:
+		Juice.stamp(overlay, "URGENT", Vector2(505, 380), 0.2, lerpf(1.7, 1.0, pressed), pressed)
 
 
 ## A pencil "goes with" line along the bottom of a sticky note, or on two lines just under a narrow one.
