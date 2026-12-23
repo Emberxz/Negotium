@@ -109,7 +109,7 @@ func _problem(delta: float) -> String:
 		return "score %d, output %d, quota %d" % [game.final_score(), game.output, game.day_quota()]
 	if frames_today > 60 * 600:
 		return "ten minutes without a new day"
-	if game.day_over and not game.run_over and game.offers.is_empty():
+	if game.day_over and not game.run_over and game.offers.is_empty() and not game.office.visible and not game.closet.visible:
 		return "the drawer is empty, so the run can't go on"
 	if game.day_over:
 		empty_seconds = 0.0
@@ -149,6 +149,18 @@ func _act() -> void:
 		_note("title " + Career.TITLES[game.title])
 	elif game.boss_memo:
 		_tap(Vector2(360, 600))
+	elif game.office.visible:
+		_note("event " + game.office.event)
+		var spots := [game.office.BUTTON_A, game.office.BUTTON_B, game.office._pick_rect(randi() % 3)]
+		game.office.tap(spots.pick_random().get_center())
+	elif game.closet.visible:
+		var closet := game.closet
+		var spots := [closet.CARD_BUTTON, closet.RESTOCK, closet._shelf_rect(randi() % closet.SHELF_SPOTS.size()),
+				closet._desk_rect(randi() % game.desk_slots())]
+		if randf() < 0.1:
+			spots = [closet.BACK]
+			game.clips += randi() % 20
+		closet.tap(spots.pick_random().get_center())
 	elif game.day_over:
 		_act_after_day()
 	else:
@@ -158,7 +170,8 @@ func _act() -> void:
 func _act_after_day() -> void:
 	if game.run_over:
 		_note("run over: " + game.message)
-		_tap(Vector2(360, 900))  # Never the hallway link, which changes the scene.
+		game.report.seconds = 1.0
+		_tap(RunReport.AGAIN.get_center())  # Never the hallway link, which changes the scene.
 		return
 	if not game.offers.is_empty():
 		var roll := randf()
@@ -200,14 +213,19 @@ func _act_at_work() -> void:
 		var day: int = randi() % (Game.WEEKS * Game.DAYS.size())
 		_note("jump to day %d" % day)
 		game.start_day(day)
+	elif roll < 0.855:
+		_note("close and reopen")
+		var day := game.day
+		game.run_save.resume()
+		if game.day != day and RunSave.saved().get("day", day) != game.day:
+			catcher.errors.append("resumed on the wrong day")
 	elif roll < 0.86:
 		var bosses := Catalog.new_items(Catalog.BOSSES)
 		var boss: Item = bosses.pick_random()
+		var week := game.day / Game.DAYS.size()
 		_note("boss " + boss.title)
-		game.start_day(game.day)
-		if game.boss:
-			game.week_bosses[game.day / Game.DAYS.size()] = boss
-			game.start_day(game.day)
+		game.week_bosses[week] = boss
+		game.start_day(week * Game.DAYS.size() + Game.DAYS.size() - 1)
 
 
 ## Hands the player a random item or office upgrade, if there's room for it.

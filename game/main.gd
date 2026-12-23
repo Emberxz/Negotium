@@ -175,6 +175,7 @@ var clips := 0  # Paper clips saved this run, to spend in the supply closet.
 var closet: Closet
 var office: OfficeEvent
 var side: SideProject
+var run_save := RunSave.new()  # Keeps each morning, to carry on after closing the app.
 var carried := 0  # Papers saved by clocking out, waiting for tomorrow's stack.
 var quota_reached := false  # Today's score has reached the quota at some point.
 var clocked_out := 0  # How many papers today's Clock Out saved, for the drawer's heading.
@@ -226,10 +227,12 @@ func _ready() -> void:
 	side = SideProject.new(self)
 	add_child(side)
 	Daily.end()  # A daily left behind for the hallway is over.
+	add_child(run_save)
 	title = Career.highest()
 	bin_look = Bins.chosen()
 	start_run()
-	open_title_picker()
+	if not (RunSave.wanted and run_save.resume()):
+		open_title_picker()
 
 
 ## A finished daily run goes in the save. Connected after RunStats, so the last day is already logged.
@@ -271,6 +274,7 @@ func start_run() -> void:
 ## Clears the bin and hands out a fresh stack of paper.
 func start_day(index: int) -> void:
 	day = index
+	run_save.morning()
 	day_id += 1
 	output = 0
 	synergy_today = 0.0

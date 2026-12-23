@@ -29,6 +29,7 @@ const BACK_LINK := Rect2(70, 36, 220, 56)
 const CLIPBOARD := Rect2(80, 120, 560, 1090)
 const SWITCH_TOP := 300.0
 const SWITCH_STEP := 105.0
+const NEW_RUN := Rect2(250, 1145, 270, 56)  # Under "Week 2 Tue is waiting".
 const FIRE_ALARM := Rect2(160, 720, 140, 170)
 const CREDITS := Vector2(480, 805)
 const CONFIRM_YES := Rect2(180, 690, 170, 56)
@@ -92,7 +93,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func tap(spot: Vector2) -> void:
 	match screen:
 		"hallway":
-			if _door_area().has_point(spot):
+			if not _waiting_run().is_empty() and NEW_RUN.has_point(spot):
+				clock_in()
+				RunSave.wanted = false  # On to the job postings. The save stays until you clock in there.
+			elif _door_area().has_point(spot):
 				clock_in()
 			elif HALL_OF_FAME.has_point(spot):
 				screen = "collection"
@@ -114,6 +118,7 @@ func tap(spot: Vector2) -> void:
 func clock_in() -> void:
 	if clocking < 0.0:
 		clocking = 0.0
+		RunSave.wanted = true
 
 
 func _tap_settings(spot: Vector2) -> void:
@@ -239,6 +244,18 @@ func _draw_hallway() -> void:
 	Bins.icon(self, Bins.chosen(), FLOOR_BIN, 74)
 	Doodle.junk_ball(self, Vector2(192, 1116), 17, 9)
 	Doodle.text(self, "bins", FLOOR_BIN + Vector2(0, 66), 22, Doodle.PENCIL)
+	var waiting := _waiting_run()
+	if not waiting.is_empty():
+		var day: int = waiting.day
+		Doodle.text(self, "Week %d %s is waiting" % [day / Game.DAYS.size() + 1, Game.DAYS[day % Game.DAYS.size()].left(3)],
+				Vector2(NEW_RUN.get_center().x, NEW_RUN.position.y - 28), 28, Doodle.RED_PEN)
+		Doodle.text(self, "or start a new run", NEW_RUN.get_center(), 22, Doodle.PENCIL)
+		draw_line(NEW_RUN.get_center() + Vector2(-90, 16), NEW_RUN.get_center() + Vector2(90, 16), Doodle.PENCIL, 1.5, true)
+
+
+## The saved run the door will carry on with, if any. Not while you're only stepping out of one.
+func _waiting_run() -> Dictionary:
+	return {} if back_to_run.is_valid() else RunSave.saved()
 
 
 ## Floorboards running toward the door, and a baseboard along the wall.
