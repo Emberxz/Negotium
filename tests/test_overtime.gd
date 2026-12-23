@@ -16,6 +16,7 @@ func run_tests() -> void:
 		check(game.quota(week * 5) > game.quota(week * 5 - 5), "week %d's quota is higher" % (week + 1))
 		var pair: DoubleBoss = game.friday_boss(week)
 		check(pair.bosses[0].title != pair.bosses[1].title, "%s are two different bosses" % pair.title)
+	check(game.quota(499) > 0 and game.quota(499) <= game.MOST_QUOTA * 4, "a very long Overtime doesn't overflow")
 	for index in [20, 24, 29, 44, 99]:
 		game.start_day(index)
 		await physics_frame

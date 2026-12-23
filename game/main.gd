@@ -15,7 +15,9 @@ const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 const WEEKS := 4  # A month. Each run picks this many bosses at random, one for each Friday.
 # The quota jumps 5 times each new week, like Balatro's antes, and climbs a little each day within a week.
 const WEEK_QUOTAS := [50, 190, 620, 1750]  # Monday's quota in each week.
-const OVERTIME_GROWTH := 1.5  # Each Overtime week's quotas are this many times the week before's.
+const OVERTIME_GROWTH := 2.0  # The first Overtime Monday asks this many times week 4's.
+const OVERTIME_STEEPENING := 1.2  # And every week's jump is this much bigger than the last, to outrun a snowballing desk.
+const MOST_QUOTA := 1e15  # Nobody gets here. It keeps a very long Overtime from overflowing.
 const DAY_QUOTA_STEPS := [1.0, 1.25, 1.5, 1.75, 2.0]  # Each day's quota as a multiple of that Monday's.
 const PAPERS_PER_DAY := 12
 const NEW_PAPER_NUMBERS := [1, 1, 1, 2, 2, 4]  # Picked at random, so 1s are most common.
@@ -518,7 +520,9 @@ func wind() -> float:
 ## The quota for a day of the run: 0 is week 1 Monday, 19 is week 4 Friday.
 func quota(index: int) -> int:
 	var week := index / DAYS.size()
-	var monday: float = WEEK_QUOTAS[mini(week, WEEKS - 1)] * pow(OVERTIME_GROWTH, maxi(week - WEEKS + 1, 0))
+	var over := maxi(week - WEEKS + 1, 0)  # Which Overtime week, from 1.
+	var monday: float = minf(WEEK_QUOTAS[mini(week, WEEKS - 1)] * pow(OVERTIME_GROWTH, over)
+			* pow(OVERTIME_STEEPENING, over * (over - 1) / 2), MOST_QUOTA)
 	return int(monday * DAY_QUOTA_STEPS[index % DAYS.size()] * _title_quota_scale())
 
 
