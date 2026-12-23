@@ -109,7 +109,8 @@ func _draw_facts(stats: RunStats) -> void:
 	Doodle.paper_ball(self, ball, 29, stats.biggest, 11)
 	draw_string(Doodle.font(), ball + Vector2(48, 9), "biggest ball", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Doodle.INK)
 	_draw_fact(1, "x%d" % stats.longest_chain, "longest chain")
-	_draw_fact(2, commas(stats.best_score), "best, " + stats.best_day if stats.best_day else "best day")
+	var best := stats.best_day.split(" ")  # "Week 4 Friday" is too long to read here, so it's "best, wk 4 Fri".
+	_draw_fact(2, commas(stats.best_score), "best, wk %s %s" % [best[1], best[2].left(3)] if best.size() == 3 else "best day")
 	_draw_fact(3, commas(stats.merges), "merges")
 	_draw_fact(4, commas(stats.papers), "papers thrown")
 	_draw_fact(5, commas(stats.misses), "missed the bin")

@@ -243,7 +243,7 @@ func _draw() -> void:
 	Doodle.text(self, "The supply closet", Vector2(360, 62), 46, Doodle.INK)
 	var friday: Item = game.week_bosses[game.day / Game.DAYS.size()]
 	Doodle.text(self, "Friday's boss: " + friday.title, Vector2(360, 114), 24, Doodle.RED_PEN)
-	draw_multiline_string(Doodle.font(), Vector2(80, 148), friday.about, HORIZONTAL_ALIGNMENT_CENTER, 560, 18, 2, Doodle.PENCIL)
+	draw_multiline_string(Doodle.font(), Vector2(80, 148), friday.about.replace("today", "on Friday"), HORIZONTAL_ALIGNMENT_CENTER, 560, 18, 2, Doodle.PENCIL)
 	draw_clip(self, Vector2(262, 200), 1.1)
 	Doodle.text(self, "%d paper clip%s" % [game.clips, "" if game.clips == 1 else "s"], Vector2(378, 200), 28, Doodle.INK)
 
