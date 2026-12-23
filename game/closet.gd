@@ -17,7 +17,7 @@ const WOOD_DARK := Color("c9a46c")
 const INSIDE := Color("f3e6cd")
 const TAG := Color("fff3d1")
 const CUPBOARD := Rect2(40, 230, 640, 626)
-const SHELF_SPOTS := [Vector2(200, 310), Vector2(520, 310), Vector2(200, 510), Vector2(520, 510), Vector2(360, 710)]
+const SHELF_SPOTS := [Vector2(200, 310), Vector2(520, 310), Vector2(200, 510), Vector2(520, 510), Vector2(360, 705)]
 const OBJECT_SIZE := 110.0
 const PLANK_BELOW := 84.0  # From an object's middle to the top of the shelf under it.
 const DESK_Y := 965.0
@@ -316,6 +316,8 @@ func _draw_ware(index: int) -> void:
 	draw_clip(self, tag.position + Vector2(18, 15), 0.65)
 	var price := price_of(item)
 	Doodle.text(self, str(price), tag.position + Vector2(46, 15), 21, Doodle.INK if game.clips >= price else Doodle.RED_PEN)
+	var hint := item.goes_with(game.owned_items())
+	Doodle.text(self, hint, spot + Vector2(0, PLANK_BELOW + 42), Doodle.fitting_size(hint, 16, 280), Color("6b6b6b"))
 
 
 ## The thing itself: desk items and memos as drawn on the desk, paper as paper.

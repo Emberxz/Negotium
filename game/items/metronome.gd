@@ -4,6 +4,7 @@ extends Item
 
 func _init() -> void:
 	title = "Metronome"
+	tags = ["chains"]
 	kind = "Desk item"
 	about = "Every merge's chain multiplier is 1 higher"
 

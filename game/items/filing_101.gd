@@ -6,6 +6,7 @@ const BONUS := 2
 
 func _init() -> void:
 	title = "Filing 101"
+	tags = ["small"]
 	kind = "Training"
 	about = "+2 Output on merges into 2s and 4s. Doubles every level"
 

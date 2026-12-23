@@ -6,6 +6,7 @@ const PER_NUMBER := 0.15
 
 func _init() -> void:
 	title = "Rolodex"
+	tags = ["small"]
 	kind = "Desk item"
 	about = "+%s Synergy for each different number in the bin" % PER_NUMBER
 

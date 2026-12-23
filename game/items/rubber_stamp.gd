@@ -6,6 +6,7 @@ const REACH := 4.0  # How close counts as landing on a ball.
 
 func _init() -> void:
 	title = "Rubber Stamp"
+	tags = ["big"]
 	kind = "Special paper"
 	about = "One paper a day: the ball it lands on goes up a step"
 

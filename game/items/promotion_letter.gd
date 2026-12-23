@@ -4,6 +4,7 @@ extends Item
 
 func _init() -> void:
 	title = "Promotion Letter"
+	tags = ["big"]
 	kind = "Memo"
 	about = "Tap it, then tap a ball to double it"
 

@@ -6,6 +6,7 @@ const CLIPS := 2
 
 func _init() -> void:
 	title = "Piggy Bank"
+	tags = ["clips"]
 	kind = "Desk item"
 	about = "+%d paper clips every day" % CLIPS
 

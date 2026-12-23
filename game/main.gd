@@ -658,6 +658,11 @@ func _weighted_pick(items: Array) -> Item:
 	return items[-1]
 
 
+## Everything you've picked up this run that an offer could go with.
+func owned_items() -> Array[Item]:
+	return desk_items + memos + special_papers + courses
+
+
 ## Puts an item where it belongs: on your desk, with your memos, into your paper, or into Training.
 func take(item: Item) -> void:
 	match item.kind:
@@ -1837,6 +1842,17 @@ func _draw_boss_memo() -> void:
 	overlay.draw_set_transform(Vector2.ZERO)
 
 
+## A pencil "goes with" line along the bottom of a sticky note, or on two lines just under a narrow one.
+func _draw_hint(hint: String, bottom: Vector2, inside: bool) -> void:
+	var color := Color("6b6b6b")
+	if inside:
+		Doodle.text(overlay, hint, bottom + Vector2(0, -12), 15, color)
+		return
+	var lines := ["goes with", hint.trim_prefix("goes with ")]
+	for i in lines.size():
+		Doodle.text(overlay, lines[i], bottom + Vector2(0, 14 + 17 * i), Doodle.fitting_size(lines[i], 15, _offer_size() + 20), color)
+
+
 ## The desk drawer that slides up after a good day, holding three offers on sticky notes.
 func _draw_drawer() -> void:
 	var opened := ease(minf(drawer_seconds / DRAWER_SECONDS, 1.0), 0.4)  # Fast at first, then settles.
@@ -1870,9 +1886,14 @@ func _draw_drawer() -> void:
 			kind = "Training  lv %d" % (item.level + 1 if item in courses else 1)
 		Doodle.text(overlay, kind, center + Vector2(0, -70) * k, int(17 * k), Doodle.PENCIL)
 		Doodle.text(overlay, item.title, center + Vector2(0, -38) * k, int((23 if item.title.length() < 15 else 19) * k), Doodle.INK)
-		var font_size := _fitting_size(item.about, 176 * k, 17, OFFER_SIZE * 0.48 * k)
+		var hint := item.goes_with(owned_items())
+		# A short hint goes inside the note and the description makes room. A long one goes just under the note.
+		var inside := Doodle.font().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x <= _offer_size() - 8
+		var font_size := _fitting_size(item.about, 176 * k, 17, OFFER_SIZE * (0.36 if hint != "" and inside else 0.48) * k)
 		overlay.draw_multiline_string(Doodle.font(), center + Vector2(-88, -2) * k, item.about, HORIZONTAL_ALIGNMENT_CENTER,
 				176 * k, font_size, -1, Color(Doodle.INK, 0.85))
+		if hint != "":
+			_draw_hint(hint, Vector2(center.x, _offer_rect(i).end.y), inside)
 
 	Doodle.text(overlay, "skip", _skip_rect().get_center(), 26, Doodle.PENCIL)
 	if _can_reroll():

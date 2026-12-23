@@ -7,6 +7,7 @@ var last_number := 0  # The number made most recently, to show its count on the 
 
 func _init() -> void:
 	title = "Org Chart"
+	tags = ["big"]
 	kind = "Desk item"
 	about = "Every 3rd time you make the same number, it jumps a step further"
 

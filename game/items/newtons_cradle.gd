@@ -7,6 +7,7 @@ const SECONDS := 5.0
 
 func _init() -> void:
 	title = "Newton's Cradle"
+	tags = ["chains"]
 	kind = "Desk item"
 	about = "Chains last %d seconds instead of %d" % [int(SECONDS), int(Game.CHAIN_SECONDS)]
 

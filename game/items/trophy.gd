@@ -7,6 +7,7 @@ const TIMES := 2.0
 
 func _init() -> void:
 	title = "Trophy"
+	tags = ["big"]
 	kind = "Desk item"
 	about = "Make a %d or more: x%d Synergy for the rest of the day" % [AT_LEAST, TIMES]
 

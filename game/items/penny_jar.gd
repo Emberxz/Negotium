@@ -6,6 +6,7 @@ const PER_CLIP := 0.05
 
 func _init() -> void:
 	title = "Penny Jar"
+	tags = ["clips"]
 	kind = "Desk item"
 	about = "+%s Synergy for each paper clip you've saved" % PER_CLIP
 

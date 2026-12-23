@@ -6,6 +6,7 @@ const COUNT := 3
 
 func _init() -> void:
 	title = "Happy Hour"
+	tags = ["big"]
 	kind = "Memo"
 	about = "Tap it to make your next %d papers 4s" % COUNT
 
