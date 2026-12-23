@@ -201,6 +201,7 @@ func _ready() -> void:
 	add_child(bin_front)
 	add_child(Juice.new())  # Squashes, scraps, the score bump and the quota stamp.
 	add_child(Coworker.new())  # The stick figure in the margin.
+	add_child(DayTurn.new())  # Tears off the calendar and sweeps the bin when a day starts.
 	Sounds.attach(self)
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)

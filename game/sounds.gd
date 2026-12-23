@@ -124,8 +124,8 @@ func _on_happened(what: String, info: Dictionary, game: Game) -> void:
 			play("stamp")
 			buzz(STAMP_BUZZ)
 		"day_start":
+			play("rustle")  # The calendar sheet tearing off.
 			if info.boss:
-				play("rustle")
 				play("sting")
 		"day_over":
 			if game.day < Game.WEEKS * Game.DAYS.size() - 1:  # The month's last day ends in the jingle instead.
