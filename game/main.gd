@@ -52,7 +52,6 @@ const DULL_FIRST := ["Gear", "Wild Sticky Note", "Rubber Stamp", "Bubble Wrap"] 
 const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a graze still merges.
 # Chains: a merge within this long of the last one carries the chain on. The 1st merge scores x1, the 2nd x2, and so on.
 const CHAIN_SECONDS := 3.0  # Long enough to land a throw and keep it going. Newton's Cradle makes it 5.
-const CHAIN_SPOT := Vector2(360, 368)  # The CHAIN banner, just above the bin's mouth.
 # Clock Out: once the quota is met you can end the day early. Unthrown papers, up to this many, carry over to tomorrow.
 const MOST_CARRIED := 6
 const CLOCK_OUT := Rect2(512, 884, 188, 62)  # Below the bin's right side, above the throwing area.
@@ -1787,12 +1786,9 @@ func _draw_overlay() -> void:
 		_draw_drawer()
 
 
-## CHAIN x3 in red pen over a yellow highlighter bar that shrinks as the chain runs out.
+## The CHAIN banner, which grows more excited as the chain climbs (see ChainBanner).
 func _draw_chain() -> void:
-	var width := 220.0 * chain_left / chain_seconds()
-	overlay.draw_line(CHAIN_SPOT + Vector2(-width / 2.0, 14), CHAIN_SPOT + Vector2(width / 2.0, 14),
-			Color(Doodle.HIGHLIGHTERS[1], 0.9), 14.0)
-	Doodle.text(overlay, "CHAIN x%d" % chain_times(), CHAIN_SPOT, 34 + mini(chain, 8) * 3, Doodle.RED_PEN)
+	ChainBanner.draw(overlay, chain_times(), chain_left / chain_seconds())
 
 
 ## The index card saying what an item does. An open memo's card has room for its Use button.

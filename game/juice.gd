@@ -23,6 +23,7 @@ const STAMP_DROP := 0.12  # How long the stamp takes to come down.
 const BEST_FROM := 64  # A new biggest number is only news from here up.
 const BEST_SPOT := Vector2(360, 486)  # High in the bin, where balls rarely sit.
 const SHOUT_SECONDS := 1.6
+const TOTAL_FROM := 5  # A chain this long says what it was worth when it ends.
 
 var scraps := []  # Torn bits in the air, as {spot, speed, angle, spin, age, life, color, shape}.
 var puffs := []  # Pencil bursts where paper came down, as {spot, age, size}.
@@ -32,6 +33,8 @@ var bump_left := 0.0
 var stamp_age := -1.0  # Seconds since the stamp came down. Below 0 when there's none.
 var shouts := []  # Short bits of good news, as {words, spot, age}.
 var best := 1  # The biggest number made this run, not counting dots.
+var last_output := 0  # Output as of the last frame, so a chain knows where it started.
+var chain_start := 0  # Output when the current chain began.
 var score_line := Node2D.new()  # Draws "Score 12 / 50", so a bump doesn't redraw the whole page.
 var score_shown := 0
 var score_words := ""
@@ -62,7 +65,13 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			if info.day == 0:
 				best = 1
 			queue_redraw()
+		"chain_over":
+			_total_up(info.length)
+		"day_over":
+			_total_up(game.chain)  # The day can end with a chain still running.
 		"merge":
+			if info.chain == 1:
+				chain_start = last_output
 			var ball: Ball = info.ball
 			pops.append({ball = ball, age = 0.0})
 			var step := int(round(log(ball.number) / log(2)))
@@ -76,12 +85,20 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			if ball.number >= NUDGE_NUMBER or info.chain >= NUDGE_CHAIN:
 				nudge_left = NUDGE_SECONDS
 		"land":
+			if game.chain > 0 and info.special != "Blank":
+				chain_start += info.number  # A landing paper's points aren't the chain's.
 			puffs.append({spot = info.spot, age = 0.0, size = 1.0 + info.power * 0.4})
 			_burst(info.spot, 3, Color.WHITE)
 		"miss":
 			puffs.append({spot = info.spot, age = 0.0, size = 0.8})
 		"quota_reached":
 			stamp_age = 0.0
+
+
+## Says what a long chain added up to, where its banner was.
+func _total_up(length: int) -> void:
+	if length >= TOTAL_FROM:
+		shout("x%d chain, +%d" % [game.chain_times(), game.output - chain_start], ChainBanner.SPOT)
 
 
 ## Pops a few words up on a highlighter stripe for a moment.
@@ -105,6 +122,7 @@ func _burst(spot: Vector2, count: int, color: Color, reach := 14.0) -> void:
 
 
 func _process(delta: float) -> void:
+	last_output = game.output
 	_spring_balls(delta)
 	_fly_scraps(delta)
 	_nudge(delta)
