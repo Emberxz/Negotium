@@ -2,7 +2,7 @@
 
 This file lists every decision made for the game so far and the reason for each one. It gets updated each time we make a new choice.
 
-Last updated: December 18, 2026
+Last updated: December 23, 2026
 
 ## The game in one paragraph
 
@@ -491,6 +491,131 @@ Locked Dec 18, 2026: `tests/sim.gd` plays whole runs by itself, as fast as the c
 Run it with `godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- 10 0.7`. The numbers after `--` are runs, skill (0 to 1), title, the score (as a multiple of the quota) to clock out at, chains (1 on, 0 off), picks (1 takes the best drawer item and uses memos, 0 picks at random), and keep going (1 plays the whole month even after a miss, to see how scores grow).
 
 Why: every number in this doc is marked "to tune by playing", and playing by hand is slow. The bot uses its own save file, so it never touches your real job titles.
+
+## Proposals on the expansion branch
+
+Nothing in this part is locked. It describes what was built on the `claude/game-expansion-bbd511` branch in December 2026, so each idea can be kept or dropped. `EXPANSION.md` lists every change with its commit, what it needs, and an honest rating. Anything that gets picked should move up into the locked decisions.
+
+### Paper clips and the supply closet
+
+This builds what sections 16 and 22 planned.
+
+- Meeting a quota earns 3 paper clips, plus 1 for each full extra quota you scored, up to 3 more. The count sits by the score.
+- After Thursday's drawer the supply closet opens: a wooden cupboard with 2 desk items, a memo or Training course, a special paper, and an office upgrade.
+- Desk items cost 6, memos 3, special papers 4, Training 5 and office upgrades 12. You can buy one office upgrade a visit.
+- You can sell a desk item back for 3, and re-stock the shelves for 2 (1 more each time in the same visit).
+- Bulk Discount takes 25% off.
+
+Why: scoring far past the quota had no reward before. Clips give you a reason to keep throwing, which pulls against clocking out early.
+
+### More items
+
+| Item | Type | What it does |
+|---|---|---|
+| Magnifying Glass | Desk item | Dot merges score their full number, plus 10 |
+| Paper Shredder | Desk item | Making an 8 or more drops 2 tiny dots |
+| Metronome | Desk item | Every merge's chain multiplier is 1 higher |
+| Stress Ball | Desk item | A chain of 3 gives Synergy for the day |
+| Paperweight | Desk item | Synergy for each doubling of your biggest ball |
+| Trophy | Desk item | Make a 16 or more and Synergy is x1.75 for the rest of the day |
+| Rolodex | Desk item | Synergy for each different number in the bin |
+| Abacus | Desk item | Synergy for each 1 and 2 in the bin |
+| Piggy Bank | Desk item | Paper clips every day |
+| Penny Jar | Desk item | Synergy for each paper clip you've saved, up to 30 |
+| Receipt | Special paper | Gives paper clips when it merges |
+| Rubber Stamp | Special paper | The ball it lands on goes up a step |
+| Bubble Wrap | Special paper | Pops when it lands and pushes balls away once |
+| Reorg | Memo | Shakes up the bin once |
+| Promotion Letter | Memo | Doubles a ball you tap |
+
+They fill out five builds: dots, chains, one big ball, lots of small balls, and saving clips. A gray "goes with" line in the drawer points out when an offer fits something you own.
+
+Nothing here keeps balls moving. Bubble Wrap and Reorg push once and stop, because waiting should never do the merging for you.
+
+### Perfect pairs
+
+Some desk items form a pair. With both on your desk, a named bonus switches on. It takes no slot, and the drawer points out the other half in red. There are 11:
+
+| Pair | Needs | Bonus |
+|---|---|---|
+| Break Room | Coffee Mug, Water Cooler | +2 papers every day |
+| Heavy Duty | Magnet, Stapler | +10 Output on every merge |
+| Number Crunchers | Calculator, Abacus | Merges score half again |
+| Perfect Rhythm | Newton's Cradle, Metronome | Chains last 2 seconds longer |
+| Fine Print | Magnifying Glass, Hole Punch | +0.2 Synergy today for every dot merge |
+| Savings Plan | Piggy Bank, Penny Jar | The first 16 each day gives 2 clips |
+| Zen Garden | Houseplant, Paperweight | x1.25 Synergy |
+| Employee of the Month | Trophy, Org Chart | Making a 32 or more gives +1 paper |
+| Night Shift | Copy Machine, Overtime Slip | The last 3 papers score x4 when they land |
+| People Person | Rolodex, Stress Ball | The first chain of 3 each day gives 2 papers |
+| Clean Exit | Neat Freak, Closing Time | Clocking out early gives 2 clips |
+
+To add one, make a file in `game/pairs` and list it in `Catalog.PAIRS`. The Hall of fame has a Pairs tab that shows one half of each pair you haven't found.
+
+### Four more bosses
+
+| Boss | Rule |
+|---|---|
+| The Audit | Merges score half |
+| Hiring Freeze | Your newest desk items don't work today |
+| Mandatory Meeting | A lid closes the bin now and then, and paper thrown at it is lost |
+| Red Tape | Tape blocks half the bin until you make enough merges |
+
+The first three come from the saved list in section 18. Every boss also has their own red pen portrait, and their memo drops in and gets stamped.
+
+### Office events
+
+After Tuesday's drawer a coworker drops by with a problem and two choices, each with its numbers on the button. There are 11, and none repeats in a run. Examples: fix the printer for extra papers and a scrap in the bin, or take tomorrow's overtime for a higher quota and two drawer picks.
+
+Why: the drawer is always a gift. An event is the one moment in the week with a real trade-off.
+
+### Employee awards and bins
+
+20 awards take over the Secrets tab in the Hall of fame. Four stay hidden until earned. They unlock four new looks for the bin: wicker basket, ribbed can, archive box and golden mesh. The bins change nothing about play, so awards never make the game easier.
+
+### Look and feel
+
+- A stick figure coworker stands in the margin, as planned in section 5. They cheer chains, wince at misses and panic when the bin is nearly full.
+- Merges squash and throw off scraps, balls land with a puff, and meeting the quota stamps the page.
+- Balls of 128 and up get their own foil looks. Plain gold is still only for Glitter Paper.
+- The chain banner grows as the chain climbs, and a chain of 5 or more says what it was worth.
+- Each new day tears a page off the desk calendar.
+- Sound effects, a quiet office tune and phone buzzes, all made in code. The three switches in Settings now work.
+- The web version uses our own handwriting font, because most phones' browsers don't have the one we use on Mac and iPhone. The gold title is unchanged.
+- The end of a run shows a report with your best day, longest chain, biggest ball and build.
+- First-time tips explain throwing, merging, chains and clocking out, one at a time, once each.
+
+### Side projects
+
+Every Monday a small note by the bin gives you one optional goal for the week, like "Make a 16" or "Clock out early twice". Finishing it pays 4 to 8 paper clips. Failing costs nothing. The harder goals start in week 3, and a goal only turns up if you can do it.
+
+### Daily assignment
+
+A button under Clock in starts a run dealt from today's date. Everyone who plays that day gets the same bosses and papers, and the same offers as long as they make the same picks. It plays as Intern, never promotes you, and keeps today's best and a streak on the device. It needs no account or internet.
+
+### Carrying on after closing the app
+
+Section 26 says closing the app loses a paused run. On this branch the run is saved every morning, and the hallway offers to carry on from that morning or start a new one. The papers dealt are saved too, so closing the app isn't a way to re-shuffle a bad day.
+
+### Quotas
+
+The new items, clips, events and side projects make you stronger, so the later weeks ask for more. Week 1 stays the same.
+
+| Mondays | Bot wins at Intern | Notes |
+|---|---|---|
+| 50, 150, 400, 900 | 40 of 48 (83%) | The old quotas with the new items |
+| 50, 170, 500, 1,250 | 26 of 36 (72%) | |
+| 50, 190, 620, 1,750 | 21 of 42 (50%) | Picked |
+| 55, 200, 700, 2,100 | 13 of 36 (36%) | |
+| 60, 220, 800, 2,700 | 7 of 36 (19%) | |
+
+The bot won 44 of 90 runs (49%) before any of this. Over 120 runs of the finished branch it won 66 (55%), so Intern is about as hard as it was.
+
+Aiming better doesn't win the bot more runs: it won 58% at skill 0.4 and 52% at 1.0. With random throws and random picks together it won 0 of 30, where the old game let it win 4 of 24. The bot never sets up chains on purpose, so how much a person gains from aiming still needs play testing.
+
+### Overtime
+
+This builds the infinite mode from section 15. The report after a won month has a Work overtime button. The run carries on into week 5 and beyond, quotas keep rising, and every Friday has two bosses at once. It ends when you lose, and your best number of weeks is saved. The promotion counts before Overtime starts, so there is nothing to lose by trying it.
 
 ## Still to decide
 
