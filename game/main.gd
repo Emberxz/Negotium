@@ -84,9 +84,6 @@ const EXTRA_PAPERS := 2  # Paper Supply Contract.
 const BOSS_REWARD_CHOICES := 2
 const DRAWER_TOP := 880.0  # The drawer slides up to here, so the bin stays visible while you choose.
 const DRAWER_SECONDS := 0.3
-const OFFER_SIZE := 200.0
-const OFFER_GAP := 30.0
-const DRAWER_ROW_WIDTH := 660.0  # Offers shrink to fit this wide, so Expense Account's 4 fit.
 const USE_BUTTON := Vector2(140, 46)  # The Use button on an open memo's description.
 const TEMP_QUOTA := 1.25  # Quota multiplier from Temp up, and from VP up.
 const VP_QUOTA := 1.5
@@ -1147,6 +1144,7 @@ func _tap_after_day(spot: Vector2) -> void:
 		return  # Ignore taps while the drawer is still sliding open.
 	for i in offers.size():
 		if _offer_rect(i).has_point(spot):
+			DrawerCards.pop(self, offers[i], _offer_rect(i).get_center())
 			take(offers[i])
 			closet.next_day()
 			return
@@ -1235,29 +1233,14 @@ func _memo_slot(index: int) -> Vector2:
 	return _slot_in_row(MEMO_ROW, memo_slots(), index)
 
 
-## Where an offer sits in the drawer. Two offers sit in the middle, three fill the row, and four shrink to fit.
+## Where an offer sits in the drawer.
 func _offer_rect(index: int) -> Rect2:
-	var size := _offer_size()
-	var step := size + OFFER_GAP
-	var left := 360.0 - (offers.size() * step - OFFER_GAP) / 2.0
-	return Rect2(Vector2(left + index * step, DRAWER_TOP + 90 + (OFFER_SIZE - size) / 2.0), Vector2(size, size))
-
-
-## The biggest font size, up to this one, that fits these words in this box.
-func _fitting_size(words: String, width: float, biggest: int, height: float) -> int:
-	var size := biggest
-	while size > 10 and Doodle.font().get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, width, size).y > height:
-		size -= 1
-	return size
-
-
-func _offer_size() -> float:
-	return minf(OFFER_SIZE, (DRAWER_ROW_WIDTH + OFFER_GAP) / offers.size() - OFFER_GAP)
+	return DrawerCards.rect(index, offers.size())
 
 
 ## The Supply Closet's re-roll button, left of skip. Only there once a day.
 func _reroll_rect() -> Rect2:
-	return Rect2(Vector2(110, DRAWER_TOP + 305), Vector2(140, 50))
+	return Rect2(Vector2(110, DRAWER_TOP + 348), Vector2(140, 46))
 
 
 func _can_reroll() -> bool:
@@ -1265,7 +1248,7 @@ func _can_reroll() -> bool:
 
 
 func _skip_rect() -> Rect2:
-	return Rect2(Vector2(290, DRAWER_TOP + 305), Vector2(140, 50))
+	return Rect2(Vector2(290, DRAWER_TOP + 348), Vector2(140, 46))
 
 
 func _build_bin() -> void:
@@ -1884,21 +1867,11 @@ func _draw_boss_memo() -> void:
 		Juice.stamp(overlay, "URGENT", Vector2(505, 380), 0.2, lerpf(1.7, 1.0, pressed), pressed)
 
 
-## A pencil "goes with" line along the bottom of a sticky note, or on two lines just under a narrow one.
-func _draw_hint(hint: String, bottom: Vector2, inside: bool) -> void:
-	var color := Color("6b6b6b")
-	if inside:
-		Doodle.text(overlay, hint, bottom + Vector2(0, -12), 15, color)
-		return
-	var lines := ["goes with", hint.trim_prefix("goes with ")]
-	for i in lines.size():
-		Doodle.text(overlay, lines[i], bottom + Vector2(0, 14 + 17 * i), Doodle.fitting_size(lines[i], 15, _offer_size() + 20), color)
-
-
 ## The desk drawer that slides up after a good day, holding three offers on sticky notes.
 func _draw_drawer() -> void:
 	var opened := ease(minf(drawer_seconds / DRAWER_SECONDS, 1.0), 0.4)  # Fast at first, then settles.
-	overlay.draw_set_transform(Vector2(0, (1.0 - opened) * 420))
+	var slide := Vector2(0, (1.0 - opened) * 420)
+	overlay.draw_set_transform(slide)
 
 	var box := Rect2(Vector2(14, DRAWER_TOP), Vector2(692, 420))
 	overlay.draw_rect(box, Color("efe6d2"))
@@ -1913,32 +1886,20 @@ func _draw_drawer() -> void:
 		heading = "%s beaten!  Take an office upgrade" % boss.title
 	elif boss:
 		heading = "%s beaten!  Take one for %s" % [boss.title, DAYS[(day + 1) % DAYS.size()]]
-	Doodle.text(overlay, heading, Vector2(360, DRAWER_TOP + 50), 30, Doodle.INK)
+	Doodle.text(overlay, heading, Vector2(360, DRAWER_TOP + 30), Doodle.fitting_size(heading, 30, 660), Doodle.INK)
 	if clocked_out > 0:
 		Doodle.text(overlay, "Clocked out early: %d paper%s saved for tomorrow" % [clocked_out, "" if clocked_out == 1 else "s"],
-				_skip_rect().get_center() + Vector2(0, 40), 18, Doodle.PENCIL)
+				Vector2(360, DRAWER_TOP + 56), 17, Doodle.PENCIL)
 
-	var k := _offer_size() / OFFER_SIZE  # Everything on a note shrinks with it.
 	for i in offers.size():
 		var item := offers[i]
-		var center := _offer_rect(i).get_center()
-		Doodle.sticky_note(overlay, center, _offer_size(), " ", 40 + i)
 		var kind := item.kind
 		if item.kind == "Training":
-			kind = "Training  lv %d" % (item.level + 1 if item in courses else 1)
-		Doodle.text(overlay, kind, center + Vector2(0, -70) * k, int(17 * k), Doodle.PENCIL)
-		Doodle.text(overlay, item.title, center + Vector2(0, -38) * k, int((23 if item.title.length() < 15 else 19) * k), Doodle.INK)
-		var hint := item.goes_with(owned_items())
-		# A short hint goes inside the note and the description makes room. A long one goes just under the note.
-		var inside := Doodle.font().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x <= _offer_size() - 8
-		var font_size := _fitting_size(item.about, 176 * k, 17, OFFER_SIZE * (0.36 if hint != "" and inside else 0.48) * k)
-		overlay.draw_multiline_string(Doodle.font(), center + Vector2(-88, -2) * k, item.about, HORIZONTAL_ALIGNMENT_CENTER,
-				176 * k, font_size, -1, Color(Doodle.INK, 0.85))
-		if hint != "":
-			_draw_hint(hint, Vector2(center.x, _offer_rect(i).end.y), inside)
+			kind = "Training lv %d" % (item.level + 1 if item in courses else 1)
+		DrawerCards.draw(overlay, _offer_rect(i), item, kind, item.goes_with(owned_items()), slide, 40 + i)
 
 	Doodle.text(overlay, "skip", _skip_rect().get_center(), 26, Doodle.PENCIL)
 	if _can_reroll():
 		Doodle.text(overlay, "re-roll", _reroll_rect().get_center(), 26, Doodle.PENCIL)
-	closet.draw_drawer_note(overlay, Vector2(462, DRAWER_TOP + 330))
+	closet.draw_drawer_note(overlay, Vector2(462, _skip_rect().get_center().y))
 	overlay.draw_set_transform(Vector2.ZERO)

@@ -304,7 +304,7 @@ func _draw_ware(index: int) -> void:
 	if stock[index].sold:
 		Doodle.text(self, "sold", spot + Vector2(0, 30), 26, Doodle.PENCIL)
 		return
-	draw_item(item, spot, OBJECT_SIZE, index)
+	ItemArt.draw(self, item.kind, item.title, spot, OBJECT_SIZE, index)
 	var name := item.title if item.kind != "Training" else "%s lv %d" % [item.title, item.level + (1 if item in game.courses else 0)]
 	var size := Doodle.fitting_size(name, 19, 250)
 	var wide := Doodle.font().get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 14
@@ -318,30 +318,6 @@ func _draw_ware(index: int) -> void:
 	Doodle.text(self, str(price), tag.position + Vector2(46, 15), 21, Doodle.INK if game.clips >= price else Doodle.RED_PEN)
 	var hint := item.goes_with(game.owned_items())
 	Doodle.text(self, hint, spot + Vector2(0, PLANK_BELOW + 42), Doodle.fitting_size(hint, 16, 280), Color("6b6b6b"))
-
-
-## The thing itself: desk items and memos as drawn on the desk, paper as paper.
-func draw_item(item: Item, spot: Vector2, size: float, seed: int) -> void:
-	match item.kind:
-		"Desk item": DeskDoodles.desk_item(self, item.title, spot, size, seed)
-		"Memo": DeskDoodles.memo(self, spot, size * 0.9, item.title, seed)
-		"Special paper": game._draw_paper(self, spot, 2, item.title, size / 75.0, seed)
-		"Training":  # A certificate with a red seal.
-			var sheet := Rect2(spot - Vector2(0.5, 0.36) * size, Vector2(1.0, 0.72) * size)
-			draw_rect(sheet, Color.WHITE)
-			_box(sheet, seed)
-			for y in [-0.18, -0.04, 0.1]:
-				draw_line(spot + Vector2(-0.36, y) * size, spot + Vector2(0.2, y) * size, Color(Doodle.INK, 0.5), 2.0)
-			draw_circle(spot + Vector2(0.3, 0.2) * size, size * 0.12, Doodle.RED_PEN)
-		_:  # An office upgrade: a rolled-out plan with a star on it.
-			var plan := Rect2(spot - Vector2(0.55, 0.4) * size, Vector2(1.1, 0.8) * size)
-			draw_rect(plan, Doodle.HIGHLIGHTERS[4])
-			_box(plan, seed)
-			var star := PackedVector2Array()
-			for i in 11:
-				star.append(spot + Vector2.from_angle(-PI / 2 + TAU * i / 10.0) * size * (0.28 if i % 2 == 0 else 0.12))
-			draw_colored_polygon(star.slice(0, 10), Doodle.GOLD)
-			draw_polyline(star, Doodle.INK, 2.0, true)
 
 
 func _draw_button(box: Rect2, words: String, fill: Color, ready: bool) -> void:
@@ -360,7 +336,7 @@ func _draw_card(item: Item, why: String, action: String, ready: bool) -> void:
 	draw_line(CARD.position + Vector2(0, 84), CARD.position + Vector2(CARD.size.x, 84), Doodle.MARGIN_LINE, 2.0)
 	Doodle.text(self, item.title, CARD.position + Vector2(230, 32), 32, Doodle.INK)
 	Doodle.text(self, item.kind, CARD.position + Vector2(230, 66), 18, Doodle.PENCIL)
-	draw_item(item, CARD.position + Vector2(230, 150), 100, 3)
+	ItemArt.draw(self, item.kind, item.title, CARD.position + Vector2(230, 150), 100, 3)
 	draw_multiline_string(Doodle.font(), CARD.position + Vector2(24, 236), item.about, HORIZONTAL_ALIGNMENT_CENTER,
 			CARD.size.x - 48, 22, -1, Doodle.INK)
 	if why != "":

@@ -461,16 +461,9 @@ func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
 ## What's drawn inside a found frame: the item's own doodle where it has one.
 func _draw_entry_picture(entry: Dictionary, center: Vector2, seed: int) -> void:
 	match entry.kind:
-		"Desk item": DeskDoodles.desk_item(self, entry.name, center, 64, seed)
-		"Memo": DeskDoodles.memo(self, center, 58, entry.name, seed)
+		"Desk item": ItemArt.draw(self, entry.kind, entry.name, center, 64, seed)
+		"Memo", "Special paper", "Training": ItemArt.draw(self, entry.kind, entry.name, center, 64 if entry.kind != "Training" else 56, seed)
 		"Boss": BossDoodles.face(self, entry.name, center - Vector2(0, 2), 20)
-		"Special paper": _draw_special_paper(entry.name, center)
-		"Training":  # A certificate with a red seal.
-			draw_rect(Rect2(center - Vector2(28, 20), Vector2(56, 40)), Color.WHITE)
-			_outline(Rect2(center - Vector2(28, 20), Vector2(56, 40)), seed)
-			for y in [-10.0, -2.0, 6.0]:
-				draw_line(center + Vector2(-18, y), center + Vector2(10, y), Color(Doodle.INK, 0.5), 1.5)
-			draw_circle(center + Vector2(18, 12), 7, Doodle.RED_PEN)
 		"Perfect pair":
 			for i in 2:
 				DeskDoodles.desk_item(self, entry.item.needs[i], center + Vector2(-18 + 36 * i, 0), 38, seed + i)
@@ -481,21 +474,6 @@ func _draw_entry_picture(entry: Dictionary, center: Vector2, seed: int) -> void:
 			draw_rect(plate, Doodle.GOLD_EDGE, false, 1.5)
 			Doodle.text(self, entry.name.substr(0, 1), center, 20, Doodle.INK)
 		_: Doodle.sticky_note(self, center, 60, entry.name, seed)
-
-
-func _draw_special_paper(title: String, center: Vector2) -> void:
-	match title:
-		"Paper Airplane": Doodle.paper_airplane(self, center, 26, 2)
-		"Wild Sticky Note": Doodle.paper_ball(self, center, 26, 1, 5, 0.0, true)
-		"Glitter Paper": Doodle.paper_ball(self, center, 26, 2, 5, 0.0, false, true)
-		"Gear":
-			Doodle.paper_ball(self, center, 22, 8, 5)
-			Doodle.gear_teeth(self, center, 22, 0.0)
-		"Confetti": Doodle.confetti_ball(self, center, 26, 5)
-		"Envelope of 1s": Doodle.envelope(self, center, 60)
-		_:
-			Doodle.paper_ball(self, center, 26, 2, 5)
-			Doodle.paper_mark(self, center, 26, title)
 
 
 ## The index card for a found entry: its name, kind, and what it does.
