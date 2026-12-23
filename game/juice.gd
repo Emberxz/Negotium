@@ -173,7 +173,7 @@ func _nudge(delta: float) -> void:
 
 func _bump_score(delta: float) -> void:
 	var total := game.final_score()
-	var words := "Score  %d / %d" % [total, game.day_quota()]
+	var words := "Score  %s / %s" % [RunReport.short(total), RunReport.short(game.day_quota())]
 	if total > score_shown:
 		bump_left = BUMP_SECONDS
 	score_shown = total

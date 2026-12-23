@@ -29,8 +29,8 @@ func _on_happened(what: String, _info: Dictionary) -> void:
 	if what == "day_start":
 		clear()
 	# The month's last boss has the end-of-run report to celebrate with instead.
-	elif what == "day_over" and game.is_friday_boss() and game.day < Game.WEEKS * Game.DAYS.size() - 1:
-		show_beaten(game.boss.title)
+	elif what == "day_over" and game.is_friday_boss() and game.day != Game.WEEKS * Game.DAYS.size() - 1:
+		show_beaten(game.boss.bosses[0].title if game.boss is DoubleBoss else game.boss.title)
 
 
 func show_beaten(boss: String) -> void:

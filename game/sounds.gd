@@ -128,7 +128,7 @@ func _on_happened(what: String, info: Dictionary, game: Game) -> void:
 			if info.boss:
 				play("sting")
 		"day_over":
-			if game.day < Game.WEEKS * Game.DAYS.size() - 1:  # The month's last day ends in the jingle instead.
+			if game.day != Game.WEEKS * Game.DAYS.size() - 1:  # The month's last day ends in the jingle instead.
 				play("drawer")
 		"run_over": play("win" if info.won else "lose")
 		"take": play("tick")

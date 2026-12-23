@@ -10,6 +10,7 @@ extends Node
 const SECTION := "run"
 const VERSION := 1
 const SIDE := ["goal", "progress", "done", "completed"]
+const MOST_DAYS := 500  # Far past anyone's Overtime. A bigger day means a broken save.
 const STATS := ["papers", "merges", "misses", "biggest", "longest_chain", "clock_outs", "best_day", "best_score", "days"]
 
 static var wanted := false  # Set by the hallway's door: carry on with the saved run.
@@ -30,7 +31,7 @@ static func saved() -> Dictionary:
 		return {}
 	var found = file.get_value(SECTION, "state", null)
 	if not found is Dictionary or not found.get("day") is int or found.day < 0 \
-			or found.day >= Game.WEEKS * Game.DAYS.size():
+			or found.day >= MOST_DAYS:
 		return {}
 	return found
 
@@ -95,6 +96,7 @@ func resume() -> bool:
 	game.upgrades.assign(_unpack(found.get("upgrades"), Catalog.UPGRADES))
 	_restore_bosses(game.week_bosses, found.get("fridays"))
 	_restore_bosses(game.wednesday_bosses, found.get("wednesdays"))
+	game.double_bosses.clear()
 	game.office.reset()
 	game.office.used = _read(found, "used", []).duplicate()
 	game.office.pending = _read(found, "pending", {}).duplicate(true)

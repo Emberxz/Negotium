@@ -38,7 +38,7 @@ func run_tests() -> void:
 
 	game._lose("The bin overflowed")
 	check(RunSave.saved().is_empty(), "a lost run is forgotten")
-	for bad in ["not a dictionary", {day = 999}, {day = "Monday"}]:
+	for bad in ["not a dictionary", {day = 9999}, {day = "Monday"}]:
 		var file := ConfigFile.new()
 		file.set_value("run", "version", 1)
 		file.set_value("run", "state", bad)

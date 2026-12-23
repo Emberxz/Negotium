@@ -93,7 +93,7 @@ func new_week(week: int) -> void:
 
 
 func possible(id: String, week: int) -> bool:
-	if week < GOALS[id].week or week > GOALS[id].get("last_week", Game.WEEKS):
+	if week < GOALS[id].week or week > GOALS[id].get("last_week", week):  # No last week means Overtime too.
 		return false
 	match id:
 		"dots": return (game.desk_items + game.special_papers).any(func(item): return item.title in DOT_MAKERS)

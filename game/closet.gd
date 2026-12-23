@@ -241,7 +241,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 720, 1280), Doodle.PAPER)  # Solid, so the work page doesn't show through.
 	Doodle.notebook_page(self)
 	Doodle.text(self, "The supply closet", Vector2(360, 62), 46, Doodle.INK)
-	var friday: Item = game.week_bosses[game.day / Game.DAYS.size()]
+	var friday: Item = game.friday_boss(game.day / Game.DAYS.size())
 	Doodle.text(self, "Friday's boss: " + friday.title, Vector2(360, 114), 24, Doodle.RED_PEN)
 	draw_multiline_string(Doodle.font(), Vector2(80, 148), friday.about.replace("today", "on Friday"), HORIZONTAL_ALIGNMENT_CENTER, 560, 18, 2, Doodle.PENCIL)
 	draw_clip(self, Vector2(262, 200), 1.1)

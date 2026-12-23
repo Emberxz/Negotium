@@ -46,6 +46,20 @@ static func last_title() -> int:
 	return clampi(int(save.get_value("career", "last_title", highest())), 0, highest())
 
 
+## The most Overtime weeks finished in one run.
+static func best_overtime() -> int:
+	var save := ConfigFile.new()
+	save.load(save_path)
+	return int(save.get_value("career", "best_overtime", 0))
+
+
+static func record_overtime(weeks: int) -> void:
+	var save := ConfigFile.new()
+	save.load(save_path)
+	save.set_value("career", "best_overtime", maxi(weeks, best_overtime()))
+	save.save(save_path)
+
+
 static func remember_title(title: int) -> void:
 	var save := ConfigFile.new()
 	save.load(save_path)

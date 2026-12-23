@@ -171,6 +171,10 @@ func _act_after_day() -> void:
 	if game.run_over:
 		_note("run over: " + game.message)
 		game.report.seconds = 1.0
+		if game.report.offers_overtime() and randf() < 0.8:
+			_note("overtime")
+			_tap(RunReport.OVERTIME.get_center())
+			return
 		_tap(RunReport.AGAIN.get_center())  # Never the hallway link, which changes the scene.
 		return
 	if not game.offers.is_empty():
@@ -210,7 +214,7 @@ func _act_at_work() -> void:
 		_note("easy day")
 		game.quota_scale = 0.0  # So the fuzzer reaches later weeks.
 	elif roll < 0.85:
-		var day: int = randi() % (Game.WEEKS * Game.DAYS.size())
+		var day: int = randi() % (Game.WEEKS * Game.DAYS.size() * 3)  # Overtime weeks too.
 		_note("jump to day %d" % day)
 		game.start_day(day)
 	elif roll < 0.855:
@@ -222,7 +226,7 @@ func _act_at_work() -> void:
 	elif roll < 0.86:
 		var bosses := Catalog.new_items(Catalog.BOSSES)
 		var boss: Item = bosses.pick_random()
-		var week := game.day / Game.DAYS.size()
+		var week := mini(game.day / Game.DAYS.size(), Game.WEEKS - 1)
 		_note("boss " + boss.title)
 		game.week_bosses[week] = boss
 		game.start_day(week * Game.DAYS.size() + Game.DAYS.size() - 1)

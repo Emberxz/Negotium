@@ -121,7 +121,8 @@ func _check_day(score: int, quota: int) -> void:
 	if game.get_balls().size() == 1:
 		_earn("clean")
 	if game.boss:
-		Collection.unlock(BEATEN + game.boss.title)
+		for each in (game.boss.bosses if game.boss is DoubleBoss else [game.boss]):
+			Collection.unlock(BEATEN + each.title)
 		if game.desk_items.is_empty():
 			_earn("bare_desk")
 		var beaten := Collection.unlocked()

@@ -15,6 +15,7 @@ const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 const WEEKS := 4  # A month. Each run picks this many bosses at random, one for each Friday.
 # The quota jumps 5 times each new week, like Balatro's antes, and climbs a little each day within a week.
 const WEEK_QUOTAS := [50, 190, 620, 1750]  # Monday's quota in each week.
+const OVERTIME_GROWTH := 1.5  # Each Overtime week's quotas are this many times the week before's.
 const DAY_QUOTA_STEPS := [1.0, 1.25, 1.5, 1.75, 2.0]  # Each day's quota as a multiple of that Monday's.
 const PAPERS_PER_DAY := 12
 const NEW_PAPER_NUMBERS := [1, 1, 1, 2, 2, 4]  # Picked at random, so 1s are most common.
@@ -148,6 +149,7 @@ var courses: Array[Item] = []  # Training you've taken. Taking a course again ra
 var upgrades: Array[Item] = []  # Office upgrades. They last the whole run.
 var week_bosses: Array[Item] = []  # One boss for each week's Friday.
 var boss: Item = null  # Today's boss, only on a Friday.
+var double_bosses := {}  # Overtime week -> its Friday's DoubleBoss.
 var today_only: Array[Node] = []  # Things a boss put on the page, cleared away the next morning.
 var boss_memo := false  # True while the boss's memo is up at the start of a Friday, before you tap it away.
 var offers: Array[Item] = []  # What's in the drawer after a day, waiting for you to take one.
@@ -266,6 +268,7 @@ func start_run() -> void:
 	var bosses := Catalog.new_items(Catalog.BOSSES)
 	Daily.seed_for("bosses", 0)
 	bosses.shuffle()
+	double_bosses.clear()
 	week_bosses = bosses.slice(0, WEEKS)
 	wednesday_bosses = bosses.slice(WEEKS, WEEKS * 2)  # Bosses that aren't on a Friday this month.
 	start_day(0)
@@ -307,9 +310,9 @@ func start_day(index: int) -> void:
 	today_only.clear()
 
 	pinned = null
-	boss = week_bosses[index / DAYS.size()] if is_boss_day(index) else null
-	if title >= Career.MANAGER and index % DAYS.size() == WEDNESDAY and index / DAYS.size() < wednesday_bosses.size():
-		boss = wednesday_bosses[index / DAYS.size()]
+	boss = friday_boss(index / DAYS.size()) if is_boss_day(index) else null
+	if title >= Career.MANAGER and index % DAYS.size() == WEDNESDAY:
+		boss = wednesday_bosses[index / DAYS.size() % wednesday_bosses.size()]
 	boss_memo = boss != null
 	drawer_seconds = 0.0  # Also times the boss memo sliding in.
 
@@ -514,7 +517,31 @@ func wind() -> float:
 
 ## The quota for a day of the run: 0 is week 1 Monday, 19 is week 4 Friday.
 func quota(index: int) -> int:
-	return int(WEEK_QUOTAS[index / DAYS.size()] * DAY_QUOTA_STEPS[index % DAYS.size()] * _title_quota_scale())
+	var week := index / DAYS.size()
+	var monday: float = WEEK_QUOTAS[mini(week, WEEKS - 1)] * pow(OVERTIME_GROWTH, maxi(week - WEEKS + 1, 0))
+	return int(monday * DAY_QUOTA_STEPS[index % DAYS.size()] * _title_quota_scale())
+
+
+## This week's Friday boss. The month has one a week, and Overtime has two at once.
+func friday_boss(week: int) -> Item:
+	if week < WEEKS:
+		return week_bosses[week]
+	if not double_bosses.has(week):
+		double_bosses[week] = DoubleBoss.for_week(week_bosses + wednesday_bosses, week - WEEKS)
+	return double_bosses[week]
+
+
+## Whole Overtime weeks finished so far.
+func overtime_weeks() -> int:
+	return maxi(day / DAYS.size() - WEEKS, 0)
+
+
+## Carries on after a won month: the last boss's upgrade, then week 5 and beyond until you lose.
+func work_overtime() -> void:
+	run_over = false
+	message = ""
+	offers = make_drawer_offers()
+	drawer_seconds = 0.0
 
 
 ## Temp and up have bigger quotas, and VP and up bigger still.
@@ -624,7 +651,8 @@ func end_day() -> void:
 	if not missed:
 		happened.emit("day_over", {score = final_score(), quota = day_quota()})
 	if missed:
-		_lose("Missed the quota" if boss == null else "%s beat you" % boss.title)
+		var who := "" if boss == null else ("The bosses" if boss is DoubleBoss else boss.title)
+		_lose("Missed the quota" if boss == null else "%s beat you" % who)
 	elif day == WEEKS * DAYS.size() - 1:
 		run_over = true
 		message = "You survived the month!"
@@ -661,6 +689,8 @@ func _lose(reason: String) -> void:
 	run_over = true
 	message = reason
 	message_lost = true
+	if day >= WEEKS * DAYS.size():
+		Career.record_overtime(overtime_weeks())
 	happened.emit("run_over", {won = false, reason = reason})
 
 
@@ -966,7 +996,7 @@ func _redraw_changed_layers() -> void:
 ## Everything the page shows, squashed into one number. Anything new drawn in _draw has to be added here.
 func _page_look() -> int:
 	return hash([day, clips, promoting, chain >= 2, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
-			boss.title if boss else week_bosses[day / DAYS.size()].title, numbers_hidden(), can_clock_out(), can_leave(),
+			boss.title if boss else friday_boss(day / DAYS.size()).title, numbers_hidden(), can_clock_out(), can_leave(),
 			desk_items.map(func(item): return item.label()), memos.map(func(item): return item.title),
 			courses.map(func(item): return [item.title, item.level]), special_papers.map(func(item): return item.title),
 			upgrades.map(func(item): return item.title), paper_number, paper_special, papers_left, stack.slice(-2)])
@@ -1196,7 +1226,9 @@ func _tap_after_day(spot: Vector2) -> void:
 	if run_over and HALLWAY_LINK.has_point(spot):
 		get_tree().change_scene_to_file(HOME_SCENE)
 	elif run_over:
-		if report.ready_for_taps() and RunReport.AGAIN.has_point(spot):
+		if report.ready_for_taps() and report.offers_overtime() and RunReport.OVERTIME.has_point(spot):
+			work_overtime()
+		elif report.ready_for_taps() and report.again_rect().has_point(spot):
 			open_title_picker()
 		return
 	if drawer_seconds < DRAWER_SECONDS:
@@ -1226,7 +1258,7 @@ func item_at(spot: Vector2) -> Item:
 		if note.rect.has_point(spot):
 			return note.item
 	if BOSS_PREVIEW.has_point(spot):
-		return boss if boss else week_bosses[day / DAYS.size()]
+		return boss if boss else friday_boss(day / DAYS.size())
 	return null
 
 
@@ -1460,19 +1492,37 @@ func _draw_score() -> void:
 	else:
 		draw_line(Vector2(left, baseline + 8), Vector2(left + SCORE_LINE_WIDTH * total / target, baseline + 8), Doodle.PENCIL, 3.0)
 	# The "Score 12 / 50" line itself is drawn by Juice, which bumps it when it grows.
-	draw_string(font, Vector2(left, baseline + 30), "Output %d  x  Synergy %s" % [output, String.num(synergy(), 2)],
+	draw_string(font, Vector2(left, baseline + 30), "Output %s  x  Synergy %s" % [RunReport.short(output), String.num(synergy(), 2)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
 	Closet.draw_count(self, Vector2(640, 124), clips)
 
 	# This week's boss, in red pen in the top right, so you can plan for Friday all week.
+	var shown_boss: Item = boss if boss else friday_boss(day / DAYS.size())
 	var heading := "Today's boss" if boss else "Friday's boss"
-	var boss_name: String = (boss if boss else week_bosses[day / DAYS.size()]).title
+	if shown_boss is DoubleBoss:
+		_draw_double_preview(heading + "es", shown_boss)
+		return
+	var boss_name: String = shown_boss.title
 	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 18), heading, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
 			16, Doodle.PENCIL)
 	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 46), boss_name, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
 			26, Doodle.RED_PEN)
 	var name_width := font.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	BossDoodles.face(self, boss_name, Vector2(BOSS_PREVIEW.end.x - name_width - 24, BOSS_PREVIEW.position.y + 34), 12)
+
+
+## Two names on two lines, with both faces beside them.
+func _draw_double_preview(heading: String, pair: DoubleBoss) -> void:
+	var font := Doodle.font()
+	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 14), heading, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
+			16, Doodle.PENCIL)
+	for i in 2:
+		var words: String = pair.bosses[i].title
+		var y := 38.0 + i * 22
+		draw_string(font, BOSS_PREVIEW.position + Vector2(0, y), words, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
+				21, Doodle.RED_PEN)
+		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+		BossDoodles.face(self, words, Vector2(BOSS_PREVIEW.end.x - wide - 16, BOSS_PREVIEW.position.y + y - 7), 8)
 
 
 ## A tear-off desk calendar: the week on a red band, and the day under it. Fridays are red.
@@ -1874,7 +1924,8 @@ func _draw_description(item: Item) -> void:
 	overlay.draw_rect(card, Color.WHITE)
 	overlay.draw_rect(card, Doodle.INK, false, 2.0)
 	overlay.draw_line(card.position + Vector2(0, 70), card.position + Vector2(card.size.x, 70), Doodle.MARGIN_LINE, 2.0)
-	Doodle.text(overlay, item.title, card.position + Vector2(card.size.x / 2, 22), 26, Doodle.INK)
+	Doodle.text(overlay, item.title, card.position + Vector2(card.size.x / 2, 22),
+			Doodle.fitting_size(item.title, 26, card.size.x - 20), Doodle.INK)
 	Doodle.text(overlay, kind, card.position + Vector2(card.size.x / 2, 54), 16, Doodle.PENCIL)
 	overlay.draw_multiline_string(font, card.position + Vector2(20, 98), item.about, HORIZONTAL_ALIGNMENT_CENTER,
 			380, 20, -1, Doodle.INK)
@@ -1938,10 +1989,17 @@ func _draw_boss_memo() -> void:
 	overlay.draw_rect(sheet, Color.WHITE)
 	overlay.draw_rect(sheet.grow(-12), Doodle.RED_PEN, false, 3.0)
 	Doodle.text(overlay, "MEMO", Vector2(0, -210), 40, Doodle.RED_PEN)
-	BossDoodles.face(overlay, boss.title, Vector2(0, -96), 62)
-	Doodle.text(overlay, "From: " + boss.title, Vector2(0, 30), 36, Doodle.INK)
-	overlay.draw_multiline_string(Doodle.font(), Vector2(-190, 90), boss.about, HORIZONTAL_ALIGNMENT_CENTER, 380, 28, -1,
-			Doodle.INK)
+	if boss is DoubleBoss:
+		for i in 2:
+			BossDoodles.face(overlay, boss.bosses[i].title, Vector2(-95 + 190 * i, -100), 52)
+		Doodle.text(overlay, "From: " + boss.bosses[0].title, Vector2(0, 6), 30, Doodle.INK)
+		Doodle.text(overlay, "and " + boss.bosses[1].title, Vector2(0, 42), 30, Doodle.INK)
+	else:
+		BossDoodles.face(overlay, boss.title, Vector2(0, -96), 62)
+		Doodle.text(overlay, "From: " + boss.title, Vector2(0, 30), 36, Doodle.INK)
+	var words_size := 20 if boss is DoubleBoss else 28
+	overlay.draw_multiline_string(Doodle.font(), Vector2(-190, 90), boss.about, HORIZONTAL_ALIGNMENT_CENTER, 380, words_size,
+			-1, Doodle.INK)
 	Doodle.text(overlay, "Tap to start", Vector2(0, 215), 24, Doodle.PENCIL)
 	overlay.draw_set_transform(Vector2.ZERO)
 	var pressed := clampf((drawer_seconds - DRAWER_SECONDS - 0.1) / 0.12, 0.0, 1.0)  # Stamped once it's landed.
@@ -1965,7 +2023,7 @@ func _draw_drawer() -> void:
 	if final_score() < day_quota():
 		heading = "Golden Parachute!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
 	if is_friday_boss():
-		heading = "%s beaten!  Take an office upgrade" % boss.title
+		heading = "%s beaten!  Take an office upgrade" % ("Both bosses" if boss is DoubleBoss else boss.title)
 	elif boss:
 		heading = "%s beaten!  Take one for %s" % [boss.title, DAYS[(day + 1) % DAYS.size()]]
 	heading = office.drawer_heading(heading)
