@@ -16,7 +16,7 @@ const NUDGE_PIXELS := 4.0
 const BUMP_SECONDS := 0.25
 const BUMP_SCALE := 0.16
 const SCORE_SPOT := Vector2(200, 104)  # The score line's baseline, right of the calendar.
-const STAMP_SPOT := Vector2(534, 112)  # Beside the score, clear of the bin.
+const STAMP_SPOT := Vector2(498, 112)  # Beside the score, clear of the bin.
 const STAMP_SECONDS := 1.3
 const STAMP_DROP := 0.12  # How long the stamp takes to come down.
 
