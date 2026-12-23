@@ -2,15 +2,17 @@ extends SceneTree
 ## A bot that plays whole runs by itself, as fast as the computer can, for balancing. It prints every day's score
 ## against its quota, then how far each run got and a summary by week.
 ##
-## Run: godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- [runs] [skill] [title] [clock out at] [chains] [picks] [keep going]
+## Run: godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- [runs] [skill] [title] [clock out at] [chains] [picks] [keep going] [daily] [overtime]
+## tests/sim_all.sh runs many at once, across skills, and adds up the results.
 ##   runs:         how many runs to play (default 10)
 ##   skill:        0 to 1, how often it aims for a twin instead of a random spot (default 0.7)
 ##   title:        job title to play at, 0 is Intern (default 0)
 ##   clock out at: clock out once the score is this many times the quota, 0 never (default 1.5)
 ##   chains:       1 plays normally, 0 breaks every chain after each frame, to compare scores without them (default 1)
 ##   picks:        1 takes the drawer offer it rates best (PICKS) and uses its memos, 0 picks at random (default 1)
-##   daily:        a date to play that day's daily assignment, the 8th argument (default none)
 ##   keep going:   1 plays on through a missed quota to the end of the month, to see how scores grow (default 0)
+##   daily:        a date to play that day's daily assignment, or - for none (default)
+##   overtime:     1 keeps working after a won month until the bot loses (default 0)
 ## --fixed-fps 60 makes every frame count as 1/60 of a second however fast it really runs, so physics and timers
 ## behave as in real play.
 
@@ -30,7 +32,12 @@ var results := []  # {won, day} for each run.
 var ratios := {}  # Week number -> every day's score / quota that week.
 var clock_outs := 0
 var reported_day := -1
-const SIM_SAVE := "user://sim_career.cfg"
+var overtime := false
+var took_early := {}  # Titles taken in the first two weeks of this run.
+var took := {}  # Titles taken at any time.
+var month_won := false
+var sim_save := "user://sim_%d.cfg" % OS.get_process_id()  # Its own, so several bots can run at once.
+const EARLY_DAYS := 10
 ## How much a steady player wants each offer, 0 to 10. Score builders and extra papers first, tricks last.
 const PICKS := {
 	"Coffee Mug": 10, "Calculator": 10, "Bigger Desk": 10, "Houseplant": 9, "Paper Supply Contract": 9,
@@ -65,16 +72,26 @@ func _initialize() -> void:
 	if args.size() > 6:
 		keep_going = args[6] != "0"
 	if args.size() > 7:
-		daily = args[7]
-	Career.save_path = SIM_SAVE  # A winning run promotes you. Never touch the player's real progress.
+		daily = "" if args[7] == "-" else args[7]
+	if args.size() > 8:
+		overtime = args[8] != "0"
+	Career.save_path = sim_save  # A winning run promotes you. Never touch the player's real progress.
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
+	game.happened.connect(func(what, info):
+		if what == "take":
+			took[info.item.title] = true
+			if game.day < EARLY_DAYS:
+				took_early[info.item.title] = true)
 	_new_run.call_deferred()
 
 
 func _new_run() -> void:
 	if daily != "":
 		Daily.begin(daily)  # Every run gets the same deal, to see how much the play alone changes the result.
+	took.clear()
+	took_early.clear()
+	month_won = false
 	game.title = title
 	game.start_run()
 	reported_day = -1
@@ -98,7 +115,8 @@ func _process(_delta: float) -> bool:
 func _play() -> void:
 	if frames < 40 or game.paper_number == 0 or not game.flight.is_empty():
 		return
-	if game.boss and game.boss.title == "Mandatory Meeting" and game.boss.clock > game.boss.OPEN_SECONDS - game.FLIGHT_SECONDS - 0.1:
+	var rules: Array = [] if not game.boss else (game.boss.bosses if game.boss is DoubleBoss else [game.boss])
+	if rules.any(func(rule): return rule.title == "Mandatory Meeting" and rule.clock > rule.OPEN_SECONDS - game.FLIGHT_SECONDS - 0.1):
 		return  # Wait for the meeting to end, like anyone would.
 	frames = 0
 	if smart:
@@ -174,12 +192,18 @@ func _after_day() -> void:
 		game.run_over = false  # Play on as if the quota was met, so later weeks get measured too.
 		game.message = ""
 		game.offers = game.make_offers()
+	if game.run_over and overtime and game.report.offers_overtime():
+		month_won = true
+		game.work_overtime()
+		return
 	if game.run_over:
-		var won := game.message.begins_with("You survived") or game.message.begins_with("Promoted") or game.message.begins_with("Daily assignment done")
+		var won: bool = month_won or not game.message_lost
 		results.append({won = won, day = game.day})
 		if not won:
 			var week: int = game.day / game.DAYS.size() + 1
 			fails[week] = fails.get(week, 0) + 1
+		print("RESULT|%.1f|%d|%d|%d|%s|%s" % [skill, int(won), game.day, game.overtime_weeks(), ",".join(took_early.keys()),
+				",".join(took.keys())])
 		print("RUN %d: %s on %s, %d side projects" % [run + 1, "WON" if won else game.message, game.day_name(game.day), game.side.completed])
 		run += 1
 		if run >= runs:
@@ -253,7 +277,7 @@ func _wanted(item: Item) -> int:
 
 
 func _summary() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SIM_SAVE))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(sim_save))
 	print("\nWON %d of %d runs  (skill %.1f, title %d, chains %s, %s picks, clocked out %d times)" % [
 			results.filter(func(r): return r.won).size(), runs, skill, title, "on" if chains else "off", "best" if smart else "random", clock_outs])
 	for week in ratios.keys():
