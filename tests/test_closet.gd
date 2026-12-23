@@ -42,6 +42,7 @@ func run_tests() -> void:
 	check(not closet.buy(3) and not closet.restock(), "no clips, no buying")
 	game.upgrades.append(item("Bulk Discount"))
 	check(closet.price_of(item("Stapler")) == 5, "Bulk Discount takes a quarter off")
+	check(closet.price_of(item("Rush Order")) < Closet.PRICES["Memo"], "memos are cheaper too")
 	closet.tap(Closet.BACK.get_center())
 	check(not closet.visible and game.day == 4, "Back to work starts Friday")
 	game.start_run()

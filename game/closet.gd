@@ -111,7 +111,7 @@ func fill_shelves() -> void:
 
 func price_of(item: Item) -> int:
 	var price: int = PRICES[item.kind]
-	return ceili(price * DISCOUNT) if game.owns("Bulk Discount") else price
+	return roundi(price * DISCOUNT) if game.owns("Bulk Discount") else price
 
 
 ## Why this shelf spot can't be bought right now, or "" if it can.
