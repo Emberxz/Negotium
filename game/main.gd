@@ -200,6 +200,7 @@ func _ready() -> void:
 	bin_front.draw.connect(_draw_bin_front)
 	add_child(bin_front)
 	add_child(Juice.new())  # Squashes, scraps, the score bump and the quota stamp.
+	add_child(Coworker.new())  # The stick figure in the margin.
 	overlay.z_index = 1
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
