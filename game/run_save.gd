@@ -55,6 +55,14 @@ func morning() -> void:
 			stats = stats, awards = game.awards.earned_this_run, daily = Daily.date, counts = Daily.counts}.duplicate(true)
 
 
+## Winning the month clears the save, so taking Overtime keeps it again: closing the app at the drawer comes back
+## on week 5's Monday. No papers or side project, since that morning deals its own.
+func keep_for_monday() -> void:
+	morning()
+	state.day = game.day + 1
+	_save()
+
+
 func _on_happened(what: String, _info: Dictionary) -> void:
 	match what:
 		"day_start":
@@ -73,6 +81,10 @@ func _write() -> void:
 	state.side = {}  # Taken now, because Monday morning picks the goal.
 	for name in SIDE:
 		state.side[name] = game.side.get(name)
+	_save()
+
+
+func _save() -> void:
 	var file := ConfigFile.new()
 	file.load(Career.save_path)  # Keeps everything else in the save.
 	file.set_value(SECTION, "version", VERSION)

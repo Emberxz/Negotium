@@ -544,6 +544,7 @@ func overtime_weeks() -> int:
 func work_overtime() -> void:
 	run_over = false
 	message = ""
+	run_save.keep_for_monday()
 	offers = make_drawer_offers()
 	drawer_seconds = 0.0
 
