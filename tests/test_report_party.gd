@@ -9,6 +9,8 @@ func run_tests() -> void:
 	game.end_day()
 	var party: ReportParty = game.report.party
 	check(party.won and party.confetti.visible and party.dancers[0].visible, "a won month gets a party")
+	party._process(ReportParty.PARTY_SECONDS)
+	check(not party.is_processing() and not party.confetti.visible, "the party stops moving after a few seconds")
 	game.start_run()
 	await process_frame
 	game.start_day(0)
