@@ -578,6 +578,7 @@ func make_upgrade_offers() -> Array[Item]:
 
 
 func _lose(reason: String) -> void:
+	flight = {}  # A paper still in the air doesn't land and score after the run is over.
 	day_over = true
 	run_over = true
 	message = reason
@@ -773,7 +774,8 @@ func _land(landed: Dictionary) -> void:
 		await get_tree().physics_frame
 		if not get_tree().paused:
 			waited += get_physics_process_delta_time()
-	if day_id == this_day and not day_over and papers_left == 0:  # A Rush Order may have added papers meanwhile.
+	# A Rush Order may have added papers meanwhile, and the last of them may still be in the air.
+	if day_id == this_day and not day_over and papers_left == 0 and flight.is_empty():
 		end_day()
 
 
