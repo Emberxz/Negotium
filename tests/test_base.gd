@@ -11,7 +11,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	Career.save_path = "user://test_%s.cfg" % get_script().resource_path.get_file().get_basename()  # Never the player's save.
+	Career.save_path = "user://test_%s_%d.cfg" % [get_script().resource_path.get_file().get_basename(), OS.get_process_id()]  # Never the player's save, nor another test run's.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
 	game = load("res://game/main.tscn").instantiate()
 	root.size = Vector2i(Page.SIZE)  # A headless window is a tiny square, which would move the page sideways.
