@@ -16,36 +16,38 @@ const BET_WIN := 6
 const BET_LOSS := 3
 const OVERTIME_QUOTA := 1.3
 const SWAP_CHOICES := 3
-# Every event: what's said, the two buttons, and how the coworker looks while asking.
+# Every event: what's said, the two buttons, and what someone calls out about it.
 const EVENTS := {
-	"shift": {text = "Dana needs someone to cover a shift. Dana has \"a thing\".", mood = "nervous", says = "pleeease?",
+	"shift": {text = "Dana needs someone to cover a shift. Dana has \"a thing\".", says = "pleeease?",
 			prop = "rota", a = "Cover it: 3 fewer papers tomorrow, +6 paper clips", b = "Also have a thing"},
-	"cake": {text = "There's cake in the break room. Nobody knows whose birthday it is.", mood = "party", says = "cake!",
+	"cake": {text = "There's cake in the break room. Nobody knows whose birthday it is.", says = "cake!",
 			prop = "cake", a = "Eat it here: +1 Synergy tomorrow, but 2 papers are blank", b = "Take a slice home: +2 paper clips"},
-	"printer": {text = "The printer says it's jammed in tray 3. There is no tray 3.", mood = "panic", says = "help",
+	"printer": {text = "The printer says it's jammed in tray 3. There is no tray 3.", says = "help",
 			prop = "printer", a = "Fix it: +4 papers tomorrow, and a junk scrap in the bin", b = "Look busy and walk on"},
-	"lottery": {text = "Office lottery. Gary swears it isn't rigged. Gary won last week.", mood = "cheer", says = "you in?",
+	"lottery": {text = "Office lottery. Gary swears it isn't rigged. Gary won last week.", says = "you in?",
 			prop = "ticket", a = "Pay 3 paper clips: half the time you win 9", b = "Keep your clips"},
-	"swap": {text = "Facilities wants you to swap desks. Something always goes missing.", mood = "wince", says = "sorry",
+	"swap": {text = "Facilities wants you to swap desks. Something always goes missing.", says = "sorry",
 			prop = "desks", a = "Swap: lose a random desk item, pick 1 of 3 new ones", b = "Chain yourself to your desk"},
-	"bet": {text = "Kim bets you can't make a 16 tomorrow. Kim has a spreadsheet about it.", mood = "idle", says = "bet?",
+	"bet": {text = "Kim bets you can't make a 16 tomorrow. Kim has a spreadsheet about it.", says = "bet?",
 			prop = "spreadsheet", a = "Take the bet: make a 16 and win 6 paper clips, or lose 3", b = "Decline, with dignity"},
-	"overtime": {text = "An overtime form lands on your desk. The fine print is longer than the form.", mood = "sip",
+	"overtime": {text = "An overtime form lands on your desk. The fine print is longer than the form.",
 			says = "sign here", prop = "form", a = "Sign: tomorrow's quota +30%, then take 2 from the drawer",
 			b = "Lose the form"},
-	"cabinet": {text = "You pry open an old filing cabinet. It smells like 1994.", mood = "wince", says = "ew",
+	"cabinet": {text = "You pry open an old filing cabinet. It smells like 1994.", says = "ew",
 			prop = "cabinet", a = "Dig in the back: a random special paper", b = "Empty the tray: +3 paper clips"},
-	"intern": {text = "The intern wants to practice shredding. On something real.", mood = "idle", says = "can I?",
+	"intern": {text = "The intern wants to practice shredding. On something real.", says = "can I?",
 			prop = "shredder", a = "Hand over your oldest memo: +5 paper clips", b = "Absolutely not"},
-	"coffee": {text = "It's your turn for the coffee run. They remember.", mood = "sip", says = "oat milk",
+	"coffee": {text = "It's your turn for the coffee run. They remember.", says = "oat milk",
 			prop = "cups", a = "Pay 4 paper clips: +1 Synergy tomorrow", b = "Hide in the stairwell"},
-	"video": {text = "HR needs a face for a safety video. Yours is nearby.", mood = "cheer", says = "action!",
+	"video": {text = "HR needs a face for a safety video. Yours is nearby.", says = "action!",
 			prop = "camera", a = "Star in it: 2 fewer papers tomorrow, +1 level of a random Training", b = "Duck"},
 }
 
 const CARD := Rect2(50, 100, 620, 1070)
-const FEET := Vector2(262, 552)
-const FIGURE_SIZE := 1.4
+const PROP := Vector2(360, 432)  # What the event is about, drawn big.
+const PROP_SIZE := 1.65
+const FLOOR := 555.0
+const VOICE := Vector2(172, 246)
 const BUTTON_A := Rect2(86, 830, 548, 140)
 const BUTTON_B := Rect2(86, 1000, 548, 124)
 const PICK_TOP := 770.0
@@ -60,33 +62,13 @@ var step := ""  # "choose", "pick" (swapping desks), or "done" (showing what hap
 var event := ""  # The id of the event on screen.
 var choices: Array = []  # Desk item titles to pick from after swapping desks.
 var result := ""  # What happened, for chance and random outcomes.
-var figure := Figure.new()
 var slip := Node2D.new()  # The pencil note on the day a choice plays out.
-
-
-## The coworker from the margin, posed and still.
-class Figure extends Coworker:
-	func _ready() -> void:
-		pass
-
-	func _process(_delta: float) -> void:
-		pass
-
-	func pose(new_mood: String, line: String) -> void:
-		mood = new_mood
-		joints = POSES[new_mood].duplicate(true)
-		words = line
-		words_left = 1.0 if line != "" else 0.0
-		queue_redraw()
 
 
 func _init(owner_game: Game) -> void:
 	game = owner_game
 	z_index = 2
 	visible = false
-	figure.position = FEET
-	figure.scale = Vector2.ONE * FIGURE_SIZE
-	add_child(figure)
 	slip.draw.connect(_draw_slip)
 	game.add_child(slip)
 	game.happened.connect(_on_happened)
@@ -209,7 +191,6 @@ func show_event(id: String) -> void:
 	event = id
 	step = "choose"
 	result = ""
-	figure.pose(EVENTS[id].mood, EVENTS[id].says)
 	visible = true
 	queue_redraw()
 
@@ -263,7 +244,6 @@ func choose(a: bool) -> void:
 		return
 	result = note
 	step = "done"
-	figure.pose("party" if "won" in note or "found" in note else "idle", "")
 	queue_redraw()
 
 
@@ -277,7 +257,6 @@ func _swap_desks() -> void:
 	choices = others.slice(0, SWAP_CHOICES).map(func(item): return item.title)
 	result = "Your %s didn't make the move." % lost.title
 	step = "pick"
-	figure.pose("wince", "oops")
 	queue_redraw()
 
 
@@ -335,8 +314,10 @@ func _draw() -> void:
 	Ink.sheet(self, CARD, Color.WHITE, 11, Ink.DARK, 4.0, 16.0)
 	Ink.line(self, CARD.position + Vector2(4, 96), CARD.position + Vector2(CARD.size.x - 4, 96), Color(Ink.RED, 0.7), 2.6, 5)
 	Ink.words(self, "A coworker drops by", CARD.position + Vector2(CARD.size.x / 2, 50), 48, Ink.DARK, 5)
-	Ink.line(self, Vector2(130, FEET.y + 3), Vector2(590, FEET.y + 3), Ink.GRAPHITE, 2.6, 5)
-	Ink.picture(self, "prop " + EVENTS[event].prop, Vector2(480, FEET.y - 90), 1.4)
+	Ink.line(self, Vector2(130, FLOOR), Vector2(590, FLOOR), Ink.GRAPHITE, 2.6, 5)
+	Ink.picture(self, "prop " + EVENTS[event].prop, PROP, PROP_SIZE)
+	if step == "choose":
+		_draw_voice(EVENTS[event].says)
 
 	var words: String = EVENTS[event].text if step == "choose" else result
 	Ink.fit_words(self, words, Rect2(80, 584, 560, 160 if step == "choose" else 110), 36, 26, Ink.DARK, 1)
@@ -353,6 +334,13 @@ func _draw() -> void:
 		_draw_button(BUTTON_B, EVENTS[event].b, Color.WHITE, 8)
 	else:
 		_draw_button(BUTTON_B, "Back to work", Ink.GREEN, 3)
+
+
+## Someone out of sight calls this out.
+func _draw_voice(words: String) -> void:
+	var stretch := (Ink.width(words, 34) + 50) / 100.0
+	Ink.picture(self, "bubble", VOICE, 1.0, 0.0, Color.WHITE, Vector2(stretch, 1.6))
+	Ink.words(self, words, VOICE - Vector2(0, 8), 34, Ink.DARK, 2)
 
 
 func _draw_button(box: Rect2, words: String, color: Color, seed: int) -> void:

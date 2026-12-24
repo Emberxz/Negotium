@@ -93,22 +93,6 @@ static func doodle_noughts(canvas: CanvasItem) -> void:
 		Brush.stroke(canvas, Brush.oval(grid + spot, Vector2(6, 6), 14) + PackedVector2Array([grid + spot + Vector2(6, 0)]), LEAD, 2.0, 32, "pencil")
 
 
-## Counting the hours.
-static func doodle_tally(canvas: CanvasItem) -> void:
-	for i in 4:
-		_lead(canvas, [Vector2(-24 + i * 9, -15), Vector2(-26 + i * 9, 15)], 40 + i)
-	_lead(canvas, [Vector2(-32, 9), Vector2(12, -9)], 45)
-	for i in 2:
-		_lead(canvas, [Vector2(22 + i * 9, -14), Vector2(21 + i * 9, 15)], 46 + i)
-
-
-static func doodle_spiral(canvas: CanvasItem) -> void:
-	var spiral := PackedVector2Array()
-	for i in 60:
-		spiral.append(Vector2.from_angle(i * 0.36) * (2 + i * 0.42))
-	Brush.stroke(canvas, spiral, LEAD, 2.0, 50, "pencil")
-
-
 static func doodle_star(canvas: CanvasItem) -> void:
 	var star := []
 	for i in 6:
@@ -340,28 +324,6 @@ static func scrap_2(canvas: CanvasItem) -> void:
 static func _scrap(canvas: CanvasItem, corners: Array) -> void:
 	canvas.draw_colored_polygon(PackedVector2Array(corners), Color.WHITE)
 	Brush.path(canvas, PackedVector2Array(corners + [corners[0]]), Ink.BLUE, 1.7, corners.size())
-
-
-# The coworker's parts. Their limbs are drawn live, so they can move.
-
-static func head(canvas: CanvasItem) -> void:
-	var skull := Brush.oval(Vector2.ZERO, Vector2(23, 23), 28)
-	canvas.draw_colored_polygon(skull, Ink.PAPER)
-	for piece in Brush.shade_side(skull, Vector2(-7, -6)):
-		Brush.hatch(canvas, piece, -0.85, 3.4, Color(Ink.BLUE, 0.5), 1.1, 3)
-	Brush.outline(canvas, skull, 3.4, 12, Ink.DARK)
-
-
-static func foot_shadow(canvas: CanvasItem) -> void:
-	Brush.hatch(canvas, Brush.oval(Vector2(12, 4), Vector2(42, 8)), -0.2, 3.6, Color(Ink.BLUE, 0.7), 1.4, 9, "pen", 4.0)
-
-
-static func cup(canvas: CanvasItem) -> void:
-	Brush.arc(canvas, Vector2(8, 0), Vector2(7, 6.5), -PI / 2, PI / 2, Ink.BLUE, 2.6, 3)
-	var sides := Brush.box(Rect2(-8, -9, 16, 19))
-	canvas.draw_colored_polygon(sides, Color.WHITE)
-	Brush.line(canvas, Vector2(-7, 1), Vector2(7, 1), Color(Ink.PINK, 0.9), 6, 3, "highlighter")
-	Brush.outline(canvas, sides, 2.5, 4)
 
 
 static func sweat(canvas: CanvasItem) -> void:

@@ -1,47 +1,30 @@
 class_name ReportParty
 extends Node2D
 ## What the end-of-run report gets on top. A won month is a certificate: a border of yellow highlighter, rosettes, your new
-## nameplate, falling confetti and two coworkers dancing. A lost run is one coworker slumping beside the
-## box you'll be packing. The sheet itself stays still; only the confetti and dancers move.
+## nameplate and falling confetti, with a trophy and a potted plant either side of the button. A lost run is the box you'll be
+## packing and the papers you leave behind. Only the confetti moves.
 
-const LEFT_FEET := Vector2(116, 1184)  # Either side of the New run button.
-const RIGHT_FEET := Vector2(604, 1184)
-const FIGURE_SCALE := 0.8
-const STEP := 0.28  # Seconds between dance moves.
 const CONFETTI := 60
 const CONFETTI_EDGE := 88.0  # It falls down the two sides, clear of the writing.
-const PARTY_SECONDS := 6.0  # Then the dancers hold a pose and nothing redraws.
+const PARTY_SECONDS := 6.0  # Then the confetti has landed and nothing moves.
 const PLATE := Rect2(210, 168, 300, 46)
 
 var report: RunReport
 var won := false
 var age := 0.0
-var beat := -1
-var dancers: Array = []
 var confetti := Node2D.new()
 
 
 func _ready() -> void:
 	report = get_parent()
 	confetti.draw.connect(_draw_confetti)
-	for feet in [LEFT_FEET, RIGHT_FEET]:
-		var figure := OfficeEvent.Figure.new()
-		figure.position = feet
-		figure.scale = Vector2.ONE * FIGURE_SCALE
-		figure.pose("party", "")  # A figure needs a pose before it first draws.
-		add_child(figure)
-		dancers.append(figure)
 	add_child(confetti)
 
 
 func start(is_win: bool) -> void:
 	won = is_win
 	age = 0.0
-	beat = -1
 	set_process(true)
-	dancers[0].visible = won
-	dancers[1].scale.x = FIGURE_SCALE
-	dancers[1].pose("party" if won else "slump", "" if won or report.game.awards.earned_this_run.size() > 2 else "aw...")  # A third award's name needs the room.
 	confetti.visible = won
 	confetti.position = Vector2.ZERO
 	queue_redraw()
@@ -52,28 +35,18 @@ func _process(delta: float) -> void:
 	if not won or not is_visible_in_tree():
 		return
 	age += delta
-	if confetti.visible:
-		confetti.position.y = age / PARTY_SECONDS * 2500.0  # Drawn once above the page, then slid down it.
-		confetti.visible = age < PARTY_SECONDS
+	confetti.position.y = age / PARTY_SECONDS * 2500.0  # Drawn once above the page, then slid down it.
 	if age >= PARTY_SECONDS:
+		confetti.visible = false
 		set_process(false)
-		for dancer in dancers:
-			dancer.clock = 0.0
-			dancer.pose("party", "")
-		return
-	if int(age / STEP) != beat:
-		beat = int(age / STEP)
-		for i in 2:
-			var up := (beat + i) % 2 == 0
-			dancers[i].clock = 0.17 if up else 0.0  # Up in the air, or landed.
-			dancers[i].scale.x = FIGURE_SCALE * (-1.0 if (beat / 2 + i) % 2 else 1.0)
-			dancers[i].pose("party" if up else "cheer", "")
 
 
 func _draw() -> void:
 	if not won:
 		_draw_clip()
 		_draw_box(Vector2(132, 1140))
+		for i in 3:  # Crumpled drafts on the floor.
+			Doodle.junk_ball(self, [Vector2(572, 1160), Vector2(620, 1156), Vector2(597, 1122)][i], [21.0, 26.0, 20.0][i], 3 + i)
 		return
 	var edge := RunReport.SHEET.grow(-17)  # The certificate's border: highlighter with a pen line on either side.
 	var corners := [edge.position, Vector2(edge.end.x, edge.position.y), edge.end, Vector2(edge.position.x, edge.end.y)]
@@ -83,6 +56,8 @@ func _draw() -> void:
 	_draw_clip()
 	for x in [156.0, 564.0]:  # Beside the nameplate, clear of the heading.
 		Awards.ribbon(self, Vector2(x, 196), 25)
+	DeskDoodles.desk_item(self, "Trophy", Vector2(120, 1124), 100, 2)
+	DeskDoodles.desk_item(self, "Houseplant", Vector2(600, 1124), 100, 3)
 	var game := report.game
 	var promoted := game.message.begins_with("Promoted")
 	var title: String = Career.TITLES[mini(game.title + (1 if promoted else 0), Career.TITLES.size() - 1)]

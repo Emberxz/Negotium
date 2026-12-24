@@ -16,6 +16,6 @@ func run_tests() -> void:
 			ball.queue_free()
 		await process_frame
 	var added := game.output - before
-	await wait_for(func(): return juice.shouts.any(func(news): return "chain" in news.words))
-	var words: Array = juice.shouts.map(func(news): return news.words)
-	check("x5 chain, +%d" % added in words, "a chain of 5 says its total: %s, expected +%d" % [words, added])
+	await wait_for(func(): return not juice.total.is_empty())
+	check(juice.total.times == 5 and juice.total.points == added, "a chain of 5 says its total: %s, expected +%d" % [juice.total, added])
+	check(ChainBanner.SPOT.x + ChainBanner.burst_size(99) <= Game.BIN_TOP_LEFT + 15, "the biggest burst stays off the bin")

@@ -18,11 +18,11 @@ const HALL_NAMES := {time_card = 2.0, wall_clock = 1.6, wall_frame = 1.6, fuse_b
 	ceiling_lamp = 1.6, switch_on = 1.6, switch_off = 1.6, fire_alarm = 1.5, found_frame = 1.6, missing_frame = 1.6}
 const PROPS := preload("res://tools/draw_props.gd")
 const PROP_NAMES := {shelf = 1.6, tray_back = 1.6, tray_front = 1.6, throw_spot = 1.4, doodle_plane = 1.3, doodle_box = 1.3,
-	doodle_noughts = 1.3, doodle_tally = 1.3, doodle_spiral = 1.3, doodle_star = 1.3, coffee_ring = 1.0, hole = 1.6, peel = 1.6,
+	doodle_noughts = 1.3, doodle_star = 1.3, coffee_ring = 1.0, hole = 1.6, peel = 1.6,
 	memo = 1.6, slot = 1.4, clip = 2.0, calendar = 1.6, ribbon = 1.6, padlock = 1.2, check = 1.2, arrow_left = 1.4, certificate = 1.8,
 	airplane = 1.6, envelope = 1.6, mark_receipt = 2.0, mark_stamp = 2.0, mark_bubble = 2.0, sparkle = 1.6, star = 1.6, crown = 1.2,
-	bow = 1.2, dot = 2.0, scrap_0 = 2.0, scrap_1 = 2.0, scrap_2 = 2.0, head = 2.0, foot_shadow = 1.6, cup = 2.0, sweat = 2.0,
-	bubble = 1.6, lid = 1.5, board_clip = 1.6, packing_box = 1.6}
+	bow = 1.2, dot = 2.0, scrap_0 = 2.0, scrap_1 = 2.0, scrap_2 = 2.0, sweat = 2.0,
+	bubble = 2.2, lid = 1.5, board_clip = 1.6, packing_box = 1.6}
 
 var pictures := []  # Everything going on the sheet, as [name, image, where its middle is, pixels per page pixel].
 
@@ -72,7 +72,7 @@ func _sheet() -> void:
 		await _add("boss " + item.title, 1.4, BOSSES.face.bind(item.title, 62.0))
 	for id in OfficeEvent.EVENTS:
 		var prop: String = OfficeEvent.EVENTS[id].prop
-		await _add("prop " + prop, 1.6, EVENTS.prop.bind(prop))
+		await _add("prop " + prop, 2.0, EVENTS.prop.bind(prop))
 	for bin in Bins.LIST:
 		await _add("bin " + bin.id, 1.6, BINS.icon.bind(bin.id, Vector2.ZERO, 100.0))
 	_pack()

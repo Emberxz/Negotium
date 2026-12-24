@@ -1,4 +1,4 @@
-## What the coworker points at in each office event. Each one draws around 0, 0, about 130 wide.
+## What each office event is about. Each one draws around 0, 0, about 130 wide.
 extends RefCounted
 
 const DESK := preload("res://tools/draw_desk.gd")

@@ -24,6 +24,7 @@ const STAMP_DROP := 0.12  # How long the stamp takes to come down.
 const BEST_FROM := 64  # A new biggest number is only news from here up.
 const BEST_SPOT := Vector2(360, 486)  # High in the bin, where balls rarely sit.
 const SHOUT_SECONDS := 1.6
+const TOTAL_SECONDS := 2.0
 const TOTAL_FROM := 5  # A chain this long says what it was worth when it ends.
 
 var scraps := []  # Torn bits in the air, as {spot, speed, angle, spin, age, life, color, shape, size}.
@@ -33,6 +34,7 @@ var nudge_left := 0.0
 var bump_left := 0.0
 var stamp_age := -1.0  # Seconds since the stamp came down. Below 0 when there's none.
 var shouts := []  # Short bits of good news, as {words, spot, age}.
+var total := {}  # What the last long chain added up to, as {times, points, age}. Empty when there's none.
 var best := 1  # The biggest number made this run, not counting dots.
 var last_output := 0  # Output as of the last frame, so a chain knows where it started.
 var chain_start := 0  # Output when the current chain began.
@@ -63,6 +65,7 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			pops.clear()
 			stamp_age = -1.0
 			shouts.clear()
+			total = {}
 			if info.day == 0:
 				best = 1
 			queue_redraw()
@@ -96,10 +99,10 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			stamp_age = 0.0
 
 
-## Says what a long chain added up to, where its banner was.
+## Says what a long chain added up to, where its counter was.
 func _total_up(length: int) -> void:
 	if length >= TOTAL_FROM:
-		shout("x%d chain, +%d" % [game.chain_times(), game.output - chain_start], ChainBanner.SPOT)
+		total = {times = game.chain_times(), points = game.output - chain_start, age = 0.0}
 
 
 ## Pops a few words up on a highlighter stripe for a moment.
@@ -138,8 +141,12 @@ func _spring_balls(delta: float) -> void:
 
 ## Moves the bits, puffs and stamp, and redraws only while there are any.
 func _fly_scraps(delta: float) -> void:
-	if scraps.is_empty() and puffs.is_empty() and shouts.is_empty() and stamp_age < 0.0:
+	if scraps.is_empty() and puffs.is_empty() and shouts.is_empty() and total.is_empty() and stamp_age < 0.0:
 		return
+	if not total.is_empty():
+		total.age += delta
+		if total.age > TOTAL_SECONDS or game.chain >= 2:
+			total = {}
 	for news in shouts:
 		news.age += delta
 	shouts = shouts.filter(func(news): return news.age < SHOUT_SECONDS)
@@ -207,6 +214,8 @@ func _draw() -> void:
 		Ink.picture(self, scrap.shape, scrap.spot, scrap.size, scrap.angle, Color(scrap.color, fade))
 	for news in shouts:
 		_draw_shout(news)
+	if not total.is_empty():
+		ChainBanner.draw_total(self, total.times, total.points, clampf((TOTAL_SECONDS - total.age) / 0.4, 0.0, 1.0))
 	if stamp_age >= 0.0:
 		_draw_stamp()
 

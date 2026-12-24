@@ -199,6 +199,20 @@ static func shout(canvas: CanvasItem, text: String, center: Vector2, size: int, 
 	words(canvas, text, center, size, color, weight)
 
 
+## Notebook lettering: fat letters outlined in pen, leaning on a blue pen shadow and colored in.
+static func fat(canvas: CanvasItem, text: String, center: Vector2, size: int, color := YELLOW, alpha := 1.0) -> void:
+	var gap := size * 0.13
+	var left := center.x - (width(text, size) + gap * (text.length() - 1)) / 2.0
+	var spots := []
+	for i in text.length():
+		var wide := width(text[i], size)
+		spots.append(Vector2(left + wide / 2.0, center.y + size * (0.065 if i % 2 else -0.065)))  # They bob, like nobody ruled a line.
+		left += wide + gap
+	for coat in [[Vector2.ONE * size * 0.1, BLUE.lightened(0.35), 0.32], [Vector2.ZERO, DARK, 0.32], [Vector2.ZERO, color, 0.08]]:
+		for i in text.length():
+			words(canvas, text[i], spots[i] + coat[0], size, Color(coat[1], alpha), int(size * coat[2]))
+
+
 static func dot(canvas: CanvasItem, center: Vector2, radius: float, color := BLUE) -> void:
 	picture(canvas, "dot", center, radius / 10.0, 0.0, color)
 

@@ -110,8 +110,9 @@ const SHELF := Rect2(66, 240, 460, 44)
 const CALENDAR := Rect2(70, 24, 116, 124)  # The desk calendar showing the day.
 const SCORE_BAR := Rect2(206, 98, 312, 20)
 const CLIPS_SPOT := Vector2(606, 336)
-const MARGIN_DOODLES := {doodle_noughts = Vector2(108, 447), doodle_tally = Vector2(110, 575), doodle_spiral = Vector2(634, 508),
+const MARGIN_DOODLES := {doodle_noughts = Vector2(108, 660),
 	doodle_plane = Vector2(360, 994), doodle_box = Vector2(669, 903), doodle_star = Vector2(290, 1222), coffee_ring = Vector2(676, 1236)}
+const COOL_S := Vector2(646, 506)
 const TRAY := Vector2(152, 1150)  # The middle of the in-tray's bottom edge.
 const NEXT_SPOT := Vector2(604, 1112)
 const FEW_PAPERS := 3  # The count turns red from here down.
@@ -212,7 +213,11 @@ func _ready() -> void:
 	bin_front.draw.connect(_draw_bin_front)
 	add_child(bin_front)
 	add_child(Juice.new())  # Squashes, scraps, the score bump and the quota stamp.
-	add_child(Coworker.new())  # The stick figure in the margin.
+	add_child(FullWarning.new())
+	var cool_s := CoolS.new()
+	cool_s.position = COOL_S
+	happened.connect(func(what, _info): if what == "day_start": cool_s.restart())
+	add_child(cool_s)
 	add_child(DayTurn.new())  # Tears off the calendar and sweeps the bin when a day starts.
 	add_child(BossBeaten.new())  # The beaten boss's sulk after a Friday.
 	Sounds.attach(self)
@@ -1729,7 +1734,7 @@ func _draw_overlay() -> void:
 
 ## The CHAIN banner, which grows more excited as the chain climbs (see ChainBanner).
 func _draw_chain() -> void:
-	ChainBanner.draw(overlay, chain_times(), chain_left / chain_seconds())
+	ChainBanner.draw(overlay, chain_times(), chain_left / chain_seconds(), chain_seconds() - chain_left)
 
 
 ## The index card saying what an item does. An open memo's card has room for its Use button.
