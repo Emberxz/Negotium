@@ -416,6 +416,18 @@ static func bubble(canvas: CanvasItem) -> void:
 
 
 ## The board that covers the bin's mouth during a meeting, 436 wide.
+## The archive box's own lid, drawn around the same spot as lid.
+static func lid_box(canvas: CanvasItem) -> void:
+	var card := Ink.ORANGE.lerp(Color.WHITE, 0.45)
+	var side := PackedVector2Array([Vector2(214, 6), Vector2(268, -62), Vector2(268, -30), Vector2(214, 42)])
+	var front := PackedVector2Array([Vector2(-216, 6), Vector2(214, 6), Vector2(214, 42), Vector2(-216, 42)])
+	var top := PackedVector2Array([Vector2(-186, -62), Vector2(268, -62), Vector2(214, 6), Vector2(-216, 6)])
+	for i in 3:
+		Brush.shape(canvas, [side, front, top][i], card, 50 + i, 4.0, Ink.DARK)
+	Brush.shade(canvas, side, 40, 54)
+	Brush.shade(canvas, front, 10, 55)
+
+
 static func lid(canvas: CanvasItem) -> void:
 	var size := Vector2(218, 41)
 	var under := Brush.oval(Vector2(0, 12), size, 60)

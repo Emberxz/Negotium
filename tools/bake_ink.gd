@@ -25,7 +25,7 @@ const PROP_NAMES := {shelf = 1.6, tray_back = 1.6, tray_front = 1.6, throw_spot 
 	memo = 1.6, slot = 1.4, clip = 2.0, calendar = 1.6, ribbon = 1.6, padlock = 1.2, check = 1.2, arrow_left = 1.4, certificate = 1.8,
 	airplane = 1.6, envelope = 1.6, mark_receipt = 2.0, stamp_print = 2.4, mark_bubble = 2.0, sparkle = 1.6, star = 1.6, crown = 1.2,
 	bow = 1.2, dot = 2.0, scrap_0 = 2.0, scrap_1 = 2.0, scrap_2 = 2.0, sweat = 2.0,
-	bubble = 2.2, lid = 1.5, board_clip = 1.6, packing_box = 1.6,
+	bubble = 2.2, lid = 1.5, lid_box = 1.4, board_clip = 1.6, packing_box = 1.6,
 	mark_frog = 1.8, mark_carbon = 1.8, mail = 1.4}
 
 var pictures := []  # Everything going on the sheet, as [name, image, where its middle is, pixels per page pixel].

@@ -51,7 +51,7 @@ func _draw_lid(game: Game) -> void:
 	var covered := _covered()
 	if covered > 0.0:
 		var center := Vector2(360 + (1.0 - covered) * 520, Game.BIN_TOP)
-		Ink.picture(lid, "lid", center, 1.0, 0.0, Color.WHITE, Vector2(half / 218.0, 1.0))
+		Ink.picture(lid, "lid_box" if game.bin_look == "box" else "lid", center, 1.0, 0.0, Color.WHITE, Vector2(half / 218.0, 1.0))
 		Ink.sheet(lid, SIGN, Color.WHITE, 31, Ink.DARK, 3.0, 7.0)  # Hung under the rim, clear of the CHAIN strip.
 		Ink.words(lid, "MEETING IN PROGRESS", SIGN.get_center(), 29, Ink.RED, 4)
 	elif clock > OPEN_SECONDS - WARNING_SECONDS:
