@@ -276,7 +276,7 @@ func _draw_hallway() -> void:
 	Ink.picture(self, "doormat", Vector2(360, FLOOR_Y + 52))
 	var have := Collection.unlocked()
 	_draw_hall_of_fame(Collection.found(Collection.ITEM + "Team Photo", have))
-	Ink.picture(self, "keepsake Chandelier" if Collection.found(Collection.ITEM + "Chandelier", have) else "ceiling_lamp", Vector2(128, CEILING_Y + 110))
+	Ink.picture(self, "ceiling_lamp", Vector2(128, CEILING_Y + 110))
 	Ink.picture(self, "fuse_box", FUSE_BOX)
 	Ink.picture(self, "wall_clock", Vector2(622, 236))
 	Ink.picture(self, "cool_s", COOL_S)

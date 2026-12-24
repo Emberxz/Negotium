@@ -605,11 +605,11 @@ Why: job titles make the game harder, but every run still played the same way. M
 
 ### The hallway fills up
 
-Five awards put something in the hallway: a computer mouse, a paper crane, a paper planet, a team photo of the bosses and a chandelier. They do nothing in a run.
+Four awards put something in the hallway: a computer mouse, a paper crane, a paper planet and a team photo of the bosses. They do nothing in a run.
 
-The computer mouse was the user's idea, in place of a real mouse in a hole. It's dragged across the floor with its cord for a tail: a dash, two short stops, and out the other side in under 3 seconds. It crosses once soon after the hallway opens, then every 40 seconds, or when you tap the end of its cord at the edge. It never runs all the time, because the user doesn't like things that keep moving. There was an office cat too, but the user didn't want it.
+The computer mouse was the user's idea, in place of a real mouse in a hole. It's dragged across the floor with its cord for a tail: a dash, two short stops, and out the other side in under 3 seconds. It crosses once soon after the hallway opens, then every 40 seconds, or when you tap the end of its cord at the edge. It never runs all the time, because the user doesn't like things that keep moving. There was an office cat and a chandelier too, but the user didn't want them.
 
-Surviving a month as CEO now has its own ending, "The company is yours!", and brings the chandelier.
+Surviving a month as CEO now has its own ending, "The company is yours!"
 
 ### Look and feel
 

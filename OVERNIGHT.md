@@ -64,9 +64,9 @@ The computer mouse gets dragged across the floor like a small mouse, with its co
 The cat and its sayings are gone, and its spot on the floor is empty. Its award, Spotless, is still there without a prize.
 
 ### An ending for the CEO
-Commit: `6955b4c`. Rating: 6. Pictures 15 and 16.
+Commit: `6955b4c`. Rating: 6. Picture 15.
 
-Winning as CEO used to say the same as replaying an easy title. Now it says "The company is yours!" and gets you a chandelier. Someone who already won as CEO has to win once more, because old saves don't record it.
+Winning as CEO used to say the same as replaying an easy title. Now it says "The company is yours!" and earns the Own boss award. The chandelier it used to bring is gone. Someone who already won as CEO has to win once more, because old saves don't record it.
 
 ### Office events
 Commit: `bcab2b9`. Rating: 7. Picture 18.
