@@ -1,6 +1,6 @@
 # Overnight work
 
-Everything here is on the branch `overnight-unlocks`. Nothing has been pushed or put live. The pictures are in `test_screenshots/overnight/`, with a 49 second clip, `gameplay.mp4`.
+Everything here is on the branch `overnight-unlocks`. Nothing has been pushed or put live. The pictures are in `test_screenshots/overnight/`, with a one minute clip, `gameplay.mp4`.
 
 Ratings are my own opinion of how much each idea adds, out of 10.
 
@@ -45,7 +45,7 @@ Commits: `0fc4d48`, `471c12a`, `21b4a3c`. Rating: 7. Pictures `box_1` to `box_4`
 3. An open box with flaps, "THIS WAY UP" and "FRAGILE".
 4. A see-through sketch with measurements.
 
-To swap, change `BOX_STYLE` in `tools/draw_bins.gd` to `"reused"`, `"flaps"` or `"sketch"`, run `tools/bake_ink.gd -- bins sheet`, then import. The Mandatory Meeting boss closes the box with its own cardboard lid, drawn to fit box 1, so another box may need that lid adjusted.
+To swap, change `BOX_STYLE` in `tools/draw_bins.gd` to `"reused"`, `"flaps"` or `"sketch"`, run `tools/bake_ink.gd -- bins sheet`, then import. The Mandatory Meeting boss closes the box with its own cardboard lid. I tried boxes 2 to 4 with that lid and with Bigger Bin, and all of them work, so any is safe to pick.
 
 ### Contracts
 Commits: `4af79f0`, `4b63e91`. Rating: 9. Pictures 11 to 13.
@@ -58,7 +58,7 @@ Four other ways to play a whole run, picked from a note beside Clock in. You unl
 - Hot Desk: you start with 3 random items, and every Monday they turn into others.
 
 ### Hallway keepsakes
-Commit: `db1dae5`. Rating: 7. Picture 14.
+Commit: `db1dae5`. Rating: 7. Pictures 14 and 20.
 
 The awards that had no prize now put something in the hallway: an office cat, a mouse, a paper crane, a paper planet and a team photo of the bosses. The cat and the mouse answer when you tap them.
 
@@ -76,6 +76,8 @@ Commit: `bcab2b9`. Rating: 7. Picture 18.
 Commit: `30b4291`. Rating: 5.
 
 Chains of small balls now buzz lightly, a bit more with each step. Settings has a line about silent mode for people who hear nothing.
+
+Tips at the bottom of the page used to run over the corner labels, and now they fit between them (`af2d999`, picture 21). In long Overtime runs the "Week 26 Wed is waiting" line in the hallway shrinks to stay clear of the bin and the cat (`44bdac4`).
 
 ## A new player's first two runs
 
@@ -96,16 +98,24 @@ No quota changed. The bot's win rate for a month as Intern:
 |---|---|---|
 | New player, nothing unlocked | 60% | 180 |
 | Everything unlocked, final version | 57% | 240 |
-| Part Time | 53% | 126 |
-| Double Shift | 49% | 126 |
-| Freelance | 52% | 126 |
-| Hot Desk | 50% | 120 |
-| Manager, everything unlocked | 20% | 60 |
-| CEO, everything unlocked | 10% | 60 |
+| Part Time | 58% | 120 |
+| Double Shift | 46% | 120 |
+| Freelance | 53% | 120 |
+| Hot Desk | 58% | 240 |
 
-I measured the contracts, Manager and CEO before the Rubber Band Ball got its limit, so they may now be a little harder.
+Hot Desk is two rounds together, 50% and then 67%, which shows how much these numbers can move by luck.
 
-The strongest new item was the Rubber Band Ball: runs that had it by week 2 won 88% of the time (32 runs), before the limit. Lucky Dice and Long Lunch looked weakest, at 43% and 36%. These are small samples. Before tonight Manager was 5 of 20 and CEO 1 of 10.
+Every contract can be won higher up too. These are 60 runs each with everything unlocked:
+
+| | Manager | CEO |
+|---|---|---|
+| Full Time | 30% | 13% |
+| Part Time | 22% | 7% |
+| Double Shift | 32% | 10% |
+| Freelance | 27% | 8% |
+| Hot Desk | 23% | 8% |
+
+I first thought Lucky Dice and Long Lunch were weak. So I gave the bot one item at the start of each month and played 120 months per item. Lucky Dice won 56% and Long Lunch 61%, against 54% with no extra item. The Stapler won 48% and the Coffee Mug 63%, so both prizes are ordinary good items and I left them alone.
 
 Overtime can go further than before. Three of 120 bot runs reached weeks 14 to 26, with a few days thousands of times over the quota. The longest of 80 runs on the live version ended in week 14. All of them still lost in the end, so I left it alone.
 
@@ -152,8 +162,5 @@ The items themselves (`942c6cb`) can't come out alone, because contracts, keepsa
 
 ## Not checked
 
-- The clip was filmed before the last changes, so the box in it still has the curved bottom and the mail comes sooner.
 - A real iPhone or any phone. The buzz can only be felt there.
-- Contracts on job titles above Intern. The fuzzer played them, but I don't know how hard they are.
-- Boxes 2 to 4 with Bigger Bin or a boss's lid over them.
 - Whether a person finds the new things as fun as I do. The bot only counts wins.
