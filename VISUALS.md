@@ -55,21 +55,36 @@ The score is now the biggest thing on the bin screen, and "papers left" is writt
 
 ## Speed
 
-Web build in a 393 x 852 window at double resolution on an M3 Pro Mac. Each number is an average per frame, before (`e4e4054`) and after (`988ff74`).
+Web build in a 393 x 852 window at double resolution on an M3 Pro Mac, before (`cbc06e4`) and after (`94c6285`). CPU is the average per frame. No phone has run this version, so these numbers only compare the two builds.
 
-| Screen | CPU ms before | after | Draw calls before | after |
+| | Before | After |
+|---|---|---|
+| Engine memory after loading | 145.9 MB | 95.8 MB |
+| Textures | 57.8 MB | 30.4 MB |
+| Data file | 9.44 MB | 7.06 MB |
+| First picture on the screen | 1.8 s | 0.6 s |
+| Longest freeze in four minutes of play | 2,551 ms | 11 ms |
+
+| Screen | CPU ms before | after | Draws while still, before | after |
 |---|---|---|---|---|
-| Hallway | 2.25 | 0.28 | 439 | 18 |
-| Bin, waiting | 4.31 | 1.09 | 916 | 169 |
-| Bin, throwing | 6.32 | 2.53 | 1,027 | 209 |
-| Drawer | 4.61 | 1.13 | 971 | 237 |
-| Report | 5.47 | 1.73 | 1,456 | 380 |
+| Hallway | 0.28 | 0.00 | 60 a second | none |
+| Bin, waiting | 1.01 | 0.20 | 60 a second | none |
+| Closet | 1.57 | 0.09 | 60 a second | none |
+| Report | 1.78 | 0.04 | 60 a second | none |
+| Hall of fame, Items | 23.29 | 2.05 | 60 a second | 60 a second |
+| Bin, throwing | 2.22 | 1.72 | | |
+| 45 moving balls and a chain | 4.62 | 3.98 | | |
 
-These were measured before the new chain counter, which adds about 17 draw calls while a chain is running.
+Memory stayed flat over those four minutes in both builds. Three screen buffers make up 15 MB of the textures. They belong to the engine and the browser, and they grow with the screen.
 
-The cost is memory and download size. Textures went from 21.9 MB to 48.9 MB, and the game's data file from 0.8 MB to 8.8 MB, next to a 32 MB engine file that hasn't changed.
+What keeps it fast:
 
-Hatching doesn't shimmer: rolling six balls at phone size for 40 frames, no ball's average brightness moved by more than 0.44% between two frames.
+- The game draws only when something moves (`low_processor_mode` in `project.godot`). A wild ball's stripes always turn, so it draws all the time while one is on the screen. A script that waits for `frame_post_draw` hangs unless it turns this off, as `tools/bake_ink.gd` does.
+- `Game._place_sides` moves the bin's walls on the physics server every step, even when they stay put. Moving the nodes would draw the screen again, and leaving the walls alone lets balls fall asleep sooner, which changes how runs play out.
+- The art is compressed for the graphics chip (Basis Universal), so its sides have to divide by 4. `tools/bake_ink.gd` checks that.
+- The handwriting font ships with its letters already built. That adds 0.9 MB to the data file and removes the freezes at the first use of each letter.
+
+Hatching doesn't shimmer: rolling six balls at phone size for 40 frames, no ball's average brightness moved by more than 0.44% between two frames. That was measured before the art was compressed.
 
 ## Tried and dropped
 
