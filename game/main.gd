@@ -160,7 +160,7 @@ var boss_memo := false  # True while the boss's memo is up at the start of a Fri
 var offers: Array[Item] = []  # What's in the drawer after a day, waiting for you to take one.
 var drawer_seconds := 0.0  # How long the drawer has been sliding open.
 var shredding := false  # Set by the Shred memo: the next ball you tap gets shredded.
-var promoting := false  # Set by the Promotion Letter: the next tap (see shredding) doubles the ball instead.
+var promotion: Item = null  # The Promotion Letter you just used: the next tap (see shredding) doubles the ball instead.
 var pointer := Vector2(-1, -1)  # Where the mouse or finger is, to show what the item under it does.
 var pinned: Item = null  # The item whose description a tap opened. It stays open until tapped again.
 var title := 0  # Your job title this run, from Career.TITLES. Higher titles add harder rules.
@@ -800,7 +800,8 @@ func use_memo(index: int) -> void:
 	var memo: Item = memos[index]
 	memos.remove_at(index)
 	memo.use(self)
-	happened.emit("memo", {item = memo})
+	if memo != promotion:  # A Promotion Letter can still be refused, so it counts once it has doubled a ball.
+		happened.emit("memo", {item = memo})
 
 
 ## Adds plain papers to the bottom of today's stack (Rush Order).
@@ -817,11 +818,16 @@ func add_papers(count: int) -> void:
 func shred_at(spot: Vector2) -> bool:
 	for ball in get_balls():
 		if ball.position.distance_to(spot) < ball.radius() + 8:
-			if promoting:
+			if promotion:
 				if ball.junk or ball.gear:
 					continue
-				promote(ball)
-				promoting = false
+				if ball.number > promotion.BIGGEST:
+					memos.append(promotion)  # Refused, so you get it back.
+					_add_effect("%d or lower!" % promotion.BIGGEST, ball.position, Doodle.RED_PEN)
+				else:
+					promote(ball)
+					happened.emit("memo", {item = promotion})
+				promotion = null
 				shredding = false
 				return true
 			_add_effect("shred!", ball.position, Doodle.PENCIL)
@@ -832,7 +838,7 @@ func shred_at(spot: Vector2) -> bool:
 	return false
 
 
-## Swaps a ball for one a step higher, and scores it like a merge (Promotion Letter).
+## Swaps a ball for one a step higher, for no points (Promotion Letter).
 func promote(ball: Ball) -> void:
 	var bigger := spawn_ball(ball.number * 2, ball.position, 0, ball.dot)
 	bigger.wild = ball.wild
@@ -842,7 +848,6 @@ func promote(ball: Ball) -> void:
 	bigger.linear_velocity = ball.linear_velocity
 	ball.merged = true  # So it can't merge in the moment before it's gone.
 	ball.queue_free()
-	score(merge_points(bigger), bigger.position)
 
 
 func touching(a: Ball, b: Ball, margin := TOUCH_MARGIN) -> bool:
@@ -1025,7 +1030,7 @@ func _redraw_changed_layers() -> void:
 
 ## Everything the page shows, squashed into one number. Anything new drawn in _draw has to be added here.
 func _page_look() -> int:
-	return hash([day, clips, promoting, chain >= 2, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
+	return hash([day, clips, promotion, chain >= 2, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
 			boss.title if boss else friday_boss(day / DAYS.size()).title, numbers_hidden(), can_clock_out(), can_leave(),
 			desk_items.map(func(item): return item.label()), memos.map(func(item): return item.title),
 			courses.map(func(item): return [item.title, item.level]), special_papers.map(func(item): return item.title),
@@ -1525,7 +1530,7 @@ func _draw_upgrades() -> void:
 
 	if shredding:  # The prompt takes the row's place.
 		Ink.swipe(self, Vector2(190, NOTES_Y), Vector2(530, NOTES_Y), Ink.YELLOW, 32, 4)
-		Ink.words(self, "Tap a ball to promote it" if promoting else "Tap a ball to shred it", Vector2(360, NOTES_Y), 28, Ink.RED, 2)
+		Ink.words(self, "Tap a 16 or lower to double it" if promotion else "Tap a ball to shred it", Vector2(360, NOTES_Y), 28, Ink.RED, 2)
 		return
 	var notes := _pencil_notes()
 	for note in notes:

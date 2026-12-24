@@ -10,4 +10,4 @@ func _init() -> void:
 
 func use(game: Game) -> void:
 	game.shredding = true
-	game.promoting = false
+	game.promotion = null

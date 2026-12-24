@@ -526,7 +526,7 @@ Why: scoring far past the quota had no reward before. Clips give you a reason to
 | Rubber Stamp | Special paper | Stamps the ball it lands on "approved". That ball's next merge scores x3, once |
 | Bubble Wrap | Special paper | Pops when it lands and pushes balls away once |
 | Reorg | Memo | Shakes up the bin once |
-| Promotion Letter | Memo | Doubles a ball you tap |
+| Promotion Letter | Memo | Doubles a ball of 16 or lower you tap, for no points. A bigger one is refused and you keep the memo |
 
 They fill out five builds: dots, chains, one big ball, lots of small balls, and saving clips. Nothing in the game says which items go together. Players find that out.
 

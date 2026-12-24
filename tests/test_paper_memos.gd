@@ -7,10 +7,31 @@ func run_tests() -> void:
 	var ball: Ball = game.spawn_ball(4, Vector2(360, 800))
 	game.memos.assign([item("Promotion Letter")])
 	game.use_memo(0)
-	check(game.shredding and game.promoting, "Promotion Letter waits for a tap")
+	check(game.shredding and game.promotion != null, "Promotion Letter waits for a tap")
 	game.shred_at(ball.position)
-	check(game.get_balls().map(func(b): return b.number) == [8] and game.output == 8, "the tapped ball doubles and scores")
-	check(not game.shredding, "once")
+	check(game.get_balls().map(func(b): return b.number) == [8] and game.output == 0, "the tapped ball doubles and scores nothing")
+	check(not game.shredding and game.memos.is_empty(), "once")
+
+	var used := []
+	game.happened.connect(func(what, _info): if what == "memo": used.append(what))
+	for number in [16, 32]:
+		used.clear()
+		game.start_day(0)
+		await physics_frame
+		ball = game.spawn_ball(number, Vector2(360, 800))
+		ball.approved = true
+		game.memos.assign([item("Promotion Letter")])
+		game.use_memo(0)
+		check(game.shred_at(ball.position) and not game.shredding, "a tap on a %d is answered" % number)
+		await physics_frame
+		check(_last().number == 32 and _last().approved, "a 16 becomes a 32 and keeps its stamp" if number == 16 else "a 32 is refused")
+		check(game.memos.size() == (0 if number == 16 else 1) and game.output == 0, "and the memo is %s" % ("used up" if number == 16 else "kept"))
+		check(used.size() == (1 if number == 16 else 0), "a memo counts as used only if it was")
+		if number == 32:
+			check(game.effects.any(func(effect): return effect.words == "16 or lower!"), "with a hint why")
+			game.use_memo(0)
+			check(game.shredding and game.promotion != null, "and it can be used again")
+	game.memos.clear()
 
 	game.start_day(0)
 	await physics_frame

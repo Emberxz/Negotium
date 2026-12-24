@@ -142,10 +142,9 @@ func _use_memos() -> void:
 			"Reorg":  # Only worth it with a pile to shake.
 				if game.get_balls().size() >= 8:
 					game.use_memo(i)
-			"Promotion Letter":  # On the biggest ball in the bin.
-				var balls := game.get_balls().filter(func(ball): return not ball.junk and not ball.gear)
+			"Promotion Letter":  # Kept for a 16.
+				var balls := game.get_balls().filter(func(ball): return not ball.junk and not ball.gear and ball.number == 16)
 				if not balls.is_empty():
-					balls.sort_custom(func(a, b): return a.number > b.number)
 					game.use_memo(i)
 					game.shred_at(balls[0].position)
 			_:
