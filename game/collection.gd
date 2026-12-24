@@ -8,7 +8,7 @@ const SECTION := "collection"
 const ITEM := "item:"  # Before an item's title.
 const TABS := ["Desk", "Paper", "Perks", "Bosses", "Titles", "Pairs", "Awards"]
 
-const TAB_OF := {"Desk item": "Desk", "Special paper": "Paper", "Memo": "Paper", "Training": "Perks", "Office upgrade": "Perks", "Contract": "Perks"}
+const TAB_OF := {"Desk item": "Desk", "Special paper": "Paper", "Memo": "Paper", "Training": "Perks", "Office upgrade": "Perks", "Contract": "Perks", "Keepsake": "Perks"}
 
 static var _listed := {}  # Each tab's entries once they've been asked for. They never change.
 static var _goals := {}  # Each item's goal by title, for the same reason.

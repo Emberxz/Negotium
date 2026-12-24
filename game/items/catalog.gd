@@ -125,10 +125,19 @@ const CONTRACTS := [
 	preload("res://game/contracts/hot_desk.gd"),
 ]
 
+# Only to look at, in the hallway.
+const KEEPSAKES := [
+	preload("res://game/keepsakes/office_cat.gd"),
+	preload("res://game/keepsakes/paper_crane.gd"),
+	preload("res://game/keepsakes/paper_planet.gd"),
+	preload("res://game/keepsakes/mouse_hole.gd"),
+	preload("res://game/keepsakes/team_photo.gd"),
+]
 
-## Fresh copies of everything an award can unlock: items, office upgrades and contracts.
+
+## Fresh copies of everything an award can unlock: items, office upgrades, contracts and keepsakes.
 static func prizes() -> Array[Item]:
-	return new_items(ITEMS + UPGRADES + CONTRACTS)
+	return new_items(ITEMS + UPGRADES + CONTRACTS + KEEPSAKES)
 
 
 ## A fresh copy of every item, so each run starts with no levels or counters carried over.

@@ -108,6 +108,8 @@ func open() -> void:
 func _deliver() -> String:
 	if item.kind == "Contract":
 		return "Pick it before your next run"
+	if item.kind == "Keepsake":
+		return "It's in the hallway now"
 	var upgrade := item.kind == "Office upgrade"
 	if game.run_over or game.offers.is_empty() or Daily.on() or upgrade != (game.offers[0].kind == "Office upgrade") or not game.has_room_for(item):
 		return "Look for it after a Friday boss" if upgrade else "Look for it from now on"

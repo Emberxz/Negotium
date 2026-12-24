@@ -17,6 +17,7 @@ func run_tests() -> void:
 	_old_saves()
 	await _mail()
 	_daily()
+	await _keepsakes()
 	await _items()
 
 
@@ -95,6 +96,20 @@ func _mail() -> void:
 	game.awards.lifetime.projects = 4
 	game.happened.emit("project", {goal = "big16"})
 	check(Awards.PREFIX + "projects" in Collection.unlocked(), "the 5th side project earns Side hustle")
+
+
+func _keepsakes() -> void:
+	var home: Home = load("res://game/home.tscn").instantiate()
+	root.add_child(home)
+	var cat: Vector2 = Home.KEEPSAKES["Office Cat"][0]
+	home.tap(cat)
+	check(home.saying.is_empty(), "there's no cat until you've earned it")
+	Collection.unlock("item:Office Cat")
+	home.tap(cat)
+	check(home.saying.words == "mrrp?" and home.screen == "hallway", "the cat answers a tap")
+	await create_timer(Home.SAYING_SECONDS + 0.2).timeout
+	check(home.saying.is_empty(), "and goes quiet again")
+	home.free()
 
 
 func _daily() -> void:

@@ -15,6 +15,7 @@ const BINS := preload("res://tools/draw_bins.gd")
 const BALLS := preload("res://tools/draw_balls.gd")
 const EVENTS := preload("res://tools/draw_events.gd")
 const HALL := preload("res://tools/draw_hall.gd")
+const KEEPSAKES := preload("res://tools/draw_keepsakes.gd")
 const HALL_NAMES := {wall_clock = 1.6, wall_frame = 1.6, fuse_box = 1.6, doormat = 1.5, floor_sign = 1.5,
 	ceiling_lamp = 1.6, switch_on = 1.6, switch_off = 1.6, fire_alarm = 1.5, found_frame = 1.6, missing_frame = 1.6, cool_s = 1.6, hall_of_fame = 2.0, bins = 2.0}
 const STICKER := preload("res://tools/draw_sticker.gd")
@@ -77,6 +78,8 @@ func _sheet() -> void:
 		await _add("boss " + item.title, 1.4, BOSSES.face.bind(item.title, 62.0))
 	for item in Catalog.new_items(Catalog.CONTRACTS):
 		await _add("contract " + item.title, 1.8, UPGRADES.contract.bind(item.title))
+	for item in Catalog.new_items(Catalog.KEEPSAKES):
+		await _add("keepsake " + item.title, 1.6, KEEPSAKES.keepsake.bind(item.title))
 	for id in OfficeEvent.EVENTS:
 		var prop: String = OfficeEvent.EVENTS[id].prop
 		await _add("prop " + prop, 2.0, EVENTS.prop.bind(prop))
