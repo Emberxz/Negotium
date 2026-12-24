@@ -64,7 +64,7 @@ func _draw() -> void:
 	Ink.sheet(self, PLATE, Ink.YELLOW, 7, Ink.DARK, 3.2, 7.0)
 	for x in [PLATE.position.x + 14, PLATE.end.x - 14]:
 		Ink.dot(self, Vector2(x, PLATE.get_center().y), 3.4, Ink.DARK)
-	var words := "You, " + title
+	var words := "You, the owner" if game.message == "The company is yours!" else "You, " + title
 	Ink.words(self, words, PLATE.get_center(), Doodle.fitting_size(words, 34, PLATE.size.x - 52), Ink.DARK, 3)
 
 

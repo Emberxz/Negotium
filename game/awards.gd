@@ -25,6 +25,7 @@ const LIST := [
 	{id = "papers_1000", name = "Career in paper", about = "Throw 1,000 papers in all", secret = false},
 	{id = "projects", name = "Side hustle", about = "Finish 5 side projects in all", secret = false},
 	{id = "purchases", name = "Big spender", about = "Buy 10 things from the supply closet in all", secret = false},
+	{id = "own_boss", name = "Own boss", about = "Survive a whole month as CEO", secret = false},
 	{id = "bad_friday", name = "One of those days", about = "Lose a run to a boss", secret = false},
 	{id = "big_dot", name = "Connect the dots", about = "Grow a tiny dot into an 8", secret = true, hint = "Small things add up."},
 	{id = "last_paper", name = "Cutting it close", about = "Meet the quota with your last paper", secret = true, hint = "Leave it to the very last moment."},
@@ -100,6 +101,8 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			_save_lifetime()
 			if info.won:
 				_earn("first_month")
+				if game.title == Career.CEO:
+					_earn("own_boss")
 			elif game.boss:
 				_earn("bad_friday")
 

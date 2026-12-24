@@ -730,6 +730,8 @@ func end_day() -> void:
 			message = "Daily assignment done!"
 		elif Career.promote_from(title):
 			message = "Promoted to %s!" % Career.TITLES[title + 1]
+		elif title == Career.CEO:
+			message = "The company is yours!"
 		if not Daily.on():
 			Collection.unlock(ContractPicker.WON + contract.title)
 		message_lost = false

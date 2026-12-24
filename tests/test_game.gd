@@ -672,6 +672,13 @@ func _run() -> void:
 	game.output = 99999
 	game.end_day()
 	_check(game.message == "You survived the month!" and Career.highest() == 1, "replaying an easier title doesn't promote again")
+	game.title = Career.CEO
+	game.start_run()
+	game.start_day(19)
+	game.output = 99999999
+	game.end_day()
+	_check(game.message == "The company is yours!" and Collection.found("award:own_boss"), "a month as CEO is the end of the ladder")
+	game.title = 0
 	game.open_title_picker()
 	game._tap_title_picker(game._title_row(0).get_center())
 	game._tap_title_picker(game.CLOCK_IN.get_center())

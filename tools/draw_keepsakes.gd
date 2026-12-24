@@ -11,6 +11,7 @@ static func keepsake(canvas: CanvasItem, title: String) -> void:
 		"Paper Planet": _planet(canvas)
 		"Mouse Hole": _mouse_hole(canvas)
 		"Team Photo": _team(canvas)
+		"Chandelier": _chandelier(canvas)
 
 
 ## A closed curve through these points, for things without corners.
@@ -126,3 +127,23 @@ static func _team(canvas: CanvasItem) -> void:
 		Brush.dot(canvas, at + Vector2(-3.5, -2), 1.3, Ink.RED)
 		Brush.dot(canvas, at + Vector2(3.5, -2), 1.3, Ink.RED)
 		Brush.arc(canvas, at + Vector2(0, 1), Vector2(5, 4), 0.2, PI - 0.2, Ink.RED, 1.6, 50 + i)
+
+
+## A chain of paper clips, two gold arms and five lit pencils. It hangs where the ceiling lamp does, from 0, -110.
+static func _chandelier(canvas: CanvasItem) -> void:
+	Brush.line(canvas, Vector2(0, -110), Vector2(0, -96), Ink.BLUE, 2.4, 2)
+	for i in 3:
+		Brush.clip(canvas, Vector2(0, -84 + i * 22), 0.85, Ink.BLUE)
+	var gold := Ink.YELLOW.darkened(0.12)
+	for wide in [54.0, 28.0]:
+		var arm := PackedVector2Array()
+		for i in 17:
+			arm.append(Vector2(0, -8) + Vector2.from_angle(PI * i / 16.0) * Vector2(wide, 34))
+		Brush.stroke(canvas, arm, gold, 7.0, int(wide), "pen", 1.0)
+		Brush.stroke(canvas, arm, Ink.DARK, 2.0, int(wide) + 1, "pen", 1.0)
+	Brush.line(canvas, Vector2(0, -20), Vector2(0, 32), Ink.DARK, 3.0, 5)
+	Brush.disc(canvas, Vector2(0, 34), Vector2(7, 7), Ink.RED.lerp(Color.WHITE, 0.3), 6, 2.4, Ink.DARK)
+	for x in [-54.0, -28.0, 0.0, 28.0, 54.0]:
+		var foot := Vector2(x, -10)
+		Brush.shape(canvas, PackedVector2Array([foot + Vector2(-4, 4), foot + Vector2(-4, -16), foot + Vector2(0, -23), foot + Vector2(4, -16), foot + Vector2(4, 4)]), Ink.ORANGE, 10 + int(x), 1.8, Ink.DARK)
+		Brush.shape(canvas, _round([foot + Vector2(0, -37), foot + Vector2(4, -29), foot + Vector2(0, -24), foot + Vector2(-4, -29)]), Ink.YELLOW, 20 + int(x), 1.6, Ink.RED)

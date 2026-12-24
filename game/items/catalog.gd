@@ -132,6 +132,7 @@ const KEEPSAKES := [
 	preload("res://game/keepsakes/paper_planet.gd"),
 	preload("res://game/keepsakes/mouse_hole.gd"),
 	preload("res://game/keepsakes/team_photo.gd"),
+	preload("res://game/keepsakes/chandelier.gd"),
 ]
 
 
