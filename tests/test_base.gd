@@ -20,6 +20,7 @@ func _run() -> void:
 	game.side.offering = false
 	game.start_run()
 	await run_tests()
+	game.free()  # It saves the run as it goes, which would leave a file behind.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures else 0)
