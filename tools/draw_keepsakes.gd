@@ -8,7 +8,7 @@ static func keepsake(canvas: CanvasItem, title: String) -> void:
 	match title:
 		"Paper Crane": _crane(canvas)
 		"Paper Planet": _planet(canvas)
-		"Mouse Hole": _mouse_hole(canvas)
+		"Computer Mouse": _wired_mouse(canvas)
 		"Team Photo": _team(canvas)
 		"Chandelier": _chandelier(canvas)
 
@@ -62,25 +62,29 @@ static func _planet(canvas: CanvasItem) -> void:
 	Brush.path(canvas, ring, Ink.RED, 1.8, 10)
 
 
-## An arched hole in the baseboard with someone in it, 56 tall.
-static func _mouse_hole(canvas: CanvasItem) -> void:
-	var arch := PackedVector2Array([Vector2(-30, 26)])
-	for i in 13:
-		arch.append(Vector2(0, -2) + Vector2.from_angle(PI + PI * i / 12.0) * Vector2(30, 27))
-	arch.append(Vector2(30, 26))
-	canvas.draw_colored_polygon(arch, Color.WHITE)
-	for angle in [0.7, -0.7]:
-		Brush.hatch(canvas, arch, angle, 3.4, Ink.DARK, 1.8, 3)
-	Brush.outline(canvas, arch, 3.2, 4, Ink.DARK)
-	var grey := Ink.GRAPHITE.lerp(Color.WHITE, 0.55)
-	for x in [-10.0, 12.0]:
-		Brush.disc(canvas, Vector2(x, -1), Vector2(8, 8), Ink.PINK, 5, 2.2, Ink.DARK)
-	Brush.shape(canvas, _round([Vector2(-11, 6), Vector2(1, -1), Vector2(13, 6), Vector2(16, 26), Vector2(-14, 26)]), grey, 6, 2.4, Ink.DARK)
-	for x in [-4.0, 6.0]:
-		Brush.dot(canvas, Vector2(x, 9), 2.2, Ink.DARK)
-	Brush.dot(canvas, Vector2(1, 15), 2.6, Ink.RED)
-	for side in [-1.0, 1.0]:
-		Brush.line(canvas, Vector2(1 + side * 4, 16), Vector2(1 + side * 19, 14), Ink.DARK, 1.3, 7)
+## The computer mouse going right, 62 long and 32 tall, its buttons and wheel at the back where the cord comes out.
+static func mouse(canvas: CanvasItem) -> void:
+	Brush.hatch(canvas, Brush.oval(Vector2(0, 15), Vector2(33, 4)), 0.1, 3.4, Color(Ink.BLUE, 0.8), 1.4, 3)
+	var body := _round([Vector2(-30, 12), Vector2(-28, 2), Vector2(-12, -9), Vector2(8, -16), Vector2(24, -10), Vector2(31, 4), Vector2(29, 13), Vector2(0, 15)])
+	Brush.shape(canvas, body, Color("e4e8ef"), 4, 3.0, Ink.DARK)
+	Brush.shade(canvas, body, 9, 5, 0.8)
+	Brush.path(canvas, PackedVector2Array([Vector2(-1, -14), Vector2(-5, -4), Vector2(-4, 4)]), Ink.DARK, 2.0, 6)  # Where the buttons end.
+	Brush.path(canvas, PackedVector2Array([Vector2(-29, 5), Vector2(-14, 3), Vector2(-4, 4), Vector2(14, 6), Vector2(30, 7)]), Ink.BLUE, 1.6, 7)
+	Brush.disc(canvas, Vector2(-14, -10), Vector2(5, 4), Ink.RED, 8, 2.0, Ink.DARK)
+
+
+## The same mouse with its cord curled up, for the envelope and the Hall of fame, about 110 tall.
+static func _wired_mouse(canvas: CanvasItem) -> void:
+	var cord := PackedVector2Array()
+	var bends := [Vector2(-34, 34), Vector2(-58, 26), Vector2(-52, -2), Vector2(-16, -12), Vector2(26, -6), Vector2(46, -26), Vector2(24, -46), Vector2(-4, -40)]
+	for i in bends.size() - 1:
+		for step in 6:
+			cord.append(bends[i].cubic_interpolate(bends[i + 1], bends[maxi(i - 1, 0)], bends[mini(i + 2, bends.size() - 1)], step / 6.0))
+	Brush.path(canvas, cord, Ink.DARK, 3.6, 9)
+	Brush.shape(canvas, PackedVector2Array([Vector2(-2, -46), Vector2(-3, -34), Vector2(-20, -32), Vector2(-19, -45)]), Color.WHITE, 10, 2.6, Ink.DARK)
+	canvas.draw_set_transform(Vector2(6, 30), 0.0, Vector2.ONE * 1.4)
+	mouse(canvas)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 ## The bosses, all smiling for once, 60 tall. It goes in the last frame on the wall.

@@ -80,6 +80,7 @@ func _sheet() -> void:
 		await _add("contract " + item.title, 1.8, UPGRADES.contract.bind(item.title))
 	for item in Catalog.new_items(Catalog.KEEPSAKES):
 		await _add("keepsake " + item.title, 1.6, KEEPSAKES.keepsake.bind(item.title))
+	await _add("hall_mouse", 1.8, KEEPSAKES.mouse)
 	for id in OfficeEvent.EVENTS:
 		var prop: String = OfficeEvent.EVENTS[id].prop
 		await _add("prop " + prop, 2.0, EVENTS.prop.bind(prop))

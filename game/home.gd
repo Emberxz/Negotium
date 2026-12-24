@@ -20,11 +20,9 @@ const FUSE_BOX := Vector2(622, 520)
 const FUSE_BOX_TAP := Rect2(540, 420, 170, 210)
 const FLOOR_BIN := Vector2(128, 1096)  # The little bin on the floor, which opens the bin picker.
 const FLOOR_BIN_TAP := Rect2(56, 1015, 160, 215)
-# Where each keepsake is once you have it, and how big. The Team Photo is in the last Hall of fame frame.
-const KEEPSAKES := {"Paper Crane": [Vector2(664, 407), 1.0], "Paper Planet": [Vector2(523, 128), 0.85],
-	"Mouse Hole": [Vector2(130, 963), 1.0]}
-const SAYINGS := {"Mouse Hole": "eep!"}  # When you tap them.
-const SAYING_SECONDS := 1.3
+# Where each keepsake is once you have it, and how big. The Team Photo is in the last Hall of fame frame, and the
+# Computer Mouse has a script of its own.
+const KEEPSAKES := {"Paper Crane": [Vector2(664, 407), 1.0], "Paper Planet": [Vector2(523, 128), 0.85]}
 const BIN_CARD := Vector2(280, 300)
 const SQUASH_SECONDS := 0.18
 const SQUASH := Vector2(0.06, -0.08)  # How much wider and shorter the door gets at the middle of its squash.
@@ -59,12 +57,13 @@ var screen := "hallway"  # "hallway", "settings", "collection" or "bins".
 var tab := "Desk"  # The open tab in the collection.
 var shown_entry := {}  # The collection entry whose description is open.
 var confirming_reset := false
-var saying := {}  # What a keepsake is saying, as {words, spot}.
 var clocking := -1.0  # Seconds since you tapped the door. Below 0 until then.
 var press_spot := Vector2.ZERO
 var shapes := Node2D.new()  # Locked items, as dark shapes in their frames.
 var shapes_fade := Node2D.new()  # A thin sheet over them, which turns the black to pencil grey.
 var wild_ball := Node2D.new()  # The Wild Sticky Note's picture on the Paper tab.
+var mouse := HallMouse.new()
+var has_mouse := false  # Kept from the last time the hallway was drawn, because finding out opens the save.
 var entry_card := Node2D.new()  # The open description, over everything on the tab.
 var back_to_run := Callable()  # Set when you stepped out of a run: clocking in goes back to it, not to a new one.
 
@@ -82,7 +81,7 @@ func _ready() -> void:
 	draw.connect(func():  # Whenever the page is drawn again, so is what's on it.
 		for part in [shapes, shapes_fade, entry_card]:
 			part.queue_redraw())
-	for part in [shapes, shapes_fade, wild_ball, entry_card]:
+	for part in [shapes, shapes_fade, wild_ball, entry_card, mouse]:
 		add_child(part)
 
 
@@ -96,6 +95,7 @@ func _process(delta: float) -> void:
 			else:
 				get_tree().paused = false  # In case a reset ended the run under this hallway.
 				get_tree().change_scene_to_file(GAME_SCENE)
+	mouse.update(delta, has_mouse and screen == "hallway")
 	wild_ball.visible = screen == "collection" and tab == "Paper"
 	shapes.visible = screen == "collection"
 	shapes_fade.visible = shapes.visible
@@ -134,7 +134,7 @@ func tap(spot: Vector2) -> void:
 			elif FLOOR_BIN_TAP.has_point(spot):
 				screen = "bins"
 			else:
-				_tap_keepsake(spot)
+				mouse.tap(spot)
 		"settings":
 			_tap_settings(spot)
 		"collection":
@@ -143,18 +143,6 @@ func tap(spot: Vector2) -> void:
 			_tap_bins(spot)
 	Sounds.tap()  # After the tap, so switching Sound off is silent.
 	queue_redraw()
-
-
-func _tap_keepsake(spot: Vector2) -> void:
-	for title in SAYINGS:
-		var at: Vector2 = KEEPSAKES[title][0]
-		if spot.distance_to(at) < 80.0 and Collection.found(Collection.ITEM + title):
-			saying = {words = SAYINGS[title], spot = at - Vector2(0, 92)}
-			var mine := saying
-			get_tree().create_timer(SAYING_SECONDS).timeout.connect(func():
-				if is_same(saying, mine):
-					saying = {}
-					queue_redraw())
 
 
 ## Squashes the door, then opens the game on the job title clipboard, or goes back to the run you stepped out of.
@@ -296,11 +284,10 @@ func _draw_hallway() -> void:
 	Bins.icon(self, Bins.chosen(), FLOOR_BIN, 104)
 	Doodle.junk_ball(self, Vector2(200, 1144), 19, 9)
 	Ink.picture(self, "bins", FLOOR_BIN + Vector2(0, 104))
+	has_mouse = Collection.found(Collection.ITEM + HallMouse.TITLE, have)
 	for title in KEEPSAKES:
 		if Collection.found(Collection.ITEM + title, have):
 			Ink.picture(self, "keepsake " + title, KEEPSAKES[title][0], KEEPSAKES[title][1])
-	if not saying.is_empty():
-		Ink.shout(self, saying.words, saying.spot, 32, Ink.RED, 3)
 	var waiting := _waiting_run()
 	if not waiting.is_empty():
 		var day: int = waiting.day

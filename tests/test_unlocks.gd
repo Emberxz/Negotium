@@ -233,14 +233,54 @@ func _keepsakes() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
 	var home: Home = load("res://game/home.tscn").instantiate()
 	root.add_child(home)
-	var mouse: Vector2 = Home.KEEPSAKES["Mouse Hole"][0]
-	home.tap(mouse)
-	check(home.saying.is_empty(), "there's no mouse until you've earned it")
-	Collection.unlock("item:Mouse Hole")
-	home.tap(mouse)
-	check(home.saying.words == "eep!" and home.screen == "hallway", "the mouse answers a tap")
-	await create_timer(Home.SAYING_SECONDS + 0.2).timeout
-	check(home.saying.is_empty(), "and goes quiet again")
+	var mouse := home.mouse
+	Collection.unlock("item:Mouse Hole")  # What this award brought before the Computer Mouse.
+	Collection.unlock("award:big_dot")
+	check(InterOfficeMail.waiting().map(func(each): return each.title) == [HallMouse.TITLE], "someone with its award still gets the Computer Mouse")
+	await create_timer(HallMouse.FIRST_WAIT + 0.3).timeout
+	check(not mouse.visible and mouse.age < 0.0, "there's no mouse until you've earned it")
+	Collection.unlock("item:" + HallMouse.TITLE)
+	home.queue_redraw()
+	await create_timer(HallMouse.FIRST_WAIT + 0.6).timeout
+	check(mouse.visible and mouse.age > 0.0, "it crosses soon after the hallway opens")
+	home.tap(Home.FLOOR_BIN)
+	await process_frame
+	await process_frame
+	check(home.screen == "bins" and not mouse.visible and mouse.age < 0.0, "the bins open while it runs, and it stops for the page")
+	home.screen = "hallway"
+	await process_frame
+	await process_frame
+	home.tap(Vector2(300, 1100))
+	check(mouse.age < 0.0, "a tap on the bare floor does nothing")
+	for side in 2:
+		var end := mouse._at(mouse._head() - HallMouse.CORD)
+		check(end.x > 0.0 and end.x < 720.0 and not Home.FLOOR_BIN_TAP.has_point(end) and not Home.NEW_RUN.has_point(end), "the end of its cord is in view, clear of the buttons")
+		home.tap(end)
+		check(mouse.age >= 0.0 and home.screen == "hallway", "a tap there sends it across")
+		var highest := 9999.0
+		var lowest_by_words := 0.0
+		while mouse.age >= 0.0:
+			await process_frame
+			var nose := mouse._at(mouse._head())
+			highest = minf(highest, nose.y)
+			if nose.x > 60.0 and nose.x < 516.0:
+				lowest_by_words = maxf(lowest_by_words, nose.y)
+		check(highest > Home.FLOOR_Y and lowest_by_words < Home.FLOOR_Y + 30.0, "it stays on the floor, above the doormat's words and the bin")
+		check(mouse._at(mouse._head() - HallMouse.CORD).distance_to(end) > 600.0, "and ends up on the other side")
+	await process_frame
+	await process_frame
+	var drawn := [0]
+	for part in [home, mouse]:
+		part.draw.connect(func(): drawn[0] += 1)
+	for i in 120:
+		await process_frame
+	check(drawn[0] == 0, "then nothing is drawn while it waits")
+	mouse.run()
+	await create_timer(0.8).timeout
+	home.set_process(false)  # So the door doesn't really change the scene.
+	home.tap(Home.DOOR.get_center())
+	check(home.clocking >= 0.0, "the door works while it runs")
+	RunSave.wanted = false
 	var before := Collection.found_count()
 	Collection.unlock("item:Gone Keepsake")  # Saves can hold prizes that have since left the game.
 	Collection.unlock("award:clean")
