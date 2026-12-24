@@ -15,6 +15,8 @@ const GLASS_PADDING := 18.0  # The lettering stays this far inside the window on
 const NAMEPLATE := Rect2(270, 562, 180, 52)
 const CARD_HOOK := Vector2(408, 706)  # Where the time card hangs from the door handle.
 const FLOOR_SIGN := Vector2(360, 178)
+const FAT_SIZE := 37
+const FAT_GAP := 5.0
 const HALL_OF_FAME := Rect2(62, 290, 136, 500)  # The frames, and where a tap opens the collection.
 const FUSE_BOX := Vector2(622, 520)
 const FUSE_BOX_TAP := Rect2(540, 420, 170, 210)
@@ -296,11 +298,30 @@ func _draw_door() -> void:
 	Ink.picture(self, "time_card", CARD_HOOK, 1.0, 0.05)
 
 
+## Notebook lettering: fat letters outlined in pen, leaning on a blue pen shadow and colored in with highlighter.
+func _draw_fat_word(word: String, middle: Vector2) -> void:
+	var left := middle.x - (Ink.width(word, FAT_SIZE) + FAT_GAP * (word.length() - 1)) / 2.0
+	var spots := []
+	for i in word.length():
+		var wide := Ink.width(word[i], FAT_SIZE)
+		spots.append(Vector2(left + wide / 2.0, middle.y + (2.5 if i % 2 else -2.5)))  # Letters bob, like nobody ruled a line.
+		left += wide + FAT_GAP
+	for i in word.length():
+		Ink.words(self, word[i], spots[i] + Vector2(4, 4), FAT_SIZE, Ink.BLUE.lightened(0.35), 12)
+	for i in word.length():
+		Ink.words(self, word[i], spots[i], FAT_SIZE, Ink.DARK, 12)
+	for i in word.length():
+		Ink.words(self, word[i], spots[i], FAT_SIZE, Ink.YELLOW, 3)
+
+
 ## A few frames on the left wall. The last is still covered.
 func _draw_hall_of_fame() -> void:
 	var middle := HALL_OF_FAME.get_center().x
-	Ink.words(self, "Hall of", Vector2(middle, HALL_OF_FAME.position.y + 8), 32, Ink.DARK, 3)
-	Ink.words(self, "fame", Vector2(middle, HALL_OF_FAME.position.y + 38), 32, Ink.DARK, 3)
+	_draw_fat_word("HALL", Vector2(middle, HALL_OF_FAME.position.y - 23))
+	_draw_fat_word("FAME", Vector2(middle, HALL_OF_FAME.position.y + 40))
+	Ink.words(self, "of", Vector2(middle, HALL_OF_FAME.position.y + 7), 23, Ink.RED, 2)
+	for side in [-1.0, 1.0]:
+		Ink.line(self, Vector2(middle + side * 20, HALL_OF_FAME.position.y + 11), Vector2(middle + side * 48, HALL_OF_FAME.position.y + 9), Ink.RED, 2.4, 3)
 	for i in 4:
 		var spot := Vector2(middle, HALL_OF_FAME.position.y + 112 + i * 112)
 		Ink.picture(self, "wall_frame", spot)
