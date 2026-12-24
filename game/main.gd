@@ -164,6 +164,7 @@ var promotion: Item = null  # The Promotion Letter you just used: the next tap (
 var pointer := Vector2(-1, -1)  # Where the mouse or finger is, to show what the item under it does.
 var pinned: Item = null  # The item whose description a tap opened. It stays open until tapped again.
 var title := 0  # Your job title this run, from Career.TITLES. Higher titles add harder rules.
+var giving_up := ""  # The note that you're about to lose a waiting daily is up. What you tapped: "title" or "daily".
 var picking_title := false  # The clipboard of job titles is open.
 var picked_title := 0  # The title highlighted on the clipboard.
 var highest_title := 0  # The highest title you've unlocked, read from the save when the clipboard opens.
@@ -249,12 +250,12 @@ func _ready() -> void:
 ## A finished daily run goes in the save. Connected after RunStats, so the last day is already logged.
 func _record_daily(what: String, info: Dictionary) -> void:
 	if what == "run_over" and Daily.on():
-		_finish_daily(stats.days if info.won else stats.days.slice(0, -1))  # The day you lost doesn't count, even if it overflowed late.
+		_finish_daily(stats.days, stats.days if info.won else stats.days.slice(0, -1))  # The day you lost doesn't count, even if it overflowed late.
 
 
-func _finish_daily(finished: Array) -> void:
+func _finish_daily(days: Array, finished := days) -> void:
 	var cleared := finished.filter(func(each): return each.score >= each.quota).size()
-	Daily.record(cleared, stats.days.reduce(func(sum, each): return sum + each.score, 0))
+	Daily.record(cleared, days.reduce(func(sum, each): return sum + each.score, 0))
 
 
 ## Throws this run away for a new one with the same job title. The new one's first morning replaces the saved run.
@@ -1045,7 +1046,7 @@ func _shows_wild_paper() -> bool:
 ## Everything the overlay shows while nothing on it moves. Anything new drawn in _draw_overlay has to be added here.
 func _overlay_look() -> int:
 	var shown := pinned if pinned else item_at(pointer)
-	return hash([shown.title if shown else "", shown.level if shown else 0, pinned != null, swiping, leaving, picking_title,
+	return hash([shown.title if shown else "", shown.level if shown else 0, pinned != null, swiping, leaving, picking_title, giving_up,
 			picked_title, highest_title, boss_memo, message, day_id, day_over, clocked_out,
 			offers.map(func(item): return item.title), flight.is_empty(), effects.size(), tallies.size(), chain])
 
@@ -1240,17 +1241,41 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Picks an unlocked title, or starts the run with the picked one.
 func _tap_title_picker(spot: Vector2) -> void:
+	if giving_up != "":
+		var wanted := giving_up
+		giving_up = ""
+		if LEAVE_GO.has_point(spot):
+			_give_up_daily()
+			_start_picked(wanted)
+		return
 	for i in Career.TITLES.size():
 		if _title_row(i).has_point(spot) and i <= highest_title:
 			picked_title = i
-	if CLOCK_IN.has_point(spot):
-		title = picked_title
-		Career.remember_title(title)
-		start_run()
-	elif DAILY_BUTTON.has_point(spot):
+	var wanted := "title" if CLOCK_IN.has_point(spot) else ("daily" if DAILY_BUTTON.has_point(spot) else "")
+	if wanted == "daily" and Daily.used():
+		if Daily.waiting() != "":
+			run_save.resume()  # The same try, carried on.
+	elif wanted != "" and Daily.waiting() != "":
+		giving_up = wanted  # A new run would replace it.
+	elif wanted != "":
+		_start_picked(wanted)
+
+
+func _start_picked(wanted: String) -> void:
+	if wanted == "daily":
 		Daily.begin()
 		title = Daily.TITLE
-		start_run()
+	else:
+		title = picked_title
+		Career.remember_title(title)
+	start_run()
+
+
+## The daily waiting in the save counts with the days it had finished.
+func _give_up_daily() -> void:
+	Daily.date = Daily.waiting()
+	_finish_daily(RunSave.saved().get("stats", {}).get("days", []))
+	Daily.end()
 
 
 ## Where a title's row sits on the clipboard: CEO at the top, Intern at the bottom.
@@ -1628,14 +1653,19 @@ func back_to_work() -> void:
 
 ## The note that asks before you leave. The run waits under it, paused, until you clock back in.
 func _draw_leave_note() -> void:
+	_draw_note("Head to the hallway?", "Your run waits right here", "until you clock back in.", "Go", "Keep working")
+
+
+## A sticky note over a faded page, with a question and two buttons.
+func _draw_note(question: String, first: String, second: String, go: String, stay: String) -> void:
 	overlay.draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.7))
 	Doodle.sticky(overlay, LEAVE_NOTE)
 	var middle := LEAVE_NOTE.get_center().x
-	Ink.words(overlay, "Head to the hallway?", Vector2(middle, LEAVE_NOTE.position.y + 74), 42, Ink.DARK, 4)
-	Ink.words(overlay, "Your run waits right here", Vector2(middle, LEAVE_NOTE.position.y + 136), 29, Ink.BLUE, 1)
-	Ink.words(overlay, "until you clock back in.", Vector2(middle, LEAVE_NOTE.position.y + 170), 29, Ink.BLUE, 1)
-	Ink.button(overlay, LEAVE_GO, "Go", 32, Color.WHITE, 6)
-	Ink.button(overlay, LEAVE_STAY, "Keep working", 32, Ink.GREEN, 7)
+	Ink.words(overlay, question, Vector2(middle, LEAVE_NOTE.position.y + 74), 42, Ink.DARK, 4)
+	Ink.words(overlay, first, Vector2(middle, LEAVE_NOTE.position.y + 136), 29, Ink.BLUE, 1)
+	Ink.words(overlay, second, Vector2(middle, LEAVE_NOTE.position.y + 170), 29, Ink.BLUE, 1)
+	Ink.button(overlay, LEAVE_GO, go, 32, Color.WHITE, 6)
+	Ink.button(overlay, LEAVE_STAY, stay, 32, Ink.GREEN, 7)
 
 
 ## A time card: tap it to end the day and save the papers you haven't thrown.
@@ -1822,10 +1852,21 @@ func _draw_title_picker() -> void:
 	if picked_title > 0:
 		Ink.words(overlay, "plus every rule below it", Vector2(360, below + 72), 24, Ink.BLUE)
 	Ink.button(overlay, CLOCK_IN, "Clock in", 42, Ink.GREEN, 4)
-	Ink.sheet(overlay, DAILY_BUTTON, Color.WHITE, 12, Ink.DARK, 3.0, 8.0)
-	Ink.words(overlay, "Daily assignment", DAILY_BUTTON.get_center() - Vector2(0, 16), 33, Ink.DARK, 2)
+	var heading := "Daily assignment"
 	var record := Daily.summary()
-	Ink.words(overlay, record, DAILY_BUTTON.get_center() + Vector2(0, 21), Doodle.fitting_size(record, 23, DAILY_BUTTON.size.x - 24), Ink.BLUE)
+	var done := Daily.used() and Daily.waiting() == ""
+	if done:  # Crossed off for today: flat on the page, with nothing to press.
+		heading = Daily.result()
+		Ink.box(overlay, DAILY_BUTTON, Ink.GRAPHITE, 2.4, 12)
+		Doodle.check_mark(overlay, DAILY_BUTTON.position + Vector2(38, 34), 0.7)
+	else:
+		Ink.sheet(overlay, DAILY_BUTTON, Color.WHITE, 12, Ink.DARK, 3.0, 8.0)
+		if Daily.used():
+			record = "tap to carry on: %s" % day_name(RunSave.saved().day)
+	Ink.words(overlay, heading, DAILY_BUTTON.get_center() + Vector2(18 if done else 0, -16), Doodle.fitting_size(heading, 33, DAILY_BUTTON.size.x - 120), Ink.DARK, 2)
+	Ink.words(overlay, record, DAILY_BUTTON.get_center() + Vector2(0, 21), Doodle.fitting_size(record, 25, DAILY_BUTTON.size.x - 24), Ink.BLUE)
+	if giving_up != "":
+		_draw_note("Give up your daily?", "It's your one try. It will count", "with the days you've finished.", "Give it up", "Keep it")
 
 
 ## The red pen memo that opens a boss day: the manager's face, their name, and today's rule.

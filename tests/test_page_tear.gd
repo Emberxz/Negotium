@@ -75,7 +75,7 @@ func run_tests() -> void:
 	_tear()
 	await _settle()
 	check(not Daily.on() and game.day == 0, "tearing off a daily assignment starts a normal run")
-	check(Daily.summary().begins_with("today's best: 2 days, 130 points"), "and the daily counts as played: " + Daily.summary())
+	check(Daily.used() and Daily.result() == "Today: 2 days, 130 points", "and the daily's try is used: " + Daily.result())
 
 
 func _play_a_while() -> void:

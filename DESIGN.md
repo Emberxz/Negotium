@@ -606,7 +606,9 @@ Every Monday a small note by the bin gives you one optional goal for the week, l
 
 ### Daily assignment
 
-A button under Clock in starts a run dealt from today's date. Everyone who plays that day gets the same bosses and papers, and the same offers as long as they make the same picks. It plays as Intern, never promotes you, and keeps today's best and a streak on the device. It needs no account or internet.
+A button under Clock in starts a run dealt from today's date. Everyone who plays that day gets the same bosses and papers, and the same offers as long as they make the same picks. It plays as Intern, never promotes you, and keeps today's result and a streak on the device. It needs no account or internet.
+
+You get one try a day, and starting it uses it up. An unfinished one waits in the morning save, and tapping the button again carries on with it. Starting another run over it asks first, and then it counts with the days you'd finished. Once it's over, the button shows your result and says a new one comes tomorrow. One that runs past midnight counts for the day it started, and the new day still has its own try.
 
 ### Carrying on after closing the app
 

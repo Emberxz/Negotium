@@ -54,7 +54,7 @@ Each Monday brings one optional goal for the week that pays clips. Failing costs
 Commits: `22b1085`, `bb79da3`, `144c899`. Needs: supply closet, awards. Rating: 8.
 
 ### Daily assignment
-A run dealt from today's date, so the bosses and papers are the same for everyone who plays that day. It keeps today's best and a streak. It plays as Intern and never promotes you. Offers only match while both players make the same picks.
+A run dealt from today's date, so the bosses and papers are the same for everyone who plays that day. You get one try a day, used up when it starts, and it keeps today's result and a streak. It plays as Intern and never promotes you. Offers only match while both players make the same picks.
 Commits: `c21e710`, `88ff055`, `932e79f`. Needs: side projects, office events, supply closet. Rating: 7.
 
 ### Overtime
