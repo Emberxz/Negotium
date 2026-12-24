@@ -330,11 +330,11 @@ func _run() -> void:
 	for i in 120:
 		await physics_frame
 	_check(game.mouth_right() - game.mouth_left() < full_width - 60, "The Merger narrows the bin halfway through the day")
-	_check(game.sides[0].position.x > 30, "and the left wall really moves in")
+	_check(_left_wall(game) > 30, "and the left wall really moves in")
 	game.start_day(18)
 	await physics_frame  # The walls move on the next physics step.
 	await physics_frame
-	_check(game.squeeze == 0.0 and game.sides[0].position.x == 0.0, "the bin is back to full width the next day")
+	_check(game.squeeze == 0.0 and _left_wall(game) == 0.0, "the bin is back to full width the next day")
 
 	_set_bosses(game, ["Desk Fan", "IT Outage", "Coffee Spill", "Paperwork Pileup"])
 	game.start_day(4)
@@ -416,7 +416,7 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	_check(game.mouth_right() - game.mouth_left() > normal_mouth * 1.1, "Bigger Bin makes the bin wider")
-	_check(game.sides[0].position.x < 0, "and its walls really move out")
+	_check(_left_wall(game) < 0, "and its walls really move out")
 	for ball in game.get_balls():
 		ball.free()
 	var edge_one: Ball = game.spawn_ball(1, Vector2(game.BIN_BOTTOM_LEFT - 10, game.BIN_BOTTOM - 60))
@@ -805,3 +805,8 @@ func _check(passed: bool, rule: String) -> void:
 	print("%s  %s" % ["PASS" if passed else "FAIL", rule])
 	if not passed:
 		failures += 1
+
+
+## How far the bin's left wall has moved, from the physics server, which is where it really is.
+func _left_wall(game: Node2D) -> float:
+	return PhysicsServer2D.body_get_state(game.sides[0].get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM).origin.x

@@ -314,9 +314,7 @@ func start_day(index: int) -> void:
 	clocked_out = 0
 	quota_reached = false
 	squeeze = base_squeeze()
-	if sides.size() == 2:
-		sides[0].position.x = squeeze
-		sides[1].position.x = -squeeze
+	_place_sides()
 	if floor_body and squeeze != floor_squeeze:
 		_build_floor()
 	shredding = false
@@ -1066,9 +1064,7 @@ func _physics_process(delta: float) -> void:
 	for item in _working_items() + special_papers:
 		item.on_physics(self, delta)
 	_spin_gears(delta)
-	if sides.size() == 2 and sides[0].position.x != squeeze:  # Moving them, even nowhere, makes the whole screen draw again.
-		sides[0].position.x = squeeze
-		sides[1].position.x = -squeeze
+	_place_sides()
 	_merge_touching_twins()
 	for ball in get_balls():
 		if ball.position.y > OFF_THE_PAGE:
@@ -1085,6 +1081,14 @@ func _physics_process(delta: float) -> void:
 		if ball.time_over_rim > SECONDS_OVER_RIM_TO_OVERFLOW:
 			_lose("The bin overflowed")
 			return
+
+
+## Slides the bin's walls to where they belong. It's done every step, even when they stay put, because that keeps the
+## balls leaning on them awake. It goes straight to the physics server, since moving a node makes the whole screen draw again.
+func _place_sides() -> void:
+	for i in sides.size():
+		PhysicsServer2D.body_set_state(sides[i].get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM,
+				Transform2D(0.0, Vector2(squeeze if i == 0 else -squeeze, 0)))
 
 
 ## Merges every pair of touching balls that can merge. Checked every physics step instead of
@@ -1397,6 +1401,7 @@ func _build_bin() -> void:
 		var outward: Vector2 = side[2] * SIDE_THICKNESS
 		# Each side is its own body so The Merger can slide it in, pushing the balls along.
 		var body := AnimatableBody2D.new()
+		body.sync_to_physics = false  # Or the node follows the body, and that draws the screen again too. See _place_sides.
 		add_child(body)
 		_add_blocks(body, [
 			_block([top, bottom, bottom + outward]),
