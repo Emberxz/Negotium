@@ -10,7 +10,7 @@ Everything added on the `claude/game-expansion-bbd511` branch, one entry per ide
 ## Balance
 
 The new items make you stronger, so the quotas for weeks 2 to 4 went up: Mondays are now 50, 190, 620 and 1,750, and were 50, 150, 400 and 900. If you take only the looks and sounds, leave this commit out. If you take most of the new items, take it too.
-Commit: `0e86f5f`. Needs: new items, supply closet, pairs, events, side projects.
+Commit: `fa677a0`. Needs: new items, supply closet, pairs, events, side projects.
 
 | Bot runs | Before | Now |
 |---|---|---|
@@ -27,99 +27,99 @@ The strongest item is the Houseplant: runs that had it by week 2 won 81% of the 
 
 ### Paper clips and the supply closet
 Meeting a quota pays 3 paper clips, plus up to 3 more for scoring far past it. On Thursday night you spend them in a cupboard of 5 things, sell desk items back, or re-stock the shelves. Adds the Bulk Discount upgrade from the design doc.
-Commits: `41acf76`, `44756a2`, `5b0c0fb`. Needs: merge and landing effects (it plugs into the same place in the code). Rating: 9. It gives high scores a purpose and makes Thursday something to look forward to.
+Commits: `dc590ea`, `3460443`, `8ce8b0c`. Needs: merge and landing effects (it plugs into the same place in the code). Rating: 9. It gives high scores a purpose and makes Thursday something to look forward to.
 
 ### 15 new items
 Ten desk items, three special papers and two memos, built around five builds: tiny dots, chains, one big ball, lots of small balls, and saving clips.
-Commits: `9d27bac`, `4ff5065`, `6e5f62a`, `b5e9ee0`, `96f8eb5`, `d8e835a`, `5f7fb9e`. Needs: paper clips, for the clip build only. Rating: 9.
+Commits: `42dea01`, `be53c43`, `be85f62`, `2b1c3ec`, `561804a`, `5868a43`, `b268354`. Needs: paper clips, for the clip build only. Rating: 9.
 
 ### "Goes with" hints
 The drawer and the closet say when an offer fits something you already own.
-Commit: `1b8f624`. Needs: supply closet, new items. Rating: 7.
+Commit: `98d42db`. Needs: supply closet, new items. Rating: 7.
 
 ### Perfect pairs
 11 pairs of desk items switch on a named bonus when both are on your desk, like Break Room for the Coffee Mug and Water Cooler. The Hall of fame gets a Pairs tab that shows half of each one you haven't found. The notepad look took out the half pictures and the hints that named the other half, so players find pairs themselves.
-Commits: `9a60e57`, `0da0b24`. Needs: awards, new items, hints, drawer pictures (second commit only). Rating: 9. This is the one closest to the synergies you like.
+Commits: `3ac5d62`, `88b343b`. Needs: awards, new items, hints, drawer pictures (second commit only). Rating: 9. This is the one closest to the synergies you like.
 
 ### Four more bosses
 The Audit, Hiring Freeze, Mandatory Meeting and Red Tape, for 12 in all.
-Commit: `cf52171`. Needs: nothing. Rating: 8.
+Commit: `3f94776`. Needs: nothing. Rating: 8.
 
 ### Office events
 After Tuesday's drawer a coworker drops by with a problem and two choices, with the numbers on the buttons. 11 events, none twice in a run.
-Commits: `0fe04ec`, `5864fbc`, `5b4dcf9`, `4cbe1be`, `49a4a7f`. Needs: margin coworker, supply closet, drawer pictures. Rating: 8.
+Commits: `de4cf75`, `6360e7c`, `7576daf`, `5c0ab5e`, `cd27547`. Needs: margin coworker, supply closet, drawer pictures. Rating: 8.
 
 ### Side projects
 Each Monday brings one optional goal for the week that pays clips. Failing costs nothing.
-Commits: `33de71f`, `c5e28a0`, `1674980`. Needs: supply closet, awards. Rating: 8.
+Commits: `22b1085`, `bb79da3`, `144c899`. Needs: supply closet, awards. Rating: 8.
 
 ### Daily assignment
 A run dealt from today's date, so the bosses and papers are the same for everyone who plays that day. It keeps today's best and a streak. It plays as Intern and never promotes you. Offers only match while both players make the same picks.
-Commits: `1931954`, `839e06d`, `cc58126`. Needs: side projects, office events, supply closet. Rating: 7.
+Commits: `c21e710`, `88ff055`, `932e79f`. Needs: side projects, office events, supply closet. Rating: 7.
 
 ### Overtime
 After a won month you can keep going. Quotas keep rising, every Friday has two bosses at once, and your best number of weeks is saved. This is the infinite mode from the design doc.
-Commits: `38961ae`, `c5a7666`, `8249946`. Needs: the report, all the content above, and carrying on after closing the app. Rating: 9.
+Commits: `9bf85ce`, `9abc37d`, `b502435`. Needs: the report, all the content above, and carrying on after closing the app. Rating: 9.
 
 ### Carrying on after closing the app
 The run is saved every morning. The hallway offers to carry on from that morning or start again.
-Commit: `838f757`. Needs: office events, side projects, daily assignment, awards and the report. Rating: 9. On a phone, losing a run to a closed browser tab was the worst thing about the game.
+Commit: `34943e5`. Needs: office events, side projects, daily assignment, awards and the report. Rating: 9. On a phone, losing a run to a closed browser tab was the worst thing about the game.
 
 ## Progress and learning
 
 ### End-of-run report
 The run ends on a clipboard with a graph of every day against its quota, your best moments and your desk. A win turns it into a promotion certificate with confetti. A loss shows a packed box.
-Commits: `7166967`, `bc9fc48`, `1a508fa`. Needs: nothing for the first; margin coworker and office events for the second. Rating: 8.
+Commits: `a7e21d8`, `084e841`, `3a84e1c`. Needs: nothing for the first; margin coworker and office events for the second. Rating: 8.
 
 ### Employee awards
 20 awards, 4 of them secret, replace the placeholder Secrets tab.
-Commits: `b32b40c`, `92d0483` (after perfect pairs). Needs: the report. Rating: 7.
+Commits: `3522705`, `98c272b` (after perfect pairs). Needs: the report. Rating: 7.
 
 ### Bins to unlock
 Awards unlock four looks for the bin: wicker, ribbed can, archive box and golden mesh. You pick one at the little bin on the hallway floor. They are only looks.
-Commit: `0c4a24c`. Needs: awards, big ball looks. Rating: 8.
+Commit: `013323b`. Needs: awards, big ball looks. Rating: 8.
 
 ### First-time tips
 Short tips under the paper in your hand, each shown once, when it matters.
-Commit: `e944c77`. Needs: nothing. Rating: 7.
+Commit: `6361b3a`. Needs: nothing. Rating: 7.
 
 ## How it looks and sounds
 
 ### Merge and landing effects
 Merges squash and scatter scraps, papers land with a puff, the score bumps and QUOTA MET is stamped on the page. The page nudges on big merges. You passed on screen shake and freeze frames before, so the nudge is small and nothing freezes.
-Commits: `864554b`, `e93c4f9`, `c21584d`. Needs: nothing. Rating: 8.
+Commits: `40b3e00`, `593cd19`, `08e37c1`. Needs: nothing. Rating: 8.
 
 ### Margin coworker
 The stick figure from the design doc. They sip coffee, cheer chains, wince at misses and panic when the bin fills up. The notepad look took them out again, because the user didn't like them.
-Commits: `6291cd8`, `de8f12f`. Needs: nothing. Rating: 9.
+Commits: `c5af9e5`, `d63ac77`. Needs: nothing. Rating: 9.
 
 ### Boss portraits
 Each boss has their own red pen caricature. Their memo drops in and gets stamped, and comes back torn with a white flag when you beat them.
-Commits: `25be71f`, `d9674e0`, `d9ed69b`. Needs: merge effects, four more bosses. Rating: 9.
+Commits: `ee1f869`, `e0f7ce0`, `d25d69d`. Needs: merge effects, four more bosses. Rating: 9.
 
 ### Drawer and upgrade pictures
 Every offer shows a picture of the thing. Four offers sit two by two so they can be read. Each office upgrade has its own drawing.
-Commits: `1f72e9f`, `d1536bf`. Needs: supply closet, new items. Rating: 8.
+Commits: `5029137`, `a12b459`. Needs: supply closet, new items. Rating: 8.
 
 ### Big ball looks
 128 and up get foil, ribbons and a crown, and a new best number is shouted.
-Commit: `e02ed03`. Needs: merge effects. Rating: 8.
+Commit: `9eb2c49`. Needs: merge effects. Rating: 8.
 
 ### Chain banner
 It grows from an underline at x3 to rays and shaking at x8, and a chain of 5 or more says what it was worth.
-Commits: `dc402cf`, `a30c332`, `21f64bd`. Needs: big ball looks. Rating: 8.
+Commits: `a627796`, `859f7fc`, `a94ffa6`. Needs: big ball looks. Rating: 8.
 
 ### New day page turn
 Yesterday tears off the calendar and the old balls drop out of the bin.
-Commit: `98efd82`. Needs: merge effects, sound. Rating: 8.
+Commit: `10a2ab5`. Needs: merge effects, sound. Rating: 8.
 
 ### Sound, music and vibration
 Made in code, and the three switches in Settings now work. You passed on sound before, so it is one commit you can leave out. I could not listen to it: I only checked that the files are the right length and loudness and play at the right moments.
-Commit: `f7f31d7`. Needs: nothing else. Rating: 6 until someone has heard it.
+Commit: `753c043`. Needs: nothing else. Rating: 6 until someone has heard it.
 
 ### Our own font on the web
 Phone browsers fell back to a plain font. The web version now has a handwriting font we made. The gold NEGOTIUM title is unchanged.
-Commit: `eca4b2b`. Needs: nothing. Rating: 8.
+Commit: `3223fe1`. Needs: nothing. Rating: 8.
 
 ## Fixes and tools
 
@@ -127,25 +127,25 @@ These are safe to take on their own.
 
 | Commit | What it fixes |
 |---|---|
-| `99b6ba0` | Gear and Wild are never the first paper (from another branch of yours) |
-| `b588d9f` | Far less drawing work when nothing moves, which helps phones |
-| `a0881fd` | Visiting the hallway after the last throw ended the day |
-| `0f56c0b` | A Rush Order paper in the air could be cut off, and lost runs kept scoring |
-| `14e1f1e` | Shred on an empty bin left you unable to throw |
-| `1b922c6` | Magnet pushed balls around that could never merge |
-| `8b2977f` | Copies of blanks, glitter, gears and dots came out as normal paper |
-| `37e35b8` | A spinning Gear could overflow the bin and lose the day |
-| `8bb9afd` | A swipe or chain stayed on screen after the day ended |
-| `03275c5` | The drawer re-roll froze the run once you owned every upgrade |
-| `07170a2` | A new run could start with papers saved in the last one |
-| `46520c2` | A spilled ball could sit beside the bin all day |
-| `06397f8` | The Mandatory Meeting lid was drawn over notes and the boss's card (needs the new bosses) |
-| `7a4bf57` | Golden Parachute's text said boss Fridays, but it skips Wednesday bosses too |
-| `c19bc13` | The Hall of fame sign touched the door frame |
-| `1cf61ab` | One signal that sound, effects and awards listen to. Many entries above need it, so pick it first |
-| `0add8e6` | The test runner stops a stuck test |
-| `86f88c0` | Random play to find crashes |
-| `ae5f78b` | Bot runs in bulk with an item report (needs Overtime) |
+| `63a9443` | Gear and Wild are never the first paper (from another branch of yours) |
+| `b5bb725` | Far less drawing work when nothing moves, which helps phones |
+| `1f3cf53` | Visiting the hallway after the last throw ended the day |
+| `0b920f7` | A Rush Order paper in the air could be cut off, and lost runs kept scoring |
+| `434cb30` | Shred on an empty bin left you unable to throw |
+| `6d0e9fc` | Magnet pushed balls around that could never merge |
+| `9c072c1` | Copies of blanks, glitter, gears and dots came out as normal paper |
+| `506e800` | A spinning Gear could overflow the bin and lose the day |
+| `16f1e1d` | A swipe or chain stayed on screen after the day ended |
+| `5ae7171` | The drawer re-roll froze the run once you owned every upgrade |
+| `46b9b6f` | A new run could start with papers saved in the last one |
+| `e7d480e` | A spilled ball could sit beside the bin all day |
+| `5887902` | The Mandatory Meeting lid was drawn over notes and the boss's card (needs the new bosses) |
+| `6f7d9f4` | Golden Parachute's text said boss Fridays, but it skips Wednesday bosses too |
+| `93f19c1` | The Hall of fame sign touched the door frame |
+| `d0d933e` | One signal that sound, effects and awards listen to. Many entries above need it, so pick it first |
+| `a0df12e` | The test runner stops a stuck test |
+| `34b58d8` | Random play to find crashes |
+| `3bf732f` | Bot runs in bulk with an item report (needs Overtime) |
 
 ## Tried and cut
 

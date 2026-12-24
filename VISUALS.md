@@ -1,6 +1,6 @@
 # The notepad look
 
-The `claude/notepad-look` branch draws the whole game in ballpoint, as if someone bored at work had drawn it on their notepad. How it plays hasn't changed. It starts from `b648401`, the end of the expansion branch, and isn't merged.
+The `claude/notepad-look` branch draws the whole game in ballpoint, as if someone bored at work had drawn it on their notepad. How it plays hasn't changed. It starts from `e4e4054`, the end of the expansion branch, and isn't merged.
 
 ## The test for every mark
 
@@ -36,16 +36,16 @@ godot --headless --path . --import
 
 | Commit | Screens |
 |---|---|
-| `203ea43` | Tall phones and wide windows show more notepad |
-| `1adfeb6` | The bin, balls, score, shelf, calendar, side project note, tips and all five bins |
-| `2ed5ff8` | Drawer, supply closet, item cards, all office events, boss memos, job postings |
-| `e6030cd` | Hallway, Hall of fame, bins screen, settings |
-| `781984d` | Win and loss reports |
-| `883968b` | Spacing fixes in the drawer and the reports, found in a full run |
-| `6819779` | A long chain's points stay below the banners, and big scores stay clear of the boss's name |
-| `c3e34a9` | "Hall of fame" in fat notebook letters |
-| `5d48a88` | Item pairs are no longer hinted at, and unfound ones show as "???" |
-| `25c1522` | The new chain counter, the "almost full!" warning and the cool S. The stick figure is gone from the bin, events and reports |
+| `8bc9b26` | Tall phones and wide windows show more notepad |
+| `5b3f3dd` | The bin, balls, score, shelf, calendar, side project note, tips and all five bins |
+| `e167163` | Drawer, supply closet, item cards, all office events, boss memos, job postings |
+| `8e87adb` | Hallway, Hall of fame, bins screen, settings |
+| `60e0b4d` | Win and loss reports |
+| `988ff74` | Spacing fixes in the drawer and the reports, found in a full run |
+| `9215e07` | A long chain's points stay below the banners, and big scores stay clear of the boss's name |
+| `8f8637c` | "Hall of fame" in fat notebook letters |
+| `d507b29` | Item pairs are no longer hinted at, and unfound ones show as "???" |
+| `c0739df` | The new chain counter, the "almost full!" warning and the cool S. The stick figure is gone from the bin, events and reports |
 
 The chain counter sits in the left margin, off the bin and out of the throw's way. It goes from yellow to orange at x5 and pink at x10, and its time bar turns red near the end.
 
@@ -53,7 +53,7 @@ The score is now the biggest thing on the bin screen, and "papers left" is writt
 
 ## Speed
 
-Web build in a 393 x 852 window at double resolution on an M3 Pro Mac. Each number is an average per frame, before (`b648401`) and after (`883968b`).
+Web build in a 393 x 852 window at double resolution on an M3 Pro Mac. Each number is an average per frame, before (`e4e4054`) and after (`988ff74`).
 
 | Screen | CPU ms before | after | Draw calls before | after |
 |---|---|---|---|---|
