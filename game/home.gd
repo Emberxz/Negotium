@@ -366,17 +366,17 @@ func _draw_collection() -> void:
 		Ink.words(self, Collection.TABS[i], box.get_center(), 32, Ink.DARK if open else Ink.GRAPHITE, 3 if open else 0)
 
 	var entries := Collection.entries(tab)
+	var have := Collection.unlocked()
 	for i in entries.size():
-		_draw_frame(entries[i], _cell_rect(i), i)
+		_draw_frame(entries[i], Collection.found(entries[i].id, have), _cell_rect(i), i)
 	if not shown_entry.is_empty():
 		_draw_entry_card(shown_entry)
 
 
 ## One picture frame: the thing's drawing if found, a padlock if locked, or a covered "?" for a secret award.
-func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
+func _draw_frame(entry: Dictionary, found: bool, cell: Rect2, seed: int) -> void:
 	var k := cell.size.x / CELL.x
 	var center := Vector2(cell.get_center().x, cell.position.y + FRAME * k / 2.0)
-	var found := Collection.found(entry.id)
 	Ink.picture(self, "found_frame" if found else "missing_frame", center, FRAME * k / 74.0)
 	if found:
 		_draw_entry_picture(entry, center, k, seed)

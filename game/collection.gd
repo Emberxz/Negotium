@@ -6,9 +6,17 @@ class_name Collection
 const SECTION := "collection"
 const TABS := ["Items", "Bosses", "Titles", "Pairs", "Awards"]
 
+static var _listed := {}  # Each tab's entries once they've been asked for. They never change.
+
 
 ## Every entry on a tab, in order, as {id, name, kind, about, item}. Item is null for titles and awards.
 static func entries(tab: String) -> Array:
+	if not _listed.has(tab):
+		_listed[tab] = _list(tab)
+	return _listed[tab]
+
+
+static func _list(tab: String) -> Array:
 	var list := []
 	match tab:
 		"Items":
@@ -31,9 +39,9 @@ static func entries(tab: String) -> Array:
 	return list
 
 
-## Whether you've found this entry.
-static func found(id: String) -> bool:
-	if id in unlocked():
+## Whether you've found this entry. Asking about many, read unlocked() once and pass it in, since it opens the save.
+static func found(id: String, have := unlocked()) -> bool:
+	if id in have:
 		return true
 	if id.begins_with("item:") or id.begins_with("boss:"):
 		return true  # Everything in the game today counts as found.
@@ -44,9 +52,10 @@ static func found(id: String) -> bool:
 
 static func found_count() -> int:
 	var count := 0
+	var have := unlocked()
 	for tab in TABS:
 		for entry in entries(tab):
-			if found(entry.id):
+			if found(entry.id, have):
 				count += 1
 	return count
 
