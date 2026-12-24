@@ -5,6 +5,9 @@ class_name Doodle
 const INK := Color("23408e")
 const RED_PEN := Color("d2352b")
 const NUMBER_WIDTH := 1.45  # A ball's number fits in this many radii across, so 3 digits stay inside.
+const STAMP_INK := Color("b00f1b")  # Deep enough to show on the orange, pink and red balls.
+const STAMPED_NUMBER := 0.8  # A stamped ball's number is this much smaller,
+const STAMPED_LIFT := Vector2(0, -0.3)  # and this many radii higher, to leave room for the stamp.
 const GOLD := Color("f7c93c")  # Glitter Paper's foil. No number ball is gold, so it always reads as special.
 const GOLD_SHINE := Color("f7d86f")
 const GOLD_EDGE := Color("9a6b00")
@@ -79,9 +82,11 @@ static func arc(canvas: CanvasItem, center: Vector2, radii: Vector2, from: float
 
 
 ## A crumpled paper ball, put together from the pieces in tools/draw_balls.gd. The color and creases roll with the ball.
+## Stamped prints the Rubber Stamp's x3 on it, for a ball it approved and for the paper that carries it: 1 is
+## flat on the paper, more is still coming down, and 0 is no stamp.
 ## The shadow and the number stay upright.
 static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, number: int, seed: int,
-		spin := 0.0, wild := false, gold := false) -> void:
+		spin := 0.0, wild := false, gold := false, stamped := 0.0) -> void:
 	var step := int(round(log(number) / log(2)))
 	var big := number >= BigPaper.FROM and not wild and not gold  # Past the highlighter colors.
 	var color: Color = GOLD if gold else HIGHLIGHTERS[step % HIGHLIGHTERS.size()]
@@ -89,10 +94,11 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 		color = PAPER
 	elif big:
 		color = BigPaper.middle(number)
-	_crumple(canvas, center, radius, seed, spin, color, BigPaper.color(number) if big else Color.TRANSPARENT, wild)
+	_crumple(canvas, center, radius, seed, spin, color, BigPaper.color(number) if big else Color.TRANSPARENT, wild, stamped)
 	var label := "any" if wild else str(number)
-	var size := fitting_size(label, int(radius * 1.16), radius * NUMBER_WIDTH)
-	Ink.words(canvas, label, center, size, Ink.DARK, int(size * 0.16))
+	var room := STAMPED_NUMBER if stamped > 0.0 else 1.0
+	var size := fitting_size(label, int(radius * 1.16 * room), radius * NUMBER_WIDTH * room)
+	Ink.words(canvas, label, center + (STAMPED_LIFT * radius if stamped > 0.0 else Vector2.ZERO), size, Ink.DARK, int(size * 0.16))
 	if gold:
 		for spot in [Vector2(-0.66, -0.6), Vector2(0.72, -0.5), Vector2(0.3, 0.8)]:
 			Ink.picture(canvas, "sparkle", center + spot * radius, radius / 150.0)
@@ -102,7 +108,7 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 
 ## The ball without its number. Scribble is the pen it's filled in with, if it isn't highlighter.
 static func _crumple(canvas: CanvasItem, center: Vector2, radius: float, seed: int, spin: float, color: Color,
-		scribble := Color.TRANSPARENT, wild := false) -> void:
+		scribble := Color.TRANSPARENT, wild := false, stamped := 0.0) -> void:
 	var size := "s" if radius < 31.0 else ("m" if radius < 46.0 else "l")
 	var scale: float = radius / BALL_SIZES[size]
 	var piece := size + str(absi(seed) % BALL_SHAPES)
@@ -120,6 +126,8 @@ static func _crumple(canvas: CanvasItem, center: Vector2, radius: float, seed: i
 		deep.s = minf(1.0, deep.s * 1.5)
 		Ink.picture(canvas, "ball_streaks_" + piece, center, scale, turn, Color(deep, 0.75))
 	Ink.picture(canvas, "ball_shade_" + size, center, scale)
+	if stamped > 0.0:  # Under the creases, so it bends with the paper.
+		Ink.picture(canvas, "stamp_print", center, radius / 50.0 * stamped, 0.0, STAMP_INK)
 	Ink.picture(canvas, "ball_creases_" + piece, center, scale, turn)
 
 
@@ -150,17 +158,9 @@ static func check_mark(canvas: CanvasItem, center: Vector2, size := 0.55) -> voi
 static func paper_mark(canvas: CanvasItem, center: Vector2, radius: float, special: String) -> void:
 	match special:
 		"Receipt": Ink.picture(canvas, "mark_receipt", center + Vector2(radius, -radius) * 0.66)  # A torn till slip.
-		"Rubber Stamp": Ink.picture(canvas, "mark_stamp", center + Vector2(radius, -radius) * 0.66)
 		"Bubble Wrap":
 			for i in 10:  # Bubbles all the way round.
 				Ink.picture(canvas, "mark_bubble", center + Vector2.from_angle(TAU * i / 10.0) * (radius + 2), 0.85)
-
-
-## The red ink an approved ball is stamped with: a ring round its rim and an x3 across the bottom, clear of its number.
-static func approved_mark(canvas: CanvasItem, radius: float) -> void:
-	Ink.picture(canvas, "approved_ring", Vector2.ZERO, radius / 50.0)
-	var size := clampf(radius / 40.0, 0.72, 1.2)
-	Ink.picture(canvas, "approved_tag", Vector2(0, radius * 0.6 + 16 * size), size)
 
 
 ## Square teeth around a ball's rim, for the Gear. They turn with the gear. Drawn before the ball.

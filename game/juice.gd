@@ -20,6 +20,7 @@ const SCORE_SPOT := Vector2(210, 62)  # The left end of the big score, right of 
 const SCORE_WIDTH := 316.0  # It stops short of the boss.
 const STAMP_SPOT := Vector2(330, 212)  # Over the shelf, clear of the score.
 const STAMP_SECONDS := 1.3
+const STAMP_FROM := 1.6  # How big the stamp starts.
 const STAMP_DROP := 0.12  # How long the stamp takes to come down.
 const BEST_FROM := 64  # A new biggest number is only news from here up.
 const BEST_SPOT := Vector2(360, 486)  # High in the bin, where balls rarely sit.
@@ -69,6 +70,9 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			if info.day == 0:
 				best = 1
 			queue_redraw()
+		"approved":  # The stamp comes down first, then the ball gives under it.
+			info.ball.stamp_size = STAMP_FROM
+			pops.append({ball = info.ball, age = -STAMP_DROP})
 		"chain_over":
 			_total_up(info.length)
 		"day_over":
@@ -136,6 +140,10 @@ func _spring_balls(delta: float) -> void:
 		if not is_instance_valid(pop.ball) or done:
 			pops.erase(pop)
 		if is_instance_valid(pop.ball):
+			if pop.age < 0.0:
+				pop.ball.stamp_size = lerpf(1.0, STAMP_FROM, -pop.age / STAMP_DROP)
+				continue
+			pop.ball.stamp_size = 1.0
 			pop.ball.squash = 0.0 if done else POP_SQUASH * exp(-pop.age * 8.0) * cos(pop.age * 26.0)
 
 
@@ -235,7 +243,7 @@ func _draw_shout(news: Dictionary) -> void:
 ## The red rubber stamp: it drops in big, thumps flat, and fades away.
 func _draw_stamp() -> void:
 	var drop := minf(stamp_age / STAMP_DROP, 1.0)
-	var grow := lerpf(1.6, 1.0, drop * drop)
+	var grow := lerpf(STAMP_FROM, 1.0, drop * drop)
 	var alpha := drop * clampf((STAMP_SECONDS - stamp_age) / 0.3, 0.0, 1.0)
 	stamp(self, "QUOTA MET", STAMP_SPOT, -0.14, grow, alpha)
 

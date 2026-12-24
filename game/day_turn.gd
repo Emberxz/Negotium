@@ -60,7 +60,7 @@ func _sweep() -> void:
 	for child in game.get_children():
 		if child is Ball and child.is_queued_for_deletion():
 			gone.append({spot = child.position, radius = child.radius(), number = child.number, junk = child.junk,
-					wild = child.wild, glitter = child.glitter, seed = child.get_instance_id()})
+					wild = child.wild, glitter = child.glitter, approved = child.approved, seed = child.get_instance_id()})
 	if gone.is_empty():
 		return
 	balls = Node2D.new()
@@ -102,4 +102,5 @@ func _draw_balls(canvas: Node2D, gone: Array) -> void:
 		if ball.junk:
 			Doodle.junk_ball(canvas, ball.spot, ball.radius, ball.seed)
 		else:
-			Doodle.paper_ball(canvas, ball.spot, ball.radius, ball.number, ball.seed, 0.0, ball.wild, ball.glitter)
+			Doodle.paper_ball(canvas, ball.spot, ball.radius, ball.number, ball.seed, 0.0, ball.wild, ball.glitter,
+					1.0 if ball.approved else 0.0)

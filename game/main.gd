@@ -7,7 +7,7 @@ extends Node2D
 
 ## Tells sound, effects, stats and achievements what just happened, so they can live in their own files.
 ## what: "day_start", "throw", "land", "miss", "merge", "chain_over", "quota_reached", "day_over", "run_over", "take",
-## "memo", "shred" or "clock_out". info holds the details, listed where each one is sent.
+## "memo", "shred", "approved" or "clock_out". info holds the details, listed where each one is sent.
 signal happened(what: String, info: Dictionary)
 
 # Tuning. These are starting guesses, meant to be changed after playing.
@@ -639,14 +639,15 @@ func final_score() -> int:
 
 
 ## Adds points to Output and pops them up on the page.
-func score(points: int, spot: Vector2) -> void:
+func score(points: int, spot: Vector2, note := "") -> void:
 	output += points
 	var frame := Engine.get_process_frames()
 	for tally in tallies:
 		if tally.frame == frame and tally.spot.distance_to(spot) < SAME_MOMENT_SPOT:
+			tally.note += note
 			tally.parts.append(points)  # Like a merge's Stapler bonus: it joins the merge's count-up.
 			return
-	tallies.append({spot = spot, parts = [points], frame = frame, seconds = 0.0, lift = 0.0})
+	tallies.append({spot = spot, parts = [points], note = note, frame = frame, seconds = 0.0, lift = 0.0})
 
 
 ## The Clock Out button shows once today's quota is met and there's paper left to save.
@@ -872,11 +873,10 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 	b.queue_free()
 	if a.approved or b.approved:
 		ball.times = APPROVED_TIMES
-		_add_effect("x%d!" % APPROVED_TIMES, spot + Vector2(0, 52), Doodle.RED_PEN)
 	# Same rule as 2048 (a merge scores the new number), times the chain: x1, then x2, x3 for each quick merge after it.
 	chain = chain + 1 if chain_left > 0.0 else 1
 	chain_left = chain_seconds()
-	score(chain_points(ball), spot)
+	score(chain_points(ball), spot, "x%d!" % APPROVED_TIMES if ball.times > 1 else "")
 	if a.glitter or b.glitter:
 		synergy_today += GLITTER_BONUS
 		_add_effect("+%s Synergy" % GLITTER_BONUS, SYNERGY_NOTE_SPOT, Doodle.RED_PEN)
@@ -1694,7 +1694,8 @@ func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String
 	else:
 		if special == "Gear":
 			Doodle.gear_teeth(canvas, spot, radius, 0.0)
-		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note", special == "Glitter Paper")
+		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note", special == "Glitter Paper",
+				1.0 if special == "Rubber Stamp" else 0.0)
 		if special == "Blank":
 			Doodle.fade(canvas, spot, radius)
 		Doodle.paper_mark(canvas, spot, radius, special)
@@ -1717,6 +1718,14 @@ func _draw_inbox_tray() -> void:
 ## The red numbers a count-up shows right now, as {words, spot, size, alpha}: its parts pop up one after another, then
 ## their total floats up and fades. A single part just floats up.
 func _tally_lines(tally: Dictionary) -> Array:
+	var lines := _point_lines(tally)
+	if tally.note != "":  # Over the points.
+		var top: Dictionary = lines.reduce(func(high, line): return line if line.spot.y < high.spot.y else high)
+		lines.append({words = tally.note, spot = top.spot - Vector2(0, 46), size = 40, alpha = top.alpha})
+	return lines
+
+
+func _point_lines(tally: Dictionary) -> Array:
 	var parts: Array = tally.parts
 	var all_in_at := POP_STEP * parts.size()
 	if parts.size() == 1 or tally.seconds >= all_in_at:

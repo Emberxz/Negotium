@@ -17,8 +17,9 @@ func on_physics(game: Game, _delta: float) -> void:
 		for ball in game.get_balls():
 			if ball != stamp and not ball.junk and not ball.gear and not ball.merged and not ball.wild \
 					and not ball.approved and game.touching(stamp, ball, REACH):
-				game._add_effect("approved!", ball.position, Doodle.RED_PEN)
 				ball.approved = true
+				game._add_effect("approved!", ball.position - Vector2(0, ball.radius() + 24), Doodle.RED_PEN)  # Clear of its number.
+				game.happened.emit("approved", {ball = ball})
 				stamp.special = ""
 				break
 		# Came to rest without touching anything: the ink has dried.

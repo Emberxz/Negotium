@@ -132,5 +132,8 @@ func _on_happened(what: String, info: Dictionary, game: Game) -> void:
 				play("drawer")
 		"run_over": play("win" if info.won else "lose")
 		"take": play("tick")
+		"approved":
+			play("stamp")
+			buzz(MERGE_BUZZ)
 		"memo", "shred": play("rustle")
 		"clock_out": play("clunk")

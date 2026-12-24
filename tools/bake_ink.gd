@@ -21,7 +21,7 @@ const PROPS := preload("res://tools/draw_props.gd")
 const PROP_NAMES := {shelf = 1.6, tray_back = 1.6, tray_front = 1.6, throw_spot = 1.4, doodle_plane = 1.3, doodle_box = 1.3,
 	doodle_noughts = 1.3, doodle_star = 1.3, coffee_ring = 1.0, hole = 1.6, peel = 1.6, peel_new = 1.6,
 	memo = 1.6, slot = 1.4, clip = 2.0, calendar = 1.6, ribbon = 1.6, padlock = 1.2, check = 1.2, arrow_left = 1.4, certificate = 1.8,
-	airplane = 1.6, envelope = 1.6, mark_receipt = 2.0, mark_stamp = 2.0, approved_ring = 1.6, approved_tag = 2.0, mark_bubble = 2.0, sparkle = 1.6, star = 1.6, crown = 1.2,
+	airplane = 1.6, envelope = 1.6, mark_receipt = 2.0, stamp_print = 2.4, mark_bubble = 2.0, sparkle = 1.6, star = 1.6, crown = 1.2,
 	bow = 1.2, dot = 2.0, scrap_0 = 2.0, scrap_1 = 2.0, scrap_2 = 2.0, sweat = 2.0,
 	bubble = 2.2, lid = 1.5, board_clip = 1.6, packing_box = 1.6}
 
@@ -91,7 +91,24 @@ func _add(label: String, scale: float, paint: Callable) -> void:
 	if used.size == Vector2i.ZERO:
 		push_error("Nothing drawn for " + label)
 		return
+	if label == "stamp_print":
+		_wear(image, used, scale)
 	pictures.append([label, image.get_region(used), origin * scale - Vector2(used.position), scale])
+
+
+## Keeps the white of a stamp's print and thins it the way a rubber stamp prints on crumpled paper: blotchy, with small gaps where it didn't touch.
+func _wear(image: Image, used: Rect2i, scale: float) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.16
+	for y in range(used.position.y, used.end.y):
+		for x in range(used.position.x, used.end.x):
+			var ink := image.get_pixel(x, y)
+			var spot := Vector2(x, y) / scale
+			var blotch := noise.get_noise_2d(spot.x * 0.35, spot.y * 0.35)
+			var gap := noise.get_noise_2d(spot.x * 1.5 + 300, spot.y * 1.5)
+			var strength := ink.r * ink.a * clampf(0.97 + blotch * 0.3, 0.7, 1.0) * smoothstep(-0.46, -0.3, gap)
+			image.set_pixel(x, y, Color(1, 1, 1, strength))
 
 
 ## Draws one part of the page into a file of its own.

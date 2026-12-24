@@ -271,33 +271,19 @@ static func mark_receipt(canvas: CanvasItem) -> void:
 		Brush.line(canvas, Vector2(-6, y), Vector2(6, y), Ink.BLUE, 1.8, 3)
 
 
-static func mark_stamp(canvas: CanvasItem) -> void:
-	Brush.dot(canvas, Vector2.ZERO, 14, Color.WHITE)
-	Brush.arc(canvas, Vector2.ZERO, Vector2(13, 13), 0, TAU + 0.4, Ink.RED, 3.0, 4)
-	Ink.words(canvas, "x3", Vector2(0, 1), 17, Ink.RED, 2)
-
-
-## A round ink stamp for a ball 50 across from its middle. The ink is patchy, and missing where the ball's edge curls away.
-static func approved_ring(canvas: CanvasItem) -> void:
-	for part in [[0.0, 1.1], [1.25, 2.9], [3.0, 4.35], [4.6, 6.2]]:
-		Brush.arc(canvas, Vector2.ZERO, Vector2(47, 47), part[0], part[1], Ink.RED, 5.5, 4 + int(part[0] * 10))
-	for part in [[0.1, 1.5], [1.7, 3.3], [3.5, 5.1], [5.3, 6.3]]:
-		Brush.arc(canvas, Vector2.ZERO, Vector2(40, 40), part[0], part[1], Color(Ink.RED, 0.8), 2.2, 9 + int(part[0] * 10))
-
-
-## The stamp's lettering, in its box, with flecks where the ink didn't take.
-static func approved_tag(canvas: CanvasItem) -> void:
-	var box := Rect2(-24, -15, 48, 30)
-	canvas.draw_set_transform(Vector2.ZERO, -0.12)
-	canvas.draw_rect(box, Ink.PAPER)
-	for i in 4:
-		var corners := Brush.box(box)
-		Brush.line(canvas, corners[i], corners[(i + 1) % 4], Ink.RED, 4.0, 20 + i)
-	Ink.words(canvas, "x3", Vector2(0, 1), 28, Ink.RED, 4)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	for i in 16:
-		Brush.dot(canvas, Vector2(rng.randf_range(-24, 24), rng.randf_range(-15, 15)), rng.randf_range(0.5, 1.2), Ink.PAPER)
+## The Rubber Stamp's print, for a ball reaching 50 from its middle: a ring over the number and a solid box under it, with
+## the x3 left out of the ink so the ball's own color shows through. White is ink, for the game to color, and black is bare
+## paper. tools/bake_ink.gd wears it.
+static func stamp_print(canvas: CanvasItem) -> void:
+	canvas.draw_arc(Vector2.ZERO, 42, PI * 0.93, PI * 2.03, 60, Color.WHITE, 3.8)
+	canvas.draw_set_transform(Vector2(0, 22), -0.11)
+	var box := Rect2(-31, -14.5, 62, 29)
+	canvas.draw_rect(box, Color.WHITE)
+	for x in [box.position.x, box.end.x]:  # Rubber wears round at the corners.
+		for y in [box.position.y, box.end.y]:
+			var inward := Vector2(-signf(x), -signf(y)) * 3.5
+			canvas.draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + inward.x, y), Vector2(x, y + inward.y)]), Color.BLACK)
+	Ink.words(canvas, "x3", Vector2(0, 0), 32, Color.BLACK, 3)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 

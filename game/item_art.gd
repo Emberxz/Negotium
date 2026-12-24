@@ -19,6 +19,7 @@ static func _paper(canvas: CanvasItem, title: String, spot: Vector2, radius: flo
 		"Paper Airplane": Doodle.paper_airplane(canvas, spot, radius, 2)
 		"Wild Sticky Note": Doodle.paper_ball(canvas, spot, radius, 1, 5, 0.0, true)
 		"Glitter Paper": Doodle.paper_ball(canvas, spot, radius, 2, 5, 0.0, false, true)
+		"Rubber Stamp": Doodle.paper_ball(canvas, spot, radius, 2, 5, 0.0, false, false, 1.0)
 		"Gear":
 			Doodle.gear_teeth(canvas, spot, radius * 0.85, 0.0)
 			Doodle.paper_ball(canvas, spot, radius * 0.85, 8, 5)

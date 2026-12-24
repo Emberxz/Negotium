@@ -47,6 +47,8 @@ godot --headless --path . --import
 | `d507b29` | Item pairs are no longer hinted at, and unfound ones show as "???" |
 | `c0739df` | The new chain counter, the "almost full!" warning and the cool S, which now hangs only on the hallway wall. The stick figure is gone from the bin, events and reports |
 
+The Rubber Stamp prints straight onto the ball in deep red ink, with no paper behind it. The x3 is left out of the ink, so the ball's own color shows through and it reads the same on orange, pink and red. The number moves up a little to make room. The paper that carries the stamp wears the same print.
+
 The chain counter is a worn sticker, drawn in `tools/draw_sticker.gd`. It sits in the left margin, off the bin and out of the throw's way. It goes from yellow to orange at x5 and pink at x10, and its time bar turns red near the end.
 
 The score is now the biggest thing on the bin screen, and "papers left" is written out. The door has no label, and a gear on the wall box replaces "settings". Hall of fame tabs with only a few things show them two or three times bigger.

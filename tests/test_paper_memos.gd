@@ -41,8 +41,14 @@ func run_tests() -> void:
 	await wait_for(func(): return stamp.special == "")
 	check(under.approved and under.number == 4 and game.output == 0, "Rubber Stamp approves the ball it lands on, and scores nothing yet")
 
+	check(under.stamp_size > 1.0, "and the stamp comes down on it")
+	await wait_for(func(): return under.stamp_size == 1.0 and under.squash == 0.0)
+	check(under.stamp_size == 1.0 and under.squash == 0.0, "then the ball settles")
+
 	_merge_pair(4, true, false)
 	check(game.output == 24, "an approved ball's merge scores x3")
+	var paid := game._tally_lines(game.tallies[-1])
+	check(paid[-1].words == "x3!" and paid[-1].spot.y + 20 < paid[0].spot.y - 15, "and says so above its points")
 	check(not _last().approved, "the new ball isn't approved")
 	game.chain_left = 0.0
 	game.combine(_last(), game.spawn_ball(8, Vector2(400, 800)), 16)
