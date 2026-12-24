@@ -2,7 +2,7 @@ extends SceneTree
 ## A bot that plays whole runs by itself, as fast as the computer can, for balancing. It prints every day's score
 ## against its quota, then how far each run got and a summary by week.
 ##
-## Run: godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- [runs] [skill] [title] [clock out at] [chains] [picks] [keep going] [daily] [overtime]
+## Run: godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- [runs] [skill] [title] [clock out at] [chains] [picks] [keep going] [daily] [overtime] [seed]
 ## tests/sim_all.sh runs many at once, across skills, and adds up the results.
 ##   runs:         how many runs to play (default 10)
 ##   skill:        0 to 1, how often it aims for a twin instead of a random spot (default 0.7)
@@ -13,6 +13,7 @@ extends SceneTree
 ##   keep going:   1 plays on through a missed quota to the end of the month, to see how scores grow (default 0)
 ##   daily:        a date to play that day's daily assignment, or - for none (default)
 ##   overtime:     1 keeps working after a won month until the bot loses (default 0)
+##   seed:         every run starts from this seed plus its number, to compare two versions of the game. 0 is random (default)
 ## --fixed-fps 60 makes every frame count as 1/60 of a second however fast it really runs, so physics and timers
 ## behave as in real play.
 
@@ -33,6 +34,7 @@ var ratios := {}  # Week number -> every day's score / quota that week.
 var clock_outs := 0
 var reported_day := -1
 var overtime := false
+var first_seed := 0
 var took_early := {}  # Titles taken in the first two weeks of this run.
 var took := {}  # Titles taken at any time.
 var month_won := false
@@ -75,6 +77,8 @@ func _initialize() -> void:
 		daily = "" if args[7] == "-" else args[7]
 	if args.size() > 8:
 		overtime = args[8] != "0"
+	if args.size() > 9:
+		first_seed = int(args[9])
 	Career.save_path = sim_save  # A winning run promotes you. Never touch the player's real progress.
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
@@ -89,6 +93,8 @@ func _initialize() -> void:
 func _new_run() -> void:
 	if daily != "":
 		Daily.begin(daily)  # Every run gets the same deal, to see how much the play alone changes the result.
+	if first_seed != 0:
+		seed(first_seed + run)
 	took.clear()
 	took_early.clear()
 	month_won = false
