@@ -18,6 +18,7 @@ const HALL := preload("res://tools/draw_hall.gd")
 const KEEPSAKES := preload("res://tools/draw_keepsakes.gd")
 const HALL_NAMES := {wall_clock = 1.6, wall_frame = 1.6, fuse_box = 1.6, doormat = 1.5, floor_sign = 1.5,
 	ceiling_lamp = 1.6, switch_on = 1.6, switch_off = 1.6, fire_alarm = 1.5, found_frame = 1.6, missing_frame = 1.6, cool_s = 1.6, hall_of_fame = 2.0, bins = 2.0}
+const CHRISTMAS := preload("res://tools/draw_christmas.gd")
 const STICKER := preload("res://tools/draw_sticker.gd")
 const PROPS := preload("res://tools/draw_props.gd")
 const PROP_NAMES := {shelf = 1.6, tray_back = 1.6, tray_front = 1.6, throw_spot = 1.4, doodle_plane = 1.3, doodle_box = 1.3,
@@ -47,6 +48,8 @@ func _run() -> void:
 		for bin in Bins.LIST:
 			await _scene("bin_%s_back" % bin.id, BINS.BOX, 1.4, BINS.back.bind(bin.id))
 			await _scene("bin_%s_front" % bin.id, BINS.FRONT_BOX, 1.4, BINS.front.bind(bin.id))
+	if only.is_empty() or "christmas" in only:
+		await _scene("christmas", Season.SHEET, Season.SCALE, CHRISTMAS.sheet)
 	quit()
 
 

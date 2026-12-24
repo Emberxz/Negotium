@@ -217,6 +217,7 @@ var overlay_look := 0
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
 	Page.fit(get_viewport())
+	Season.open(self)
 	_build_bin()
 	bin_front.z_index = 1
 	bin_front.draw.connect(_draw_bin_front)
@@ -317,6 +318,9 @@ func start_run() -> void:
 ## Clears the bin and hands out a fresh stack of paper.
 func start_day(index: int) -> void:
 	day = index
+	Season.open(self)
+	queue_redraw()  # In case the decorations just went up or came down.
+	bin_front.queue_redraw()
 	run_save.morning()
 	day_id += 1
 	output = 0
@@ -1571,8 +1575,10 @@ func _draw_page() -> void:
 	Doodle.notebook_page(self)
 	# What you drew in the margins on slower afternoons, and where the mug stood.
 	for doodle in MARGIN_DOODLES:
-		Ink.picture(self, doodle, MARGIN_DOODLES[doodle])
+		if not Season.doodle(self, doodle, MARGIN_DOODLES[doodle]):
+			Ink.picture(self, doodle, MARGIN_DOODLES[doodle])
 	Ink.picture(self, "shelf", SHELF.position)
+	Season.shelf(self)
 
 
 func _draw_score() -> void:
@@ -1612,6 +1618,7 @@ func _draw_score() -> void:
 ## A tear-off desk calendar: the week, the day under it, and your job title. Fridays are red.
 func _draw_calendar() -> void:
 	draw_calendar_sheet(self, CALENDAR.get_center(), day)
+	Season.calendar(self)
 	Ink.words(self, "Daily run" if Daily.on() else Career.TITLES[title], CALENDAR.get_center() + Vector2(0, 44),
 			Doodle.fitting_size("Daily run" if Daily.on() else Career.TITLES[title], 21, CALENDAR.size.x - 10), Ink.BLUE)
 
@@ -1661,6 +1668,7 @@ func _draw_bin() -> void:
 ## The front half of the rim, over the balls, so the bin looks round.
 func _draw_bin_front() -> void:
 	Bins.front(self, bin_front, bin_look)
+	Season.snow(bin_front, bin_look, squeeze)
 
 
 func _draw_hand() -> void:
@@ -1930,6 +1938,7 @@ func _draw_description(item: Item) -> void:
 func _draw_title_picker() -> void:
 	overlay.draw_rect(Page.BEYOND, Doodle.PAPER)
 	Doodle.notebook_page(overlay)
+	Season.lights(overlay, 14)
 	Doodle.clipboard(overlay, CLIPBOARD, "Job postings")
 	for i in Career.TITLES.size():
 		var row := _title_row(i)

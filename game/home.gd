@@ -71,6 +71,7 @@ var back_to_run := Callable()  # Set when you stepped out of a run: clocking in 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
 	Page.fit(get_viewport())
+	Season.open(self)
 	Sounds.ensure(get_tree())
 	shapes.modulate = Color.BLACK
 	shapes.draw.connect(func(): _each_locked(func(entry, center, k, i): _draw_entry_picture(shapes, entry, center, k, i)))
@@ -272,6 +273,7 @@ func _draw_hallway() -> void:
 	var pivot := Vector2(DOOR.get_center().x, FLOOR_Y)  # The door squashes down onto the floor.
 	draw_set_transform(pivot - pivot * squash, 0.0, squash)
 	_draw_door()
+	Season.door(self)
 	draw_set_transform(Vector2.ZERO)
 	Ink.picture(self, "doormat", Vector2(360, FLOOR_Y + 52))
 	var have := Collection.unlocked()
@@ -288,6 +290,7 @@ func _draw_hallway() -> void:
 	for title in KEEPSAKES:
 		if Collection.found(Collection.ITEM + title, have):
 			Ink.picture(self, "keepsake " + title, KEEPSAKES[title][0], KEEPSAKES[title][1])
+	Season.hallway(self)
 	var waiting := _waiting_run()
 	if not waiting.is_empty():
 		var day: int = waiting.day

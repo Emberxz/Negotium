@@ -87,4 +87,5 @@ func _draw_confetti() -> void:
 		var x := rng.randf_range(14, CONFETTI_EDGE)
 		var spot := Vector2(x if i % 2 else 720 - x, rng.randf_range(-1200, 0))
 		var color: Color = Ink.RED.lightened(0.25) if i % 6 == 0 else Doodle.HIGHLIGHTERS[1 + i % 6]
+		color = Season.CONFETTI[i / 2 % 2] if Season.on else color
 		Ink.picture(confetti, "scrap_%d" % (i % 3), spot, 1.0, rng.randf() * TAU, color)

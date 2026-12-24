@@ -613,6 +613,16 @@ The computer mouse was the user's idea, in place of a real mouse in a hole. It's
 
 Surviving a month as CEO now has its own ending, "The company is yours!"
 
+### Christmas
+
+The user asked for Christmas decorations that come down on their own. They're up from December 1 to 25 by the date on the player's phone, and gone from December 26 without an update. They come back the next December.
+
+They're doodles someone at work would add to their notepad. The hallway gets a string of lights, a wreath on the door, a Santa hat on the clock, a present on the floor, and the houseplant done up as a tree with paper clips for ornaments. In a run there are small lights along the shelf, a hat on the calendar and correction fluid snow on the rim of the bin, and three of the margin doodles turn into a candy cane, a tree and a snowflake. A won month drops red and green confetti.
+
+It's only a look. The rules, the odds, the daily and the save are the same, and nothing blinks or falls, because the user doesn't like things that keep moving. The date is checked when a screen opens and each morning of a run, so an app left open past midnight changes all at once.
+
+The code is in `game/season.gd` and the drawings are in `tools/draw_christmas.gd`. They're baked into their own small picture, which is only loaded while the decorations are up. Reverting the one commit takes it all out.
+
 ### Look and feel
 
 - The stick figure coworker from section 5 was built, then taken out because the user didn't like it. Red pen around the rim warns when the bin is nearly full.
