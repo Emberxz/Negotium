@@ -4,6 +4,20 @@ extends RefCounted
 
 const DOOR_BOX := Rect2(180, 220, 370, 790)  # The part of the page the door's picture covers, as in Home.
 const OAK := Color("f6e7cc")
+# The doormat's letters as pen strokes in a box from 0, 0 to 1, 1, so they can lie flat. A font can only stand up.
+const MAT_LETTERS := {
+	"W": [[Vector2(0, 0), Vector2(0.25, 1), Vector2(0.5, 0.25), Vector2(0.75, 1), Vector2(1, 0)]],
+	"E": [[Vector2(0.95, 0), Vector2(0.05, 0), Vector2(0.05, 1), Vector2(0.95, 1)], [Vector2(0.05, 0.5), Vector2(0.8, 0.5)]],
+	"L": [[Vector2(0.08, 0), Vector2(0.08, 1), Vector2(0.95, 1)]],
+	"C": [[Vector2(0.95, 0.2), Vector2(0.7, 0), Vector2(0.3, 0), Vector2(0.03, 0.28), Vector2(0.03, 0.72), Vector2(0.3, 1), Vector2(0.7, 1), Vector2(0.95, 0.8)]],
+	"O": [[Vector2(0.5, 0), Vector2(0.2, 0.07), Vector2(0, 0.35), Vector2(0, 0.65), Vector2(0.2, 0.93), Vector2(0.5, 1), Vector2(0.8, 0.93),
+			Vector2(1, 0.65), Vector2(1, 0.35), Vector2(0.8, 0.07), Vector2(0.5, 0)]],
+	"M": [[Vector2(0, 1), Vector2(0.08, 0), Vector2(0.5, 0.7), Vector2(0.92, 0), Vector2(1, 1)]],
+	"B": [[Vector2(0.05, 0), Vector2(0.7, 0), Vector2(0.88, 0.14), Vector2(0.88, 0.34), Vector2(0.7, 0.48), Vector2(0.05, 0.48)],
+			[Vector2(0.7, 0.48), Vector2(0.97, 0.63), Vector2(0.97, 0.86), Vector2(0.75, 1), Vector2(0.05, 1), Vector2(0.05, 0)]],
+	"A": [[Vector2(0, 1), Vector2(0.5, 0), Vector2(1, 1)], [Vector2(0.2, 0.64), Vector2(0.8, 0.64)]],
+	"K": [[Vector2(0.05, 0), Vector2(0.05, 1)], [Vector2(0.92, 0), Vector2(0.05, 0.58)], [Vector2(0.38, 0.38), Vector2(1, 1)]],
+}
 
 
 static func door(canvas: CanvasItem) -> void:
@@ -127,14 +141,30 @@ static func fuse_box(canvas: CanvasItem) -> void:
 
 
 static func doormat(canvas: CanvasItem) -> void:
-	var mat := PackedVector2Array([Vector2(-120, -32), Vector2(120, -32), Vector2(152, 32), Vector2(-152, 32)])
+	var mat := PackedVector2Array([Vector2(-104, -32), Vector2(104, -32), Vector2(156, 32), Vector2(-156, 32)])
 	Brush.shade(canvas, Brush.moved(mat, Vector2(6, 9)), 60, 2)
 	Brush.shape(canvas, mat, Ink.ORANGE.lightened(0.45), 3, 3.6, Ink.DARK)
 	for side in [-1.0, 1.0]:
 		for i in 8:  # The fringe.
-			var at := Vector2(side * lerpf(121, 151, i / 7.0), lerpf(-29, 30, i / 7.0))
+			var at := Vector2(side * lerpf(106, 154, i / 7.0), lerpf(-29, 30, i / 7.0))
 			Brush.line(canvas, at, at + Vector2(side * 12, 2), Ink.BLUE, 2, i)
-	Ink.words(canvas, "WELCOME BACK", Vector2(0, 1), 32, Ink.DARK, 3)
+	var words := "WELCOME BACK"
+	for i in words.length():
+		for stroke in MAT_LETTERS.get(words[i], []):
+			var line := PackedVector2Array()
+			for k in stroke.size() - 1:
+				for t in 4:
+					line.append(_on_mat(stroke[k].lerp(stroke[k + 1], t / 4.0), i, words.length()))
+			line.append(_on_mat(stroke[-1], i, words.length()))
+			for again in 2:
+				Brush.stroke(canvas, line, Ink.DARK, 5.0 - again, i * 7 + again, "pen", 0.8)
+
+
+## A spot in one of the mat's letters, laid flat on the mat: everything narrows toward the door.
+static func _on_mat(spot: Vector2, index: int, count: int) -> Vector2:
+	var y := lerpf(-13.0, 14.0, spot.y)
+	var across := ((index + 0.1 + spot.x * 0.8) / count - 0.5) * 1.86
+	return Vector2(across * remap(y, -32, 32, 104, 156), y)
 
 
 ## The sign above the door, like an elevator's floor number.
