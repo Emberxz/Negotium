@@ -13,8 +13,8 @@ const TIPS := {
 	"desk": "Tap anything on your desk to see what it does",
 	"memo": "Tap a memo, then Use, to play it",
 }
-const SPOT := Vector2(400, 1236)
-const WIDTH := 540.0
+const SPOT := Vector2(370, 1236)  # Between the two peeled corners and their labels.
+const WIDTH := 490.0
 const SECONDS := 7.0  # How long a tip stays once you've had the chance to read it.
 const FADE := 0.4
 
