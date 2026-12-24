@@ -26,5 +26,6 @@ static func _paper(canvas: CanvasItem, title: String, spot: Vector2, radius: flo
 		"Confetti": Doodle.confetti_ball(canvas, spot, radius, 5)
 		"Envelope of 1s": Doodle.envelope(canvas, spot, radius * 2.3)
 		_:
+			Doodle.under_mark(canvas, spot, radius, title)
 			Doodle.paper_ball(canvas, spot, radius, 2, 5)
 			Doodle.paper_mark(canvas, spot, radius, title)

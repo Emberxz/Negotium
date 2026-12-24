@@ -69,6 +69,7 @@ func _draw() -> void:
 		return
 	if gear:
 		Doodle.gear_teeth(self, Vector2.ZERO, radius(), gear_spin)
+	Doodle.under_mark(self, Vector2.ZERO, radius(), special)
 	Doodle.paper_ball(self, Vector2.ZERO, radius(), number, get_instance_id(), rotation, wild, glitter, stamp_size if approved or special == "Rubber Stamp" else 0.0)
 	if blank:
 		Doodle.fade(self, Vector2.ZERO, radius())

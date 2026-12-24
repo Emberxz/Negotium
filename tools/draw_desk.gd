@@ -37,6 +37,16 @@ static func item(canvas: CanvasItem, title: String, seed: int) -> bool:
 		"Paper Shredder": _shredder(canvas, seed)
 		"Metronome": _metronome(canvas, seed)
 		"Stress Ball": _stress_ball(canvas, seed)
+		"Yo-yo": _yo_yo(canvas, seed)
+		"Fax Machine": _fax_machine(canvas, seed)
+		"Dartboard": _dartboard(canvas, seed)
+		"Gold Watch": _gold_watch(canvas, seed)
+		"Rubber Band Ball": _rubber_band_ball(canvas, seed)
+		"Filing Cabinet": _filing_cabinet(canvas, seed)
+		"Desk Lamp": _desk_lamp(canvas, seed)
+		"Goldfish": _goldfish(canvas, seed)
+		"Lucky Dice": _lucky_dice(canvas, seed)
+		"Vending Machine": _vending_machine(canvas, seed)
 		_: return false
 	return true
 
@@ -322,6 +332,163 @@ static func _penny_jar(canvas: CanvasItem, seed: int) -> void:
 		Brush.clip(canvas, spot, 0.75)
 	Brush.shape(canvas, _rect(-24, -44, 24, -30), CLAY, seed + 1)
 	Brush.line(canvas, Vector2(-22, -10), Vector2(-20, 30), Color.WHITE, 4.0)
+
+
+static func _yo_yo(canvas: CanvasItem, seed: int) -> void:
+	var string := PackedVector2Array()
+	for i in 22:  # A loop for the finger, then down to the yo-yo.
+		string.append(Vector2(-22, -38) + Vector2.from_angle(PI * 0.3 + TAU * i / 21.0) * Vector2(7, 8))
+	for i in 9:
+		string.append(Vector2(-18, -31).lerp(Vector2(4, -14), i / 8.0) + Vector2(0, sin(PI * i / 8.0) * 9))
+	Brush.stroke(canvas, string, Ink.BLUE, 2.0, seed)
+	Brush.disc(canvas, Vector2(12, 13), Vector2(29, 29), Doodle.HIGHLIGHTERS[4], seed + 2)  # The far half, just showing.
+	Brush.disc(canvas, Vector2(5, 14), Vector2(29, 29), SOFT_RED, seed)
+	Brush.arc(canvas, Vector2(5, 14), Vector2(20, 20), 0, TAU + 0.3, Color(Ink.BLUE, 0.6), 1.8, seed + 3)
+	Brush.star(canvas, Vector2(5, 14), 13)
+	for i in 3:  # Coming back up.
+		Brush.line(canvas, Vector2(-34 - i * 2, 4 + i * 11), Vector2(-42 - i * 2, 8 + i * 11), Ink.GRAPHITE, 2.0, i)
+
+
+static func _fax_machine(canvas: CanvasItem, seed: int) -> void:
+	Brush.shape(canvas, PackedVector2Array([Vector2(-14, -44), Vector2(28, -46), Vector2(30, -8), Vector2(-12, -8)]), Color.WHITE, seed, 2.4)
+	Ink.words(canvas, "4", Vector2(8, -28), 25, Ink.RED, 3)
+	Brush.shape(canvas, PackedVector2Array([Vector2(-42, 12), Vector2(-34, -10), Vector2(38, -10), Vector2(45, 12), Vector2(45, 42), Vector2(-42, 42)]), METAL, seed + 1)
+	Brush.line(canvas, Vector2(-16, -7), Vector2(34, -7), Ink.DARK, 4.0, seed + 2)
+	Brush.shape(canvas, _rect(-41, -2, -22, 36), STEEL, seed + 3, 2.6)  # The handset, in its cradle.
+	for y in [2.0, 30.0]:
+		Brush.disc(canvas, Vector2(-31.5, y), Vector2(9, 6), Color.WHITE, seed + 4, 2.0)
+	for row in 3:
+		for column in 3:
+			Brush.shape(canvas, _rect(-10 + column * 11, 8 + row * 10, -2 + column * 11, 15 + row * 10), Color.WHITE, row * 3 + column, 1.5)
+	Brush.shape(canvas, _rect(26, 8, 40, 17), Color("d9edcb"), seed + 5, 1.6)
+	Brush.dot(canvas, Vector2(33, 28), 3.4, Ink.RED)
+
+
+static func _dartboard(canvas: CanvasItem, seed: int) -> void:
+	Brush.disc(canvas, Vector2(-2, 1), Vector2(42, 42), Color.WHITE, seed, 3.4)
+	for i in 10:  # Every other slice colored in.
+		if i % 2 == 0:
+			var slice := PackedVector2Array([Vector2(-2, 1)])
+			for step in 5:
+				slice.append(Vector2(-2, 1) + Vector2.from_angle(TAU * (i + step / 4.0) / 10.0) * 34)
+			Brush.hatch(canvas, slice, 0.9 + i, 4.0, Color(Ink.BLUE, 0.85), 1.6, i)
+	for ring in [[34.0, Ink.BLUE], [22.0, Ink.RED], [9.0, Ink.BLUE]]:
+		Brush.arc(canvas, Vector2(-2, 1), Vector2.ONE * ring[0], 0, TAU + 0.3, ring[1], 2.4, int(ring[0]))
+	Brush.disc(canvas, Vector2(-2, 1), Vector2(7, 7), SOFT_RED, seed + 1, 2.0, Ink.RED)
+	Brush.line(canvas, Vector2(-1, 0), Vector2(22, -20), Ink.DARK, 3.4, seed + 2)  # Bullseye.
+	Brush.shape(canvas, PackedVector2Array([Vector2(20, -19), Vector2(26, -36), Vector2(44, -42), Vector2(38, -24)]), Ink.YELLOW, seed + 3, 2.4)
+	Brush.line(canvas, Vector2(20, -19), Vector2(41, -39), Ink.BLUE, 1.8, seed + 4)
+
+
+static func _gold_watch(canvas: CanvasItem, seed: int) -> void:
+	for link in 5:  # The chain, curling away.
+		var at := Vector2(13 + link * 7, -34 - sin(link * 0.8) * 9)
+		Brush.arc(canvas, at, Vector2(5.5, 4), 0, TAU + 0.4, Doodle.GOLD_EDGE, 2.4, link)
+	Brush.shape(canvas, _rect(-9, -38, 5, -26), Doodle.GOLD, seed + 1, 2.4)
+	Brush.disc(canvas, Vector2(-2, 9), Vector2(35, 35), Doodle.GOLD, seed)
+	Brush.disc(canvas, Vector2(-2, 9), Vector2(26, 26), Color.WHITE, seed + 2, 2.2)
+	for hour in 12:
+		var out := Vector2.from_angle(TAU * hour / 12.0)
+		Brush.line(canvas, Vector2(-2, 9) + out * (18 if hour % 3 == 0 else 21), Vector2(-2, 9) + out * 24, Ink.BLUE, 2.0, hour)
+	Brush.line(canvas, Vector2(-2, 9), Vector2(-2, -8), Ink.DARK, 2.8, seed + 3)
+	Brush.line(canvas, Vector2(-2, 9), Vector2(10, 14), Ink.DARK, 3.4, seed + 4)
+	Brush.sparkle(canvas, Vector2(-31, -20), 11)
+
+
+static func _rubber_band_ball(canvas: CanvasItem, seed: int) -> void:
+	Brush.disc(canvas, Vector2(0, 7), Vector2(36, 36), CLAY, seed, 3.2)
+	for i in 11:  # Bands stretched round it every which way.
+		var turn := i * 2.4
+		var side := Vector2.from_angle(turn)
+		var bulge := 6.0 + 26.0 * absf(sin(i * 1.7))
+		var band := PackedVector2Array()
+		for step in 15:
+			var t := PI * step / 14.0
+			band.append(Vector2(0, 7) + side * cos(t) * 34.0 + side.orthogonal() * sin(t) * bulge * (1 if i % 2 else -1))
+		var color: Color = [Ink.RED, Doodle.HIGHLIGHTERS[3].darkened(0.1), Doodle.HIGHLIGHTERS[4].darkened(0.1), Ink.YELLOW][i % 4]
+		Brush.stroke(canvas, band, Ink.BLUE, 7.0, i, "pen", 0.8)
+		Brush.stroke(canvas, band, color, 4.2, i, "pen", 0.8)
+	Brush.arc(canvas, Vector2(0, 7), Vector2(36, 36), 0, TAU + 0.3, Ink.BLUE, 2.8, seed + 2)
+	Brush.arc(canvas, Vector2(36, 35), Vector2(9, 6), 0.3, TAU + 0.2, Ink.RED, 2.6, seed + 3)  # One that got away.
+
+
+static func _filing_cabinet(canvas: CanvasItem, seed: int) -> void:
+	Brush.shape(canvas, PackedVector2Array([Vector2(22, -44), Vector2(36, -36), Vector2(36, 38), Vector2(22, 43)]), STEEL, seed)  # Its side.
+	Brush.shape(canvas, _rect(-30, -44, 22, 43), METAL, seed + 1)
+	for i in 3:
+		var y := -39.0 + i * 27
+		if i == 1:
+			continue
+		Brush.shape(canvas, _rect(-25, y, 17, y + 23), Color.WHITE, seed + 2 + i, 2.0)
+		Brush.shape(canvas, _rect(-12, y + 4, 4, y + 10), Ink.YELLOW, seed + 5 + i, 1.5)
+		Brush.line(canvas, Vector2(-11, y + 16), Vector2(3, y + 16), Ink.DARK, 3.4, i)
+	for i in 3:  # The middle drawer is open, with folders in it.
+		Brush.shape(canvas, PackedVector2Array([Vector2(-31 + i * 3, -17 + i * 3), Vector2(-20 + i * 12, -21 + i * 3), Vector2(14 - i * 2, -17 + i * 3),
+				Vector2(14, 2), Vector2(-31, 2)]), [MANILA, Doodle.HIGHLIGHTERS[2], WATER][i], seed + 8 + i, 1.8)
+	Brush.shape(canvas, _rect(-37, -6, 17, 19), Color.WHITE, seed + 12, 3.0)
+	Brush.shape(canvas, _rect(-20, -2, 0, 5), Ink.YELLOW, seed + 13, 1.5)
+	Brush.line(canvas, Vector2(-18, 12), Vector2(-2, 12), Ink.DARK, 3.6, 4)
+
+
+static func _desk_lamp(canvas: CanvasItem, seed: int) -> void:
+	Brush.hatch(canvas, PackedVector2Array([Vector2(-30, -10), Vector2(6, -22), Vector2(28, 40), Vector2(-46, 40)]), 1.35, 9.0, Color(Ink.YELLOW, 0.75), 8.0, seed, "highlighter", 0.0)
+	Brush.shape(canvas, PackedVector2Array([Vector2(6, 42), Vector2(10, 34), Vector2(38, 34), Vector2(43, 42)]), Doodle.HIGHLIGHTERS[3], seed)
+	for arm in [[Vector2(26, 34), Vector2(35, -2)], [Vector2(35, -2), Vector2(6, -36)]]:
+		Brush.line(canvas, arm[0], arm[1], Ink.BLUE, 7.0, seed)
+		Brush.line(canvas, arm[0], arm[1], Color.WHITE, 3.2, seed)
+	Brush.disc(canvas, Vector2(35, -2), Vector2(5, 5), METAL, seed + 1, 2.4)
+	Brush.disc(canvas, Vector2(-13, -13), Vector2(8, 8), Ink.YELLOW, seed + 2, 2.2)
+	Brush.shape(canvas, PackedVector2Array([Vector2(-34, -10), Vector2(-20, -36), Vector2(-4, -44), Vector2(10, -36), Vector2(9, -24)]), Doodle.HIGHLIGHTERS[3], seed + 3)
+
+
+static func _goldfish(canvas: CanvasItem, seed: int) -> void:
+	var bowl := PackedVector2Array()
+	for i in 25:
+		bowl.append(Vector2(0, 8) + Vector2.from_angle(-PI * 0.31 + PI * 1.62 * i / 24.0) * Vector2(40, 36))
+	Brush.tint(canvas, bowl, Color.WHITE, seed)
+	Brush.hatch(canvas, Geometry2D.intersect_polygons(bowl, _rect(-50, -8, 50, 50))[0], 0.05, 9.0, Color(WATER, 0.9), 9.5, seed, "highlighter", 0.0)
+	for i in 9:  # Gravel.
+		Brush.arc(canvas, Vector2(-20 + i * 5, 38 + sin(i * 2.0) * 2), Vector2(3, 2.4), 0, TAU, Ink.BLUE, 1.4, i)
+	Brush.shape(canvas, PackedVector2Array([Vector2(12, 12), Vector2(28, 1), Vector2(25, 13), Vector2(29, 24)]), Ink.ORANGE, seed + 1, 2.2)
+	Brush.disc(canvas, Vector2(-3, 12), Vector2(18, 11), Ink.ORANGE, seed + 2, 2.6)
+	Brush.dot(canvas, Vector2(-12, 9), 3.6, Color.WHITE)
+	Brush.dot(canvas, Vector2(-12.6, 9), 2.0, Ink.DARK)
+	Brush.arc(canvas, Vector2(-3, 11), Vector2(6, 7), -0.9, 0.9, Ink.BLUE, 1.7, seed + 3)
+	for bubble in [Vector2(-26, 2), Vector2(-24, -9)]:
+		Brush.arc(canvas, bubble, Vector2(3, 3), 0, TAU, Ink.BLUE, 1.6, seed)
+	Brush.stroke(canvas, bowl, Ink.BLUE, 3.2, seed + 4)
+	Brush.arc(canvas, Vector2(0, -22), Vector2(23, 5), 0, TAU + 0.3, Ink.BLUE, 3.0, seed + 5)
+	Ink.words(canvas, "?", Vector2(16, -38), 24, Ink.GRAPHITE, 2)
+
+
+static func _lucky_dice(canvas: CanvasItem, seed: int) -> void:
+	for die in [[Vector2(17, -9), 0.3, Color.WHITE, [Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2.ZERO]],
+			[Vector2(-15, 17), -0.16, SOFT_RED, [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]]]:
+		var pose := Transform2D(die[1], die[0])
+		var face: PackedVector2Array = pose * _rect(-23, -23, 23, 23)
+		Brush.shape(canvas, PackedVector2Array([face[1], face[1] + Vector2(8, 6), face[2] + Vector2(8, 3), face[2]]), STEEL, seed + 5, 2.4)  # Its side.
+		Brush.shape(canvas, face, die[2], seed)
+		for spot in die[3]:
+			Brush.dot(canvas, pose * (spot * 12.5), 4.2, Ink.DARK)
+	for i in 3:
+		Brush.arc(canvas, Vector2(17, -9), Vector2.ONE * (36 + i * 3), -1.9 + i * 0.06, -1.3 - i * 0.1, Ink.GRAPHITE, 1.8, i)
+
+
+static func _vending_machine(canvas: CanvasItem, seed: int) -> void:
+	Brush.shape(canvas, _rect(-31, -46, 31, 43), SOFT_RED, seed)
+	Brush.shape(canvas, _rect(-25, -39, 11, 20), Color.WHITE, seed + 1, 2.4)
+	for row in 4:  # Snacks on coils.
+		var y := -27.0 + row * 14
+		for i in 3:
+			var color: Color = Doodle.HIGHLIGHTERS[1 + (row + i * 2) % 5]
+			Brush.shape(canvas, _rect(-22 + i * 11, y - 8, -14 + i * 11, y), color, row * 3 + i, 1.5)
+		Brush.line(canvas, Vector2(-25, y + 1.5), Vector2(11, y + 1.5), Ink.BLUE, 1.8, row)
+	Brush.shape(canvas, _rect(16, -32, 26, -22), Color("d9edcb"), seed + 2, 1.6)
+	for y in [-14.0, -6.0, 2.0]:
+		Brush.dot(canvas, Vector2(18.5, y), 2.0, Ink.DARK)
+		Brush.dot(canvas, Vector2(24, y), 2.0, Ink.DARK)
+	Brush.shape(canvas, _rect(-22, 26, 9, 37), Ink.BLUE.lerp(Color.WHITE, 0.3), seed + 3, 2.2)  # Where it drops out.
+	Brush.clip(canvas, Vector2(21, 14), 0.6, Ink.DARK)
 
 
 static func _rect(left: float, top: float, right: float, bottom: float) -> PackedVector2Array:

@@ -135,6 +135,7 @@ func _count(id: String) -> void:
 		done_today = true
 		completed += 1
 		game.clips += GOALS[id].clips
+		game.happened.emit("project", {goal = goal})
 		game.awards.show_slip("Side project done!", "+%d paper clips" % GOALS[id].clips)
 	queue_redraw()
 

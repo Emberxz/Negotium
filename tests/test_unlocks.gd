@@ -1,0 +1,218 @@
+extends "res://tests/test_base.gd"
+## Items unlocked by awards: the mail that brings them, saves from before there were any, and what each one does.
+
+const FROM_THE_START := 53  # Items and upgrades in the game before any were unlocked. Nobody may ever lose one.
+
+
+func run_tests() -> void:
+	var everyone := (Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES)).filter(func(each): return each.goal == "")
+	check(everyone.size() == FROM_THE_START, "everything that used to be free still is")
+	var goals := []
+	for each in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
+		if each.goal != "":
+			check(not Awards.named(each.goal).is_empty() and each.goal not in goals, "%s has an award of its own" % each.title)
+			goals.append(each.goal)
+	for award in Awards.LIST:
+		check(not award.secret or award.hint != "", "%s has a hint if it's secret" % award.name)
+	_old_saves()
+	await _mail()
+	_daily()
+	await _items()
+
+
+## What live players have on their phones today.
+func _old_saves() -> void:
+	var all := FROM_THE_START
+	for old in [
+		{},  # Never saved anything.
+		{"settings": {"sound": false}},
+		{"career": {"last_title": 0}},
+		{"career": {"version": 1, "highest": 3, "last_title": 2, "best_overtime": 2}, "lifetime": {"papers": 812}, "bins": {"choice": "wicker"},
+			"collection": {"unlocked": ["award:first_day", "award:chain_5", "award:ball_64", "award:last_paper", "pair:Break room"]}, "tips": {"seen": ["throw"]}},
+	]:
+		var file := ConfigFile.new()
+		for section in old:
+			for key in old[section]:
+				file.set_value(section, key, old[section][key])
+		file.save(Career.save_path)
+		var pool := Catalog.available().size() + Catalog.available(Catalog.UPGRADES).size()
+		check(pool == all, "a save with %s has every old item" % [old.keys()])
+	check(Career.highest() == 3 and Bins.chosen() == "wicker", "titles and the picked bin stay")
+	check(InterOfficeMail.waiting().map(func(each): return each.title) == ["Yo-yo", "Carbon Paper", "Fax Machine", "Desk Lamp"],
+			"awards earned before the items existed still bring them")
+	var fresh := Awards.new()
+	game.add_child(fresh)
+	check(fresh.lifetime.papers == 812 and fresh.lifetime.projects == 0, "the count of papers thrown carries on")
+	fresh.free()
+
+
+func _mail() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
+	var mail: InterOfficeMail = game.get_children().filter(func(each): return each is InterOfficeMail)[0]
+	game.start_run()
+	game.output = game.day_quota()
+	game.end_day()
+	check(not mail.visible, "the drawer opens before the mail comes")
+	await wait_for(func(): return mail.visible)
+	check(mail.visible and mail.item.title == "Yo-yo", "the first day's award brings the Yo-yo")
+	check(not Collection.found("item:Yo-yo"), "it isn't yours until you open it")
+	mail.tap(Vector2(360, 600))
+	check(Collection.found("item:Yo-yo") and game.offers[-1].title == "Yo-yo" and mail.where.contains("today"), "opening it puts it in today's drawer")
+	mail.tap(Vector2(100, 100))
+	check(mail.visible, "a stray tap doesn't close it")
+	mail.tap(InterOfficeMail.NICE.get_center())
+	check(not mail.visible, "the button does")
+	check(Catalog.available().any(func(each): return each.title == "Yo-yo"), "and it can turn up from now on")
+
+	Collection.unlock("award:chain_5")
+	Collection.unlock("award:ball_64")
+	game.start_day(1)
+	game.output = game.day_quota() * 2
+	game.end_day()
+	await wait_for(func(): return mail.visible)
+	var first := mail.item.title
+	game.start_day(2)
+	check(not mail.visible and first in InterOfficeMail.waiting().map(func(each): return each.title), "mail you never opened comes again")
+	while game.desk_items.size() < game.desk_slots():
+		game.desk_items.append(item("Stapler"))
+	mail.drop(item("Fax Machine"))
+	game.offers = game.make_offers()
+	mail.open()
+	check(not game.offers.any(func(each): return each.title == "Fax Machine") and mail.where.contains("from now on"), "a full desk leaves the drawer alone")
+	mail.close()
+	game.desk_items.clear()
+
+	game.start_day(4)
+	game.boss_memo = false
+	game._lose("Coffee Spill beat you")
+	check(Awards.PREFIX + "bad_friday" in Collection.unlocked(), "losing to a boss earns something too")
+
+	var locked := Home.entry_words(Collection.entries("Desk").filter(func(each): return each.name == "Vending Machine")[0])
+	check(locked.name == "???" and locked.goal.contains("10 things") and locked.progress == Vector2i(0, 10), "a locked item shows its goal and progress, not its name")
+	var secret := Home.entry_words(Collection.entries("Desk").filter(func(each): return each.name == "Goldfish")[0])
+	check(secret.goal.contains("hint") and not secret.goal.contains("Miss the bin"), "a secret goal only gives a hint")
+	check(not RunReport.next_goal().is_empty(), "the report has something to aim for")
+	game.awards.lifetime.projects = 4
+	game.happened.emit("project", {goal = "big16"})
+	check(Awards.PREFIX + "projects" in Collection.unlocked(), "the 5th side project earns Side hustle")
+
+
+func _daily() -> void:
+	var before := Catalog.available().size()
+	Daily.begin("2026-12-24")
+	check(before < Catalog.ITEMS.size() and Catalog.available().size() == Catalog.ITEMS.size(), "a daily uses every item, whatever you've unlocked")
+	Daily.end()
+
+
+func _day(titles: Array, day := 0) -> void:
+	game.start_run()
+	game.desk_items.assign(titles.map(item))
+	game.start_day(day)
+	game.boss_memo = false
+
+
+func _items() -> void:
+	_day(["Yo-yo", "Dartboard"])
+	var left := game.papers_left
+	game.desk_items[1].streak = 7
+	check(is_equal_approx(game.synergy(), 1.35), "7 in a row on the Dartboard is +0.35 Synergy")
+	for miss in 2:
+		game.paper_number = 4
+		game.paper_special = "Glitter Paper"
+		game.throw(Vector2.ZERO)
+		game._land(game.flight)
+		game.flight = {}
+		if miss == 0:
+			check(game.papers_left == left and game.paper_number == 4 and game.paper_special == "Glitter Paper", "the Yo-yo brings the first miss back")
+	check(game.papers_left == left - 1, "but only the first")
+	check(game.synergy() == 1.0, "a miss clears the Dartboard")
+
+	_day(["Fax Machine", "Rubber Band Ball"])
+	for merge in 5:
+		var a := game.spawn_ball(2, Vector2(300, 700))
+		game.combine(a, game.spawn_ball(2, Vector2(340, 700)), 4)
+		check(game.get_balls().size() == merge + 1 + int(merge >= 3), "merge %d %s" % [merge + 1, "has had its fax" if merge >= 3 else "gets no fax"])
+	check(is_equal_approx(game.synergy(), 1.2), "a chain of 5 adds a rubber band")
+
+	_day(["Filing Cabinet"])
+	game.spawn_ball(256, Vector2(360, 700))
+	game.spawn_ball(1, Vector2(360, 500), 8).junk = true
+	game.output = game.day_quota()
+	game.end_day()
+	game.start_day(1)
+	check(game.get_balls().map(func(ball): return ball.number) == [64], "the Filing Cabinet brings the biggest ball back at half, 64 at most")
+	check(game.desk_items[0].filed == 0, "once")
+
+	_day(["Desk Lamp"])
+	var ball := game.spawn_ball(8, Vector2(360, 700))
+	check(game.merge_points(ball) == 8, "the Desk Lamp is off in the morning")
+	game.papers_left = 2
+	check(game.merge_points(ball) == 16, "and doubles merges once the third-last paper is thrown")
+
+	_day(["Gold Watch"], 4)
+	check(game.synergy() == 2.0, "the Gold Watch doubles Synergy on a boss day")
+	_day(["Gold Watch"])
+	check(game.synergy() == 1.0, "and does nothing on others")
+
+	_day(["Goldfish"])
+	var next: float = game.desk_items[0].next
+	game.run_save.morning()
+	game.start_day(1)
+	check(game.desk_items[0].mood == next and next in game.desk_items[0].MOODS, "the Goldfish's mood is picked a day ahead, so reloading can't change it")
+
+	_day(["Vending Machine"])
+	game.clips = 50
+	game.closet.open()
+	game.closet.buy(0)
+	check(game.stats.bought == 1 and is_equal_approx(game.synergy(), 1.25), "the Vending Machine counts what you buy")
+	game.closet.visible = false
+
+	_day(["Lucky Dice"])
+	var paid := 0
+	ball = game.spawn_ball(8, Vector2(360, 700))
+	for roll in 600:
+		game.output = 0
+		game.desk_items[0].on_merge(game, ball, [])
+		paid += int(game.output == 16)
+	check(paid > 60 and paid < 150, "Lucky Dice pay out about 1 time in 6: %d of 600" % paid)
+
+	game.start_run()
+	game.upgrades.append(item("Long Lunch"))
+	game.start_day(0)
+	game.output = game.day_quota()
+	game.clock_out()
+	check(game.carried == 9, "a Long Lunch saves 9 papers")
+
+	game.start_run()
+	game.memos.assign([item("Sick Note"), item("Sick Note")])
+	game.start_day(4)
+	game.boss_memo = false
+	game.use_memo(0)
+	check(game.memos.size() == 2 and not game.day_over, "no boss accepts a Sick Note")
+	game.start_day(0)
+	game.use_memo(0)
+	check(game.day == 1 and game.memos.size() == 1 and not game.run_over and game.stats.days.size() == 1, "otherwise it's straight on to tomorrow")
+
+	game.start_run()
+	game.special_papers.append(item("Carbon Paper"))
+	var carbon := game.spawn_ball(4, Vector2(300, 700))
+	carbon.special = "Carbon Paper"
+	game.combine(carbon, game.spawn_ball(4, Vector2(340, 700)), 8)
+	check(game.get_balls().filter(func(each): return each.number == 8).size() == 2, "Carbon Paper copies the ball it makes")
+
+	game.start_run()
+	game.special_papers.append(item("Origami Frog"))
+	var frog := game.spawn_ball(4, Vector2(260, 820))
+	frog.special = "Origami Frog"
+	await wait_for(func(): return frog.linear_velocity.length() < 5.0)
+	check(frog.get_meta("hops", 0) == 0, "the Origami Frog waits while there's no match")
+	game.spawn_ball(4, Vector2(460, 820))
+	await wait_for(func(): return game.get_balls().any(func(each): return each.number == 8))
+	check(game.get_balls().size() == 1 and game.get_balls()[0].number == 8, "then hops to it")
+	var alone := game.spawn_ball(2, Vector2(260, 600))
+	alone.special = "Origami Frog"
+	var pinned := game.spawn_ball(2, Vector2(460, 480))
+	pinned.freeze = true  # Out of reach.
+	for i in 900:
+		await physics_frame
+	check(not is_instance_valid(alone) or alone.special == "", "and gives up after 3 hops")

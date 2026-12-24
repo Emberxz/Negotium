@@ -4,7 +4,8 @@ extends Node
 ## each award through Collection, and slides a slip in from the left when you earn one.
 ## To add one, list it in LIST and call _earn with its id where it happens.
 
-# Secret ones stay covered in the Hall of fame until you earn them.
+# Secret ones stay covered in the Hall of fame until you earn them, with only a hint. An item whose goal is one of these
+# ids is unlocked by it.
 const LIST := [
 	{id = "first_day", name = "First day", about = "Meet a quota", secret = false},
 	{id = "first_week", name = "Made it to Monday", about = "Beat a Friday boss", secret = false},
@@ -22,16 +23,19 @@ const LIST := [
 	{id = "bare_desk", name = "Bare minimum", about = "Beat a boss with nothing on your desk", secret = false},
 	{id = "all_bosses", name = "Met the managers", about = "Beat every boss at least once", secret = false},
 	{id = "papers_1000", name = "Career in paper", about = "Throw 1,000 papers in all", secret = false},
-	{id = "big_dot", name = "Connect the dots", about = "Grow a tiny dot into an 8", secret = true},
-	{id = "last_paper", name = "Cutting it close", about = "Meet the quota with your last paper", secret = true},
-	{id = "exact", name = "To the letter", about = "Finish a day exactly on its quota", secret = true},
-	{id = "butterfingers", name = "Butterfingers", about = "Miss the bin 3 times in a day", secret = true},
+	{id = "projects", name = "Side hustle", about = "Finish 5 side projects in all", secret = false},
+	{id = "purchases", name = "Big spender", about = "Buy 10 things from the supply closet in all", secret = false},
+	{id = "bad_friday", name = "One of those days", about = "Lose a run to a boss", secret = false},
+	{id = "big_dot", name = "Connect the dots", about = "Grow a tiny dot into an 8", secret = true, hint = "Small things add up."},
+	{id = "last_paper", name = "Cutting it close", about = "Meet the quota with your last paper", secret = true, hint = "Leave it to the very last moment."},
+	{id = "exact", name = "To the letter", about = "Finish a day exactly on its quota", secret = true, hint = "Not a point more."},
+	{id = "butterfingers", name = "Butterfingers", about = "Miss the bin 3 times in a day", secret = true, hint = "Nobody's perfect."},
 ]
 const PREFIX := "award:"  # Before an award's id in the save's list of finds.
 const BEATEN := "beaten:"  # Before a boss's title, once you've beaten it. Not shown, only counted.
 const OVERACHIEVER := 5.0
 const SECTION := "lifetime"  # Counts kept across runs, in the same save file.
-const PAPERS_GOAL := 1000
+const GOALS := {"papers": 1000, "projects": 5, "purchases": 10}  # How much of each the award "papers_1000", "projects" or "purchases" takes.
 
 # The slip that slides in, in the empty strip between the bin and your hand.
 const SLIP := Rect2(-12, 944, 420, 84)
@@ -46,7 +50,7 @@ var slip_seconds := 0.0
 var slip := Node2D.new()
 var misses_today := 0
 var misses_this_week := 0
-var lifetime_papers := 0
+var lifetime := {"papers": 0, "projects": 0, "purchases": 0}  # Counted across every run.
 
 
 func _ready() -> void:
@@ -56,7 +60,8 @@ func _ready() -> void:
 	add_child(slip)
 	var save := ConfigFile.new()
 	save.load(Career.save_path)
-	lifetime_papers = int(save.get_value(SECTION, "papers", 0))
+	for what in lifetime:
+		lifetime[what] = int(save.get_value(SECTION, what, 0))
 	game.happened.connect(_on_happened)
 
 
@@ -69,9 +74,9 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			if info.day % Game.DAYS.size() == 0:
 				misses_this_week = 0
 		"throw":
-			lifetime_papers += 1
-			if lifetime_papers == PAPERS_GOAL:
-				_earn("papers_1000")
+			_count("papers", "papers_1000")
+		"project": _count("projects", "projects")
+		"buy": _count("purchases", "purchases")
 		"miss":
 			misses_today += 1
 			misses_this_week += 1
@@ -90,11 +95,40 @@ func _on_happened(what: String, info: Dictionary) -> void:
 				_earn("last_paper")
 		"day_over":
 			_check_day(info.score, info.quota)
-			_save_papers()
+			_save_lifetime()
 		"run_over":
-			_save_papers()
+			_save_lifetime()
 			if info.won:
 				_earn("first_month")
+			elif game.boss:
+				_earn("bad_friday")
+
+
+## One more of something that's counted across runs. The rest of the counts are saved at the end of the day.
+func _count(what: String, award: String) -> void:
+	lifetime[what] += 1
+	if lifetime[what] == GOALS[what]:
+		_earn(award)
+
+
+## How far along an award that takes many is, as (so far, needed). (0, 0) for one that happens all at once.
+static func progress(id: String) -> Vector2i:
+	if id == "all_bosses":
+		return Vector2i(Collection.unlocked().filter(func(each): return each.begins_with(BEATEN)).size(), Catalog.BOSSES.size())
+	var what := "papers" if id == "papers_1000" else id
+	if what not in GOALS:
+		return Vector2i.ZERO
+	var save := ConfigFile.new()
+	save.load(Career.save_path)
+	return Vector2i(mini(int(save.get_value(SECTION, what, 0)), GOALS[what]), GOALS[what])
+
+
+## The award with this id, as it's listed.
+static func named(id: String) -> Dictionary:
+	for award in LIST:
+		if award.id == id:
+			return award
+	return {}
 
 
 func _check_merge(ball: Ball, chain: int) -> void:
@@ -151,10 +185,11 @@ func show_slip(heading: String, name: String) -> void:
 	waiting.append({heading = heading, name = name})
 
 
-func _save_papers() -> void:
+func _save_lifetime() -> void:
 	var save := ConfigFile.new()
 	save.load(Career.save_path)
-	save.set_value(SECTION, "papers", lifetime_papers)
+	for what in lifetime:
+		save.set_value(SECTION, what, lifetime[what])
 	save.save(Career.save_path)
 
 

@@ -11,7 +11,7 @@ const SECTION := "run"
 const VERSION := 1
 const SIDE := ["goal", "progress", "done", "completed"]
 const MOST_DAYS := 500  # Far past anyone's Overtime. A bigger day means a broken save.
-const STATS := ["papers", "merges", "misses", "biggest", "longest_chain", "clock_outs", "best_day", "best_score", "days"]
+const STATS := ["papers", "merges", "misses", "biggest", "longest_chain", "clock_outs", "bought", "best_day", "best_score", "days"]
 
 static var wanted := false  # Set by the hallway's door: carry on with the saved run.
 
@@ -145,7 +145,7 @@ func _pack(items: Array) -> Array:
 	return items.map(func(item):
 		var values := {}
 		for property in item.get_property_list():
-			if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and property.name not in ["title", "kind", "about"] \
+			if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and property.name not in ["title", "kind", "about", "goal"] \
 					and property.type in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING]:
 				values[property.name] = item.get(property.name)
 		return {title = item.title, state = values})

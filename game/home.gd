@@ -38,25 +38,28 @@ const CONFIRM_YES := Rect2(160, 716, 180, 72)
 const CONFIRM_NO := Rect2(370, 716, 180, 72)
 
 const TAB_TOP := 206.0
-const TAB_SIZE := Vector2(120, 56)
+const TAB_SIZE := Vector2(84, 56)
 const GRID_TOP := 288.0
 const GRID_LEFT := 62.0
 const GRID_TALL := 980.0
 const COLUMNS := 6  # How many cells of this size fit side by side.
 const FEWEST_COLUMNS := 3
-const CELL := Vector2(104, 108)  # Short enough for 9 rows of items.
+const CELL := Vector2(104, 108)
 const FRAME := 70.0  # Leaves room under it for a long name on two lines.
 const WILD_BALL := "Wild Sticky Note"
 const ENTRY_CARD := 500.0  # How wide the card about something you've found is.
 
 var door: Texture2D = load(DOOR_PICTURE)
 var screen := "hallway"  # "hallway", "settings", "collection" or "bins".
-var tab := "Items"  # The open tab in the collection.
+var tab := "Desk"  # The open tab in the collection.
 var shown_entry := {}  # The collection entry whose description is open.
 var confirming_reset := false
 var clocking := -1.0  # Seconds since you tapped the door. Below 0 until then.
 var press_spot := Vector2.ZERO
-var wild_ball := Node2D.new()  # The Wild Sticky Note's picture on the Items tab.
+var shapes := Node2D.new()  # Locked items, as dark shapes in their frames.
+var shapes_fade := Node2D.new()  # A thin sheet over them, which turns the black to pencil grey.
+var wild_ball := Node2D.new()  # The Wild Sticky Note's picture on the Paper tab.
+var entry_card := Node2D.new()  # The open description, over everything on the tab.
 var back_to_run := Callable()  # Set when you stepped out of a run: clocking in goes back to it, not to a new one.
 
 
@@ -64,8 +67,17 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
 	Page.fit(get_viewport())
 	Sounds.ensure(get_tree())
-	add_child(wild_ball)
+	shapes.modulate = Color.BLACK
+	shapes.draw.connect(func(): _each_locked(func(entry, center, k, i): _draw_entry_picture(shapes, entry, center, k, i)))
+	shapes_fade.draw.connect(func(): _each_locked(func(_entry, center, k, _i):
+		shapes_fade.draw_rect(Rect2(center - Vector2.ONE * 33 * k, Vector2.ONE * 66 * k), Color("e9e7e0", 0.45))))
 	wild_ball.draw.connect(_draw_wild_ball)
+	entry_card.draw.connect(func(): _draw_entry_card(shown_entry))
+	draw.connect(func():  # Whenever the page is drawn again, so is what's on it.
+		for part in [shapes, shapes_fade, entry_card]:
+			part.queue_redraw())
+	for part in [shapes, shapes_fade, wild_ball, entry_card]:
+		add_child(part)
 
 
 func _process(delta: float) -> void:
@@ -78,11 +90,13 @@ func _process(delta: float) -> void:
 			else:
 				get_tree().paused = false  # In case a reset ended the run under this hallway.
 				get_tree().change_scene_to_file(GAME_SCENE)
-	var on_items := screen == "collection" and tab == "Items"
-	wild_ball.visible = on_items and shown_entry.is_empty()
-	if wild_ball.visible:
+	wild_ball.visible = screen == "collection" and tab == "Paper"
+	shapes.visible = screen == "collection"
+	shapes_fade.visible = shapes.visible
+	entry_card.visible = screen == "collection" and not shown_entry.is_empty()
+	if wild_ball.visible and shown_entry.is_empty():
 		wild_ball.queue_redraw()  # Its stripes turn. It's on its own so the other frames needn't be drawn again with it.
-	if clocking >= 0.0 or (on_items and not wild_ball.visible):  # Under an open card, the page draws the ball itself.
+	if clocking >= 0.0:
 		queue_redraw()  # Otherwise tap() draws again when something changes.
 
 
@@ -157,8 +171,8 @@ func _tap_collection(spot: Vector2) -> void:
 			tab = Collection.TABS[i]
 	var entries := Collection.entries(tab)
 	for i in entries.size():
-		# An award you haven't earned still opens, to say how to earn it.
-		if _cell_rect(i).has_point(spot) and (Collection.found(entries[i].id) or entries[i].kind == "Award"):
+		# Things you haven't earned still open, to say how. Titles and pairs don't.
+		if _cell_rect(i).has_point(spot) and (Collection.found(entries[i].id) or entries[i].kind not in ["Title", "Perfect pair"]):
 			shown_entry = entries[i]
 
 
@@ -371,14 +385,12 @@ func _draw_collection() -> void:
 		Ink.sheet(self, box, Color.WHITE, 80 + i, Ink.DARK if open else Ink.GRAPHITE, 3.4 if open else 2.0, 6.0 if open else 0.0)
 		if open:
 			Ink.color_in(self, box.grow(-3), Ink.YELLOW, 4)
-		Ink.words(self, Collection.TABS[i], box.get_center(), 32, Ink.DARK if open else Ink.GRAPHITE, 3 if open else 0)
+		Ink.words(self, Collection.TABS[i], box.get_center(), 25, Ink.DARK if open else Ink.GRAPHITE, 3 if open else 0)
 
 	var entries := Collection.entries(tab)
 	var have := Collection.unlocked()
 	for i in entries.size():
 		_draw_frame(entries[i], Collection.found(entries[i].id, have), _cell_rect(i), i)
-	if not shown_entry.is_empty():
-		_draw_entry_card(shown_entry)
 
 
 ## One picture frame: the thing's drawing if found, a padlock if locked, or a covered "?" for a secret award.
@@ -387,24 +399,36 @@ func _draw_frame(entry: Dictionary, found: bool, cell: Rect2, seed: int) -> void
 	var center := _frame_center(cell)
 	Ink.picture(self, "found_frame" if found else "missing_frame", center, FRAME * k / 74.0)
 	if found:
-		if entry.name != WILD_BALL or not shown_entry.is_empty():  # Otherwise wild_ball draws it.
+		if entry.name != WILD_BALL:  # wild_ball draws that one.
 			_draw_entry_picture(self, entry, center, k, seed)
 	elif entry.kind == "Award":
 		Awards.ribbon(self, center, 21 * k, Color(1, 1, 1, 0.35))  # Faded until you earn it.
+	elif entry.id.begins_with(Collection.ITEM):
+		pass  # shapes draws it.
 	elif entry.kind in ["Secret award", "Perfect pair"]:
 		Ink.words(self, "?", center, int(48 * k), Ink.GRAPHITE, 2)
 	else:
 		Doodle.padlock(self, center, 0.65 * k)
 	var label: String = entry.name if found or entry.kind in ["Title", "Award"] else "???"
-	Ink.label(self, label, Vector2(center.x, center.y + FRAME * k / 2.0 + 2), cell.size.x - 6, mini(28, int(18 * k)), 15, Ink.DARK if found else Ink.GRAPHITE, 1 if found else 0)
+	Ink.label(self, label, Vector2(center.x, center.y + FRAME * k / 2.0 + 2), cell.size.x - 6, mini(22, int(18 * k)), 15, Ink.DARK if found else Ink.GRAPHITE, 1 if found else 0)
 
 
 func _frame_center(cell: Rect2) -> Vector2:
 	return Vector2(cell.get_center().x, cell.position.y + FRAME * cell.size.x / CELL.x / 2.0)
 
 
+## Calls this with every locked item on the tab: its entry, the middle of its frame, the frame's scale and its index.
+## Only its outline gives away what it is.
+func _each_locked(call: Callable) -> void:
+	var entries := Collection.entries(tab)
+	var have := Collection.unlocked()
+	for i in entries.size():
+		if entries[i].id.begins_with(Collection.ITEM) and not Collection.found(entries[i].id, have):
+			call.call(entries[i], _frame_center(_cell_rect(i)), _cell_rect(i).size.x / CELL.x, i)
+
+
 func _draw_wild_ball() -> void:
-	var entries := Collection.entries("Items")
+	var entries := Collection.entries(tab)
 	for i in entries.size():
 		if entries[i].name == WILD_BALL:
 			_draw_entry_picture(wild_ball, entries[i], _frame_center(_cell_rect(i)), _cell_rect(i).size.x / CELL.x, i)
@@ -414,7 +438,7 @@ func _draw_wild_ball() -> void:
 func _draw_entry_picture(canvas: CanvasItem, entry: Dictionary, center: Vector2, k: float, seed: int) -> void:
 	match entry.kind:
 		"Desk item", "Memo", "Special paper", "Training", "Office upgrade": ItemArt.draw(canvas, entry.kind, entry.name, center, 62 * k, seed)
-		"Boss": BossDoodles.face(self, entry.name, center - Vector2(0, 2) * k, 22 * k)
+		"Boss": BossDoodles.face(canvas, entry.name, center - Vector2(0, 2) * k, 22 * k)
 		"Perfect pair":
 			for i in 2:
 				DeskDoodles.desk_item(self, entry.item.needs[i], center + Vector2(-16 + 32 * i, 0) * k, 37 * k, seed + i)
@@ -427,20 +451,71 @@ func _draw_entry_picture(canvas: CanvasItem, entry: Dictionary, center: Vector2,
 		_: Doodle.sticky_note(self, center, 60, entry.name, seed)
 
 
-## The index card for a found entry: its name, kind, and what it does.
+## What the card says about an entry: {name, kind, about, goal, progress, prize}. goal is how to get what's still locked,
+## and prize is what an award brings.
+static func entry_words(entry: Dictionary) -> Dictionary:
+	var said := {name = entry.name, kind = entry.kind, about = entry.about, goal = "", progress = Vector2i.ZERO, prize = ""}
+	var have := Collection.unlocked()
+	var found := Collection.found(entry.id, have)
+	var award: Dictionary = {}
+	if entry.id.begins_with(Collection.ITEM) and not found:
+		award = Awards.named(Collection.goal_of(entry.name))
+		said.name = "???"
+		said.about = "Not unlocked yet"
+		if Awards.PREFIX + award.id in have:
+			said.goal = "It's in the mail. Finish a day at work."
+			return said
+	elif entry.id.begins_with(Awards.PREFIX):
+		award = Awards.named(entry.id.trim_prefix(Awards.PREFIX))
+		var prize := Collection.prize_of(award.id)
+		if prize != "":
+			said.prize = "It got you the %s" % prize if Collection.found(Collection.ITEM + prize, have) else "It unlocks something"
+		if found:
+			return said
+		if award.secret:
+			said.name = "???"
+		said.about = ""
+	if award.is_empty():
+		return said
+	said.goal = "Secret goal. A hint: \"%s\"" % award.hint if award.secret else award.about
+	said.progress = Vector2i.ZERO if award.secret else Awards.progress(award.id)
+	return said
+
+
+## The index card for an entry: its name, kind, and what it does, or how to get it.
 func _draw_entry_card(entry: Dictionary) -> void:
+	if entry.is_empty():
+		return
+	var said := entry_words(entry)
 	var size := 32
-	var lines := Ink.wrapped(entry.about, ENTRY_CARD - 48, size)
-	var card := Rect2(Vector2(360 - ENTRY_CARD / 2, 470), Vector2(ENTRY_CARD, 176 + lines.size() * size * Ink.LINE_GAP))
+	var room := ENTRY_CARD - 48
+	var lines := []  # Each as [words, color].
+	for part in [[said.about, Ink.DARK], [said.goal, Ink.RED], [said.prize, Ink.BLUE]]:
+		if part[0] != "":
+			for line in Ink.wrapped(part[0], room, size):
+				lines.append([line, part[1]])
+	var bar := 58.0 if said.progress.y > 0 else 0.0
+	var card := Rect2(Vector2(360 - ENTRY_CARD / 2, 470), Vector2(ENTRY_CARD, 176 + bar + lines.size() * size * Ink.LINE_GAP))
 	var middle := card.get_center().x
-	draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.6))
-	Ink.sheet(self, card, Color.WHITE, 22, Ink.DARK, 3.4, 14.0)
-	Ink.line(self, card.position + Vector2(4, 94), card.position + Vector2(card.size.x - 4, 94), Color(Ink.RED, 0.7), 2.4, 5)
-	Ink.words(self, entry.name, Vector2(middle, card.position.y + 36), Doodle.fitting_size(entry.name, 42, card.size.x - 40), Ink.DARK, 4)
-	Ink.words(self, entry.kind, Vector2(middle, card.position.y + 73), 24, Ink.BLUE)
+	entry_card.draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.6))
+	Ink.sheet(entry_card, card, Color.WHITE, 22, Ink.DARK, 3.4, 14.0)
+	Ink.line(entry_card, card.position + Vector2(4, 94), card.position + Vector2(card.size.x - 4, 94), Color(Ink.RED, 0.7), 2.4, 5)
+	Ink.words(entry_card, said.name, Vector2(middle, card.position.y + 36), Doodle.fitting_size(said.name, 42, card.size.x - 40), Ink.DARK, 4)
+	Ink.words(entry_card, said.kind, Vector2(middle, card.position.y + 73), 24, Ink.BLUE)
 	for i in lines.size():
-		Ink.words(self, lines[i], Vector2(middle, card.position.y + 126 + i * size * Ink.LINE_GAP), size, Ink.DARK, 1)
-	Ink.words(self, "tap to close", Vector2(middle, card.end.y - 26), 24, Ink.BLUE)
+		Ink.words(entry_card, lines[i][0], Vector2(middle, card.position.y + 126 + i * size * Ink.LINE_GAP), size, lines[i][1], 1)
+	if bar > 0.0:
+		draw_progress(entry_card, Rect2(middle - 130, card.end.y - 100, 260, 30), said.progress)
+	Ink.words(entry_card, "tap to close", Vector2(middle, card.end.y - 26), 24, Ink.BLUE)
+
+
+## A bar filled in with highlighter as far as you've got, with the count on it.
+static func draw_progress(canvas: CanvasItem, box: Rect2, so_far: Vector2i) -> void:
+	var done := Rect2(box.position, Vector2(box.size.x * so_far.x / so_far.y, box.size.y))
+	if done.size.x > 6.0:
+		Ink.color_in(canvas, done, Ink.GREEN, 3)
+	Ink.box(canvas, box, Ink.DARK, 2.6, 5)
+	Ink.words(canvas, "%d / %d" % [so_far.x, so_far.y], box.get_center(), 24, Ink.DARK, 2)
 
 
 ## Gold lettering with a darker edge, like paint on a glass door.

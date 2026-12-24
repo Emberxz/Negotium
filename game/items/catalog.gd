@@ -52,6 +52,20 @@ const ITEMS := [
 	preload("res://game/items/filing_101.gd"),
 	preload("res://game/items/spreadsheet_training.gd"),
 	preload("res://game/items/leadership_seminar.gd"),
+	# Unlocked by awards (see Item.goal).
+	preload("res://game/items/yo_yo.gd"),
+	preload("res://game/items/fax_machine.gd"),
+	preload("res://game/items/carbon_paper.gd"),
+	preload("res://game/items/dartboard.gd"),
+	preload("res://game/items/gold_watch.gd"),
+	preload("res://game/items/rubber_band_ball.gd"),
+	preload("res://game/items/filing_cabinet.gd"),
+	preload("res://game/items/sick_note.gd"),
+	preload("res://game/items/origami_frog.gd"),
+	preload("res://game/items/vending_machine.gd"),
+	preload("res://game/items/desk_lamp.gd"),
+	preload("res://game/items/goldfish.gd"),
+	preload("res://game/items/lucky_dice.gd"),
 ]
 
 # Office upgrades last the whole run.
@@ -66,6 +80,7 @@ const UPGRADES := [
 	preload("res://game/upgrades/bigger_bin.gd"),
 	preload("res://game/upgrades/supply_closet.gd"),
 	preload("res://game/upgrades/bulk_discount.gd"),
+	preload("res://game/upgrades/long_lunch.gd"),
 ]
 
 # Each run picks one of these at random for each Friday, never the same one twice.
@@ -107,3 +122,10 @@ static func new_items(scripts := ITEMS) -> Array[Item]:
 	for script in scripts:
 		items.append(script.new())
 	return items
+
+
+## Fresh copies of the ones that can turn up in a run: everything you've unlocked. A daily assignment uses every item,
+## locked or not, so it's the same for everyone.
+static func available(scripts := ITEMS) -> Array[Item]:
+	var have := Collection.unlocked()
+	return new_items(scripts).filter(func(item): return Daily.on() or Collection.found(Collection.ITEM + item.title, have))

@@ -155,6 +155,7 @@ func _draw_desk() -> void:
 func _draw_awards() -> void:
 	var names := game.awards.earned_this_run
 	if names.is_empty():
+		_draw_next_goal()
 		return
 	var shown := names.slice(-3)  # The latest ones, which are usually the hardest.
 	var more := names.size() - shown.size()
@@ -163,6 +164,30 @@ func _draw_awards() -> void:
 		var center := Vector2(360 + (i - (shown.size() - 1) / 2.0) * 190, AWARDS_TOP + 58)
 		Awards.ribbon(self, center, 31)
 		Ink.words(self, shown[i], center + Vector2(0, 62), Doodle.fitting_size(shown[i], 26, 182), Ink.DARK, 2)
+
+
+## Something to aim for next time: the first award still to earn that has an item behind it.
+func _draw_next_goal() -> void:
+	var goal := next_goal()
+	if goal.is_empty():
+		return
+	Ink.words(self, "Next up", Vector2(360, AWARDS_TOP), 28, Ink.BLUE, 1)
+	var half := minf(Ink.width(goal.about, 32), 520.0) / 2.0 + 12
+	Ink.swipe(self, Vector2(360 - half, AWARDS_TOP + 44), Vector2(360 + half, AWARDS_TOP + 42), Ink.YELLOW, 40.0, 2)
+	Ink.words(self, goal.about, Vector2(360, AWARDS_TOP + 42), Doodle.fitting_size(goal.about, 32, 520), Ink.DARK, 2)
+	var so_far := Awards.progress(goal.id)
+	if so_far.y > 0:
+		Home.draw_progress(self, Rect2(230, AWARDS_TOP + 74, 260, 30), so_far)
+	else:
+		Ink.words(self, "to unlock something new", Vector2(360, AWARDS_TOP + 86), 26, Ink.BLUE)
+
+
+static func next_goal() -> Dictionary:
+	var have := Collection.unlocked()
+	for award in Awards.LIST:
+		if not award.secret and Awards.PREFIX + award.id not in have and Collection.prize_of(award.id) != "":
+			return award
+	return {}
 
 
 ## 999999 stays as it is, and 1250000 is "1.25M", so a long Overtime's scores still fit.

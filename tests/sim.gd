@@ -53,6 +53,9 @@ const PICKS := {
 	"Rubber Stamp": 6, "Promotion Letter": 6, "Reorg": 3, "Bubble Wrap": 3,
 	"Penny Jar": 7, "Piggy Bank": 5, "Receipt": 3,
 	"Paperweight": 8, "Trophy": 7, "Rolodex": 8, "Abacus": 7,
+	"Yo-yo": 3, "Fax Machine": 6, "Carbon Paper": 5, "Dartboard": 8, "Gold Watch": 6, "Rubber Band Ball": 7,
+	"Filing Cabinet": 7, "Sick Note": 6, "Origami Frog": 5, "Vending Machine": 6, "Desk Lamp": 7, "Goldfish": 9,
+	"Lucky Dice": 8, "Long Lunch": 3,
 	"Metronome": 9, "Stress Ball": 6, "Magnifying Glass": 4, "Paper Shredder": 3,
 }
 
@@ -80,6 +83,9 @@ func _initialize() -> void:
 	if args.size() > 9:
 		first_seed = int(args[9])
 	Career.save_path = sim_save  # A winning run promotes you. Never touch the player's real progress.
+	if OS.get_environment("UNLOCKED") != "":  # A veteran with every item, not a new player.
+		for item in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
+			Collection.unlock(Collection.ITEM + item.title)
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
 	game.happened.connect(func(what, info):
@@ -142,6 +148,10 @@ func _use_memos() -> void:
 			"Reorg":  # Only worth it with a pile to shake.
 				if game.get_balls().size() >= 8:
 					game.use_memo(i)
+			"Sick Note":  # Kept for a day that's going badly.
+				if game.papers_left <= 1 and not game.boss and game.final_score() < game.day_quota() * 0.8:
+					game.use_memo(i)
+					return
 			"Promotion Letter":  # Kept for a 16.
 				var balls := game.get_balls().filter(func(ball): return not ball.junk and not ball.gear and ball.number == 16)
 				if not balls.is_empty():

@@ -82,7 +82,7 @@ func leave() -> void:
 ## Two desk items you don't have, a memo or Training, a special paper, and an office upgrade.
 func fill_shelves() -> void:
 	Daily.seed_for("closet", game.day)
-	var all := Catalog.new_items()
+	var all := Catalog.available()
 	all.shuffle()
 	var desk := all.filter(func(item): return item.kind == "Desk item" \
 			and not game.desk_items.any(func(owned): return owned.title == item.title))
@@ -90,7 +90,7 @@ func fill_shelves() -> void:
 	if course_or_memo.is_empty():
 		course_or_memo = all.filter(func(item): return item.kind in ["Memo", "Training"])
 	var papers := all.filter(func(item): return item.kind == "Special paper")
-	var upgrades := Catalog.new_items(Catalog.UPGRADES).filter(func(item): return not game.owns(item.title) \
+	var upgrades := Catalog.available(Catalog.UPGRADES).filter(func(item): return not game.owns(item.title) \
 			and item.title != "Supply Closet")  # Buying a "Supply Closet" inside the supply closet only confuses.
 	upgrades.shuffle()
 
@@ -132,6 +132,7 @@ func buy(index: int) -> bool:
 	bought_upgrade = bought_upgrade or item.kind == "Office upgrade"
 	stock[index].sold = true
 	game.take(item)
+	game.happened.emit("buy", {item = item})
 	queue_redraw()
 	return true
 

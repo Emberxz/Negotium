@@ -287,6 +287,58 @@ static func stamp_print(canvas: CanvasItem) -> void:
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
+## Folded legs and two eyes on top, for the Origami Frog's ball reaching 50 from its middle.
+static func mark_frog(canvas: CanvasItem) -> void:
+	for side in [-1.0, 1.0]:
+		var leg := PackedVector2Array([Vector2(side * 38, 14), Vector2(side * 66, 26), Vector2(side * 50, 38), Vector2(side * 70, 52), Vector2(side * 30, 42)])
+		canvas.draw_colored_polygon(leg, Ink.GREEN.lerp(Color.WHITE, 0.25))
+		Brush.outline(canvas, leg, 3.4, 5, Ink.DARK)
+		Brush.disc(canvas, Vector2(side * 25, -45), Vector2(13, 13), Ink.GREEN, 4, 3.4, Ink.DARK)
+		Brush.dot(canvas, Vector2(side * 25, -46), 5.0, Ink.DARK)
+
+
+## A second sheet sticking out behind, purple with carbon, for the Carbon Paper's ball reaching 50 from its middle.
+static func mark_carbon(canvas: CanvasItem) -> void:
+	var sheet := PackedVector2Array([Vector2(8, -58), Vector2(60, -46), Vector2(58, 8), Vector2(40, 34), Vector2(0, -30)])
+	canvas.draw_colored_polygon(sheet, Color("8d7bd8"))
+	Brush.hatch(canvas, sheet, -0.8, 4.2, Color(Ink.DARK, 0.75), 1.9, 6)
+	Brush.outline(canvas, sheet, 3.2, 5, Ink.DARK)
+
+
+## The old envelope things arrive in: tied with string, its list of names crossed off. 0, 0 is its middle, 440 across.
+static func mail(canvas: CanvasItem) -> void:
+	var sheet := Brush.box(Rect2(-220, -150, 440, 300))
+	Brush.shade(canvas, Brush.moved(sheet, Vector2(10, 11)), 44, 9)
+	Brush.color_in(canvas, sheet, Color("ffc26b"), 5, 20.0, 0.06)
+	Brush.shade(canvas, sheet, 60, 7, 0.7)
+	Brush.line(canvas, Vector2(-218, -86), Vector2(218, -88), Ink.BLUE, 3.4, 8)  # The flap.
+	Brush.outline(canvas, sheet, 5.0, 6, Ink.DARK)
+	Ink.words(canvas, "INTER-OFFICE MAIL", Vector2(-46, -118), 31, Ink.DARK, 4)
+	for y in [-112.0, -58.0]:  # The string and its two paper buttons.
+		Brush.disc(canvas, Vector2(172, y), Vector2(14, 14), Color("ff8f80"), int(y), 3.0, Ink.RED)
+	var string := PackedVector2Array()
+	for i in 34:
+		var t := TAU * i / 17.0
+		string.append(Vector2(172, -85) + Vector2(sin(t * 2.0) * 13.0, cos(t) * 41.0))
+	string.append_array([Vector2(150, -24), Vector2(158, -4)])
+	Brush.stroke(canvas, string, Ink.RED, 2.4, 4)
+	for hole in [Vector2(-196, 122), Vector2(196, 122), Vector2(0, 134)]:
+		Brush.dot(canvas, hole, 8, Color("ded9cb"))
+		Brush.arc(canvas, hole, Vector2(8, 8), 0, TAU, Ink.BLUE, 2.0, 3)
+	for row in 5:
+		Brush.line(canvas, Vector2(-196, -62 + row * 33), Vector2(130, -62 + row * 33), Color(Ink.BLUE, 0.7), 1.8, row)
+	Brush.line(canvas, Vector2(-34, -64), Vector2(-34, 71), Color(Ink.BLUE, 0.7), 1.8, 9)
+	var names := ["Dana", "Gary", "Kim", "Facilities", "HR", "the intern", "Gary again", "You"]
+	for i in names.size():
+		var spot := Vector2(-116 if i % 2 == 0 else 48, -46 + i / 2 * 33)
+		var yours := i == names.size() - 1
+		Ink.words(canvas, names[i], spot, 25, Ink.DARK if yours else Ink.BLUE, 4 if yours else 1)
+		if yours:
+			Brush.arc(canvas, spot, Vector2(40, 17), 0.4, TAU + 0.9, Ink.RED, 3.2, 5)
+		else:
+			Brush.line(canvas, spot + Vector2(-52, 3), spot + Vector2(54, -3), Ink.DARK, 2.6, i + 3)
+
+
 static func mark_bubble(canvas: CanvasItem) -> void:
 	Brush.dot(canvas, Vector2.ZERO, 8, Color("d8ecff"))
 	Brush.arc(canvas, Vector2.ZERO, Vector2(8, 8), 0, TAU + 0.4, Ink.BLUE, 1.9, 4)

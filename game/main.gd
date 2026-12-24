@@ -7,7 +7,7 @@ extends Node2D
 
 ## Tells sound, effects, stats and achievements what just happened, so they can live in their own files.
 ## what: "day_start", "throw", "land", "miss", "merge", "chain_over", "quota_reached", "day_over", "run_over", "take",
-## "memo", "shred", "approved" or "clock_out". info holds the details, listed where each one is sent.
+## "memo", "shred", "approved", "clock_out", "buy" or "project". info holds the details, listed where each one is sent.
 signal happened(what: String, info: Dictionary)
 
 # Tuning. These are starting guesses, meant to be changed after playing.
@@ -59,6 +59,7 @@ const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a g
 const CHAIN_SECONDS := 3.0  # Long enough to land a throw and keep it going. Newton's Cradle makes it 5.
 # Clock Out: once the quota is met you can end the day early. Unthrown papers, up to this many, carry over to tomorrow.
 const MOST_CARRIED := 6
+const LONG_LUNCH := 9  # With the Long Lunch upgrade.
 const CLOCK_OUT := Rect2(512, 876, 194, 76)  # Below the bin's right side, above the throwing area.
 
 # Layout on the 720 x 1280 screen, held upright in one hand.
@@ -240,6 +241,7 @@ func _ready() -> void:
 	Daily.end()  # A daily left behind for the hallway is over.
 	add_child(run_save)
 	add_child(page_tear)
+	add_child(InterOfficeMail.new())  # Brings what your awards unlocked, over everything else.
 	title = Career.highest()
 	bin_look = Bins.chosen()
 	start_run()
@@ -372,7 +374,7 @@ func start_day(index: int) -> void:
 		spawn_ball(1, Vector2(x, BIN_TOP + 60), SCRAP_SIZE).junk = true
 	if owns("Personal Assistant") and index % DAYS.size() == 0 and memos.size() < memo_slots():
 		Daily.seed_for("assistant", day)
-		take(Catalog.new_items().filter(func(item): return item.kind == "Memo").pick_random())
+		take(Catalog.available().filter(func(item): return item.kind == "Memo").pick_random())
 	happened.emit("day_start", {day = day, boss = boss})
 
 
@@ -649,9 +651,14 @@ func can_clock_out() -> bool:
 			and final_score() >= day_quota()
 
 
-## Ends the day now. Unthrown papers, up to MOST_CARRIED, go into tomorrow's stack.
+## How many papers clocking out can save.
+func most_carried() -> int:
+	return LONG_LUNCH if owns("Long Lunch") else MOST_CARRIED
+
+
+## Ends the day now. Unthrown papers, up to most_carried(), go into tomorrow's stack.
 func clock_out() -> void:
-	carried = mini(MOST_CARRIED, papers_left)
+	carried = mini(most_carried(), papers_left)
 	clocked_out = carried
 	for item in _working_items():
 		item.on_clock_out(self)
@@ -661,6 +668,25 @@ func clock_out() -> void:
 	paper_number = 0
 	paper_special = ""
 	end_day()
+
+
+## A Sick Note: today counts as met, and it's straight on to tomorrow without the drawer.
+func call_in_sick() -> void:
+	flight = {}
+	stack.clear()
+	papers_left = 0
+	paper_number = 0
+	paper_special = ""
+	day_over = true
+	_finish_day()
+	office.next_day()
+
+
+## Tells everyone the day is done and met, while its balls are still in the bin.
+func _finish_day() -> void:
+	for item in _working_items():
+		item.on_day_end(self)
+	happened.emit("day_over", {score = final_score(), quota = day_quota()})
 
 
 ## Checks the quota. If you made it, the drawer opens with three things to choose from,
@@ -673,7 +699,7 @@ func end_day() -> void:
 		parachute.used = true
 		missed = false  # Saved, once a run. The drawer opens as usual, with its own heading.
 	if not missed:
-		happened.emit("day_over", {score = final_score(), quota = day_quota()})
+		_finish_day()
 	if missed:
 		var who := "" if boss == null else ("The bosses" if boss is DoubleBoss else boss.title)
 		_lose("Missed the quota" if boss == null else "%s beat you" % who)
@@ -699,7 +725,7 @@ func make_drawer_offers() -> Array[Item]:
 
 ## A few office upgrades you don't have yet, to choose from after beating a boss.
 func make_upgrade_offers() -> Array[Item]:
-	var pool := Catalog.new_items(Catalog.UPGRADES).filter(func(upgrade): return not owns(upgrade.title))
+	var pool := Catalog.available(Catalog.UPGRADES).filter(func(upgrade): return not owns(upgrade.title))
 	Daily.seed_for("upgrades", day)
 	pool.shuffle()
 	var picked: Array[Item] = []
@@ -737,16 +763,21 @@ func make_offers() -> Array[Item]:
 	return picked
 
 
+## Whether you could take this: a free slot, and for a desk item, not one you have already.
+func has_room_for(item: Item) -> bool:
+	match item.kind:
+		"Desk item": return desk_items.size() < desk_slots() and not desk_items.any(func(owned): return owned.title == item.title)
+		"Memo": return memos.size() < memo_slots()
+	return true
+
+
 ## Everything that could go in the drawer right now.
 func _offer_pool() -> Array[Item]:
 	var pool: Array[Item] = []
-	for item in Catalog.new_items():
+	for item in Catalog.available():
 		match item.kind:
-			"Desk item":
-				if desk_items.size() < desk_slots() and not desk_items.any(func(owned): return owned.title == item.title):
-					pool.append(item)
-			"Memo":
-				if memos.size() < memo_slots():
+			"Desk item", "Memo":
+				if has_room_for(item):
 					pool.append(item)
 			"Training":
 				# A course you've taken is offered again as itself, so taking it raises its level.
@@ -793,6 +824,9 @@ func take(item: Item) -> void:
 ## Uses up a memo from your desk.
 func use_memo(index: int) -> void:
 	var memo: Item = memos[index]
+	if memo.refused(self) != "":
+		_add_effect(memo.refused(self), Vector2(360, 1010), Doodle.RED_PEN)
+		return
 	memos.remove_at(index)
 	memo.use(self)
 	if memo != promotion:  # A Promotion Letter can still be refused, so it counts once it has doubled a ball.
@@ -939,6 +973,8 @@ func _land(landed: Dictionary) -> void:
 			item.on_land(self, ball)
 	else:
 		_add_effect(result, landed.end, Doodle.PENCIL)
+		for item in _working_items():
+			item.on_miss(self, landed)
 
 	if papers_left > 0:
 		_deal_paper()
@@ -1664,7 +1700,7 @@ func _draw_note(question: String, first: String, second: String, go: String, sta
 
 ## A time card: tap it to end the day and save the papers you haven't thrown.
 func _draw_clock_out() -> void:
-	var saved := mini(MOST_CARRIED, papers_left)
+	var saved := mini(most_carried(), papers_left)
 	Ink.shadow(self, CLOCK_OUT, 9.0)
 	draw_rect(CLOCK_OUT, Color.WHITE)
 	Ink.color_in(self, CLOCK_OUT.grow(-2), Ink.GREEN, 5)
@@ -1688,6 +1724,7 @@ func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String
 	else:
 		if special == "Gear":
 			Doodle.gear_teeth(canvas, spot, radius, 0.0)
+		Doodle.under_mark(canvas, spot, radius, special)
 		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note", special == "Glitter Paper",
 				1.0 if special == "Rubber Stamp" else 0.0)
 		if special == "Blank":

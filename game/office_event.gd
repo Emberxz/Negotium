@@ -243,7 +243,7 @@ func choose(a: bool) -> void:
 		["overtime", false]:
 			pending = {quota = LOST_FORM_QUOTA, note = "Lost the form: quota -10%"}
 		["cabinet", true]:
-			var paper: Item = Catalog.new_items().filter(func(item): return item.kind == "Special paper").pick_random()
+			var paper: Item = Catalog.available().filter(func(item): return item.kind == "Special paper").pick_random()
 			game.take(paper)
 			note = "You found: %s." % paper.title
 		["cabinet", false]:
@@ -265,7 +265,7 @@ func choose(a: bool) -> void:
 				pending = {blanks = 2, note = "Jar coffee: 2 blank papers"}
 				note = "That was not coffee. They know."
 		["video", true]:
-			var course: Item = Catalog.new_items().filter(func(item): return item.kind == "Training").pick_random()
+			var course: Item = Catalog.available().filter(func(item): return item.kind == "Training").pick_random()
 			var owned := game.courses.filter(func(each): return each.title == course.title)
 			course = owned[0] if not owned.is_empty() else course
 			game.take(course)
@@ -290,7 +290,7 @@ func choose(a: bool) -> void:
 func _swap_desks() -> void:
 	var lost: Item = game.desk_items.pick_random()
 	game.desk_items.erase(lost)
-	var others := Catalog.new_items().filter(func(item): return item.kind == "Desk item" and item.title != lost.title \
+	var others := Catalog.available().filter(func(item): return item.kind == "Desk item" and item.title != lost.title \
 			and not game.desk_items.any(func(owned): return owned.title == item.title))
 	others.shuffle()
 	choices = others.slice(0, SWAP_CHOICES).map(func(item): return item.title)

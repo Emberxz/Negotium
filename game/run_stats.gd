@@ -8,6 +8,7 @@ var misses := 0
 var biggest := 1  # The biggest number made, not counting dots.
 var longest_chain := 0
 var clock_outs := 0
+var bought := 0  # Things bought from the supply closet.
 var best_day := ""  # The day with the highest score, like "Week 2 Friday".
 var best_score := 0
 var days := []  # Every day's {score, quota} so far, for the report's graph.
@@ -27,6 +28,7 @@ func clear() -> void:
 	biggest = 1
 	longest_chain = 0
 	clock_outs = 0
+	bought = 0
 	best_day = ""
 	best_score = 0
 	days.clear()
@@ -40,6 +42,7 @@ func _on_happened(what: String, info: Dictionary) -> void:
 		"throw": papers += 1
 		"miss": misses += 1
 		"clock_out": clock_outs += 1
+		"buy": bought += 1
 		"merge":
 			merges += 1
 			longest_chain = maxi(longest_chain, info.chain)

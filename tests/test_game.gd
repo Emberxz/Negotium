@@ -703,12 +703,13 @@ func _run() -> void:
 
 	# The Hall of fame: everything in the game today counts as found, titles up to your best, awards once earned.
 	var items := Catalog.ITEMS.size() + Catalog.UPGRADES.size()
+	var open := (Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES)).filter(func(each): return each.goal == "").size()
 	var everything := items + Catalog.BOSSES.size() + Career.TITLES.size() + Catalog.PAIRS.size() + Awards.LIST.size()
 	_check(Collection.total() == everything, "the collection lists every item, boss, title and award")
-	_check(Collection.found_count() == items + Catalog.BOSSES.size() + 6, "found counts items, bosses, and titles up to Director")
+	_check(Collection.found_count() == open + Catalog.BOSSES.size() + 6, "found counts items without a goal, bosses, and titles up to Director")
 	Collection.unlock("award:clean")
 	Collection.unlock("award:clean")
-	_check(Collection.found_count() == items + Catalog.BOSSES.size() + 7 and Collection.unlocked().size() == 1,
+	_check(Collection.found_count() == open + Catalog.BOSSES.size() + 7 and Collection.unlocked().size() == 1,
 			"unlocking an award counts once")
 
 	# The hallway: tap the thermostat for settings, pull the fire alarm, and confirm before the save is wiped.
@@ -727,7 +728,7 @@ func _run() -> void:
 	home.tap(home.BACK_LINK.get_center())
 	home.tap(home.HALL_OF_FAME.get_center())
 	_check(home.screen == "collection", "the plaques open the Hall of fame")
-	home.tap(home._tab_rect(2).get_center())
+	home.tap(home._tab_rect(Collection.TABS.find("Titles")).get_center())
 	home.tap(home._cell_rect(7).get_center())  # CEO, still locked.
 	_check(home.tab == "Titles" and home.shown_entry.is_empty(), "a locked title doesn't open")
 	home.tap(home._cell_rect(0).get_center())

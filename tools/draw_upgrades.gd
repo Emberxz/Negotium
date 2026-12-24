@@ -96,5 +96,15 @@ static func upgrade(canvas: CanvasItem, title: String, size: float) -> void:
 			block.call(-0.18, 0.2, 0.2, 0.18, Doodle.HIGHLIGHTERS[2])
 			shape.call([Vector2(0.26, -0.4), Vector2(0.52, -0.5), Vector2(0.52, 0.5), Vector2(0.26, 0.4)], Color.WHITE)
 			Brush.dot(canvas, at.call(0.32, 0.0), size * 0.035, Ink.BLUE)
+		"Long Lunch":  # A sandwich, with one bite gone.
+			shape.call([Vector2(-0.46, 0.22), Vector2(0.44, 0.22), Vector2(0.4, 0.38), Vector2(-0.42, 0.38)], Doodle.HIGHLIGHTERS[5])
+			line.call(-0.46, 0.17, 0.46, 0.15, Ink.RED, 2.2)
+			shape.call([Vector2(-0.5, 0.12), Vector2(-0.3, 0.02), Vector2(-0.1, 0.12), Vector2(0.1, 0.02), Vector2(0.3, 0.12), Vector2(0.48, 0.03),
+					Vector2(0.44, 0.13), Vector2(-0.44, 0.16)], Doodle.HIGHLIGHTERS[3])
+			shape.call([Vector2(-0.46, 0.02), Vector2(-0.44, -0.18), Vector2(-0.28, -0.32), Vector2(0.08, -0.34), Vector2(0.12, -0.22), Vector2(0.22, -0.2),
+					Vector2(0.25, -0.1), Vector2(0.37, -0.08), Vector2(0.44, 0.02)], Doodle.HIGHLIGHTERS[5])
+			for seed_spot in [Vector2(-0.3, -0.16), Vector2(-0.16, -0.24), Vector2(-0.06, -0.14), Vector2(-0.2, -0.08), Vector2(0.08, -0.06)]:
+				line.call(seed_spot.x, seed_spot.y, seed_spot.x + 0.04, seed_spot.y - 0.02)
+			Ink.words(canvas, "9", at.call(0.36, -0.32), int(size * 0.34), Ink.RED, 3)
 		_:  # An upgrade without a picture yet: a plain sealed folder.
 			block.call(-0.45, -0.32, 0.9, 0.64, Ink.SKY)

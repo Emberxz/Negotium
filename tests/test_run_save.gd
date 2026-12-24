@@ -46,7 +46,7 @@ func run_tests() -> void:
 		check(not game.run_save.resume(), "a broken save is ignored: %s" % bad)
 	var odd := ConfigFile.new()
 	odd.set_value("run", "version", 1)
-	odd.set_value("run", "state", {day = 2, desk = [{title = "Fax Machine"}, 7, {title = "Stapler", state = {level = "x"}}], stack = [3]})
+	odd.set_value("run", "state", {day = 2, desk = [{title = "Typewriter"}, 7, {title = "Stapler", state = {level = "x"}}], stack = [3]})
 	odd.save(Career.save_path)
 	check(game.run_save.resume() and game.day == 2 and game.desk_items.size() == 1 and game.desk_items[0].level == 1,
 			"unknown items and wrong values are skipped, and missing keys get defaults")

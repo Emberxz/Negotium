@@ -155,8 +155,14 @@ static func check_mark(canvas: CanvasItem, center: Vector2, size := 0.55) -> voi
 
 
 ## A small mark on a ball that tells a special paper apart from plain paper.
+static func under_mark(canvas: CanvasItem, center: Vector2, radius: float, special: String) -> void:
+	if special == "Carbon Paper":
+		Ink.picture(canvas, "mark_carbon", center, radius / 50.0)
+
+
 static func paper_mark(canvas: CanvasItem, center: Vector2, radius: float, special: String) -> void:
 	match special:
+		"Origami Frog": Ink.picture(canvas, "mark_frog", center, radius / 50.0)
 		"Receipt": Ink.picture(canvas, "mark_receipt", center + Vector2(radius, -radius) * 0.66)  # A torn till slip.
 		"Bubble Wrap":
 			for i in 10:  # Bubbles all the way round.

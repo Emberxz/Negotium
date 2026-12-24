@@ -1,12 +1,17 @@
 class_name Collection
 ## The Hall of fame: every item, boss, title and award, and which ones you've found.
-## Real unlocks are one list of ids in the save ("award:clean"), so new unlocks only need new
-## entries. Items and bosses all count as found, titles count once you've reached them, and awards once earned (see Awards).
+## Real unlocks are one list of ids in the save ("award:clean", "item:Yo-yo"), so new unlocks only need new
+## entries. Bosses and items without a goal always count as found, items with one once their award's mail has been opened
+## (see InterOfficeMail), titles once you've reached them, and awards once earned (see Awards).
 
 const SECTION := "collection"
-const TABS := ["Items", "Bosses", "Titles", "Pairs", "Awards"]
+const ITEM := "item:"  # Before an item's title.
+const TABS := ["Desk", "Paper", "Perks", "Bosses", "Titles", "Pairs", "Awards"]
+
+const TAB_OF := {"Desk item": "Desk", "Special paper": "Paper", "Memo": "Paper", "Training": "Perks", "Office upgrade": "Perks"}
 
 static var _listed := {}  # Each tab's entries once they've been asked for. They never change.
+static var _goals := {}  # Each item's goal by title, for the same reason.
 
 
 ## Every entry on a tab, in order, as {id, name, kind, about, item}. Item is null for titles and awards.
@@ -19,9 +24,11 @@ static func entries(tab: String) -> Array:
 static func _list(tab: String) -> Array:
 	var list := []
 	match tab:
-		"Items":
+		"Desk", "Paper", "Perks":
 			for item in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
-				list.append({id = "item:" + item.title, name = item.title, kind = item.kind, about = item.about, item = item})
+				if TAB_OF[item.kind] != tab:
+					continue
+				list.append({id = ITEM + item.title, name = item.title, kind = item.kind, about = item.about, item = item})
 		"Bosses":
 			for boss in Catalog.new_items(Catalog.BOSSES):
 				list.append({id = "boss:" + boss.title, name = boss.title, kind = "Boss", about = boss.about, item = boss})
@@ -43,11 +50,28 @@ static func _list(tab: String) -> Array:
 static func found(id: String, have := unlocked()) -> bool:
 	if id in have:
 		return true
-	if id.begins_with("item:") or id.begins_with("boss:"):
-		return true  # Everything in the game today counts as found.
+	if id.begins_with(ITEM):
+		return goal_of(id.trim_prefix(ITEM)) == ""
+	if id.begins_with("boss:"):
+		return true
 	if id.begins_with("title:"):
 		return Career.TITLES.find(id.trim_prefix("title:")) <= Career.highest()
 	return false
+
+
+## The award that unlocks this item, or "" if everyone has it.
+static func goal_of(title: String) -> String:
+	if _goals.is_empty():
+		for item in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
+			_goals[item.title] = item.goal
+	return _goals.get(title, "")
+
+
+## The title of the item this award unlocks, or "".
+static func prize_of(award: String) -> String:
+	goal_of("")
+	var title = _goals.find_key(award)
+	return title if title else ""
 
 
 static func found_count() -> int:

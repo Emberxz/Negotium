@@ -6,6 +6,7 @@ extends RefCounted
 var title := ""
 var kind := ""  # "Desk item", "Memo", "Special paper", "Training", "Office upgrade", or "Boss".
 var about := ""  # One short line saying what it does, shown in the drawer.
+var goal := ""  # The award that unlocks it (see Awards). "" means everyone has it from the start.
 var level := 1  # Only Training uses this. Taking a course again raises its level.
 var today := {}  # Counts for "every Nth" effects. The game clears them every morning, so they never carry over.
 
@@ -33,6 +34,16 @@ func on_throw(_game: Game) -> void:
 
 ## A thrown paper went into the bin and became this ball.
 func on_land(_game: Game, _ball: Ball) -> void:
+	pass
+
+
+## A thrown paper missed the bin. paper holds its number and special.
+func on_miss(_game: Game, _paper: Dictionary) -> void:
+	pass
+
+
+## The day is over and its quota met, with the balls still in the bin.
+func on_day_end(_game: Game) -> void:
 	pass
 
 
@@ -114,6 +125,11 @@ func desk_items_off() -> int:
 ## Bosses only: whether something covers the bin right now, so paper bounces off.
 func bin_closed() -> bool:
 	return false
+
+
+## Memos only: why it can't be used right now, or "" if it can.
+func refused(_game: Game) -> String:
+	return ""
 
 
 ## Memos only: what happens when you tap it. A memo is used up after this.
