@@ -307,7 +307,8 @@ func _draw_hallway() -> void:
 	if not waiting.is_empty():
 		var day: int = waiting.day
 		var words := "Week %d %s is waiting" % [day / Game.DAYS.size() + 1, Game.DAYS[day % Game.DAYS.size()].left(3)]
-		Ink.shout(self, words, Vector2(NEW_RUN.get_center().x, NEW_RUN.position.y - 36), 30, Ink.RED, 3)
+		Ink.shout(self, words, Vector2(NEW_RUN.get_center().x, NEW_RUN.position.y - 36),
+				Doodle.fitting_size(words, 30, NEW_RUN.size.x - 10), Ink.RED, 3)  # Clear of the ball by the bin and the cat.
 		Ink.button(self, NEW_RUN, "or start a new run", 29, Color.WHITE, 6)
 
 
