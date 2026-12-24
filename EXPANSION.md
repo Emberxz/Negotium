@@ -1,15 +1,14 @@
-# Expansion menu
+# What the expansion added
 
-Everything added on the `claude/game-expansion-bbd511` branch, one entry per idea, so you can take all of it or only the parts you like. Nothing on `main` was changed.
+Everything added in December 2026, one entry per idea. All of it is in the game.
 
-- "Needs" lists the entries a change can't work without. Pick those first. Commits are listed in the order to pick them, and picking a few out of order may still need a small merge by hand in `game/main.gd`.
-- After picking, run `tests/run_all.sh`. It imports new files first, then runs every test.
+- "Needs" lists the entries a change can't work without, in case one is ever taken out.
 - Ratings are my own opinion of how much each one adds to the game, out of 10.
 - Screenshots are in `test_screenshots/showcase/`, named after the entries.
 
 ## Balance
 
-The new items make you stronger, so the quotas for weeks 2 to 4 went up: Mondays are now 50, 190, 620 and 1,750, and were 50, 150, 400 and 900. If you take only the looks and sounds, leave this commit out. If you take most of the new items, take it too.
+The new items make you stronger, so the quotas for weeks 2 to 4 went up: Mondays are now 50, 190, 620 and 1,750, and were 50, 150, 400 and 900.
 Commit: `fa677a0`. Needs: new items, supply closet, pairs, events, side projects.
 
 | Bot runs | Before | Now |
@@ -127,7 +126,7 @@ These are safe to take on their own.
 
 | Commit | What it fixes |
 |---|---|
-| `63a9443` | Gear and Wild are never the first paper (from another branch of yours) |
+| `63a9443` | Gear and Wild are never the first paper |
 | `b5bb725` | Far less drawing work when nothing moves, which helps phones |
 | `1f3cf53` | Visiting the hallway after the last throw ended the day |
 | `0b920f7` | A Rush Order paper in the air could be cut off, and lost runs kept scoring |

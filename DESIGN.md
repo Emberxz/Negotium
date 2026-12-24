@@ -453,9 +453,9 @@ Locked Dec 18, 2026: the game opens in a hallway outside your office door, drawn
 - Tap the door, or swipe down on it, to clock in. The door squashes for a moment, then the job title clipboard opens and the run starts.
 - The plaques on the left wall are the Hall of fame. The thermostat on the right wall opens the settings. It is a metal dial with a gear in the middle, so it plainly reads as settings. It beat a dial showing 72° and a digital wall box. The doormat, plant and crumpled ball are only decoration.
 - The note at the end of a run has a link back to the hallway, under "Tap to pick a title".
-- Mid-run, the bottom-left corner of the notebook page is peeled up, with "hallway" written on the desk under it. The user picked this so the game feels like it's all played on a notepad at work. It beat an EXIT door, a "back in 5" door hanger and a lunch clock, and moved from the bottom right to the bottom left. Tapping the corner asks "Head to the hallway?" first, so a stray tap can't pull you out. "go" opens the hallway over the run, which waits paused. Clocking in from the door then carries on with the same run instead of starting a new one. Closing the app still loses a paused run. The corner only shows while you're throwing, not on the title clipboard, a boss memo or the end-of-day drawer.
+- Mid-run, the bottom-left corner of the notebook page is peeled up, with "hallway" written on the desk under it. The user picked this so the game feels like it's all played on a notepad at work. It beat an EXIT door, a "back in 5" door hanger and a lunch clock, and moved from the bottom right to the bottom left. Tapping the corner asks "Head to the hallway?" first, so a stray tap can't pull you out. "go" opens the hallway over the run, which waits paused. Clocking in from the door then carries on with the same run instead of starting a new one. Closing the app goes back to that morning's save. The corner only shows while you're throwing, not on the title clipboard, a boss memo or the end-of-day drawer.
 
-Settings is a "Building maintenance" clipboard with three light switches: Sound, Music and Vibration. A switch flipped up is on. They are saved, but none of them does anything yet, because the game has no sound or vibration. The user removed a Left-handed switch. An old save that still has it loads fine and just ignores it. A red fire alarm resets the save after an "Are you sure?" note. It forgets everything you've earned or started: titles, finds, awards, your bin, the tips you've seen and any run in progress. It keeps your switches, and today's daily stays used. A sticky note holds the credits, including "Gear idea -AW".
+Settings is a "Building maintenance" clipboard with three light switches: Sound, Music and Vibration. A switch flipped up is on. All three work, and they are saved. The user removed a Left-handed switch. An old save that still has it loads fine and just ignores it. A red fire alarm resets the save after an "Are you sure?" note. It forgets everything you've earned or started: titles, finds, awards, your bin, the tips you've seen and any run in progress. It keeps your switches, and today's daily stays used. A sticky note holds the credits, including "Gear idea -AW".
 
 The Hall of fame has tabs for Items, Bosses, Titles and Secrets, with a count like "49 of 57 found". Each thing is a picture frame. A found frame shows its drawing and opens its description when tapped. A title you haven't reached is gray with a padlock, and a secret stays covered with a "?". For now everything in the game counts as found, titles count up to your best, and the 4 secrets are placeholders. Real unlocks are saved as one list, so new unlocks and achievements only need new entries.
 
@@ -492,9 +492,9 @@ Run it with `godot --headless --fixed-fps 60 --path . -s tests/sim.gd -- 10 0.7`
 
 Why: every number in this doc is marked "to tune by playing", and playing by hand is slow. The bot uses its own save file, so it never touches your real job titles.
 
-## Proposals on the expansion branch
+## The December 2026 expansion
 
-Nothing in this part is locked. It describes what was built on the `claude/game-expansion-bbd511` branch in December 2026, so each idea can be kept or dropped. `EXPANSION.md` lists every change with its commit, what it needs, and an honest rating. Anything that gets picked should move up into the locked decisions.
+Locked Dec 23, 2026: the whole expansion went into the game, after the user played it. Where this part disagrees with a decision above, this part is newer. `EXPANSION.md` lists every change with its commit.
 
 ### Paper clips and the supply closet
 
@@ -587,7 +587,7 @@ Why: the drawer is always a gift. An event is the one moment in the week with a 
 
 ### The notepad look
 
-Proposed on the `claude/notepad-look` branch, which starts from the expansion branch. The user picked ballpoint hatching from three mockups in December 2026, after turning down a cut paper version as "way too much".
+Locked Dec 23, 2026, together with the expansion. The user picked ballpoint hatching from three mockups in December 2026, after turning down a cut paper version as "way too much".
 
 - The game looks like someone bored at work drew it on their notepad. Every mark has to be possible with a pen, a pencil or something else on an office desk.
 - Shading is hatching, and color is highlighter or colored pen. There are no painted rooms or shiny balls.
@@ -612,7 +612,7 @@ You get one try a day, and starting it uses it up. An unfinished one waits in th
 
 ### Carrying on after closing the app
 
-Section 26 says closing the app loses a paused run. On this branch the run is saved every morning, and the hallway offers to carry on from that morning or start a new one. The papers dealt are saved too, so closing the app isn't a way to re-shuffle a bad day.
+The run is saved every morning, and the hallway offers to carry on from that morning or start a new one. The papers dealt are saved too, so closing the app isn't a way to re-shuffle a bad day.
 
 ### Quotas
 
@@ -626,7 +626,7 @@ The new items, clips, events and side projects make you stronger, so the later w
 | 55, 200, 700, 2,100 | 13 of 36 (36%) | |
 | 60, 220, 800, 2,700 | 7 of 36 (19%) | |
 
-The bot won 44 of 90 runs (49%) before any of this. Over 120 runs of the finished branch it won 66 (55%), so Intern is about as hard as it was.
+The bot won 44 of 90 runs (49%) before any of this. Over 120 runs of the finished expansion it won 66 (55%), so Intern is about as hard as it was.
 
 Aiming better doesn't win the bot more runs: it won 58% at skill 0.4 and 52% at 1.0. With random throws and random picks together it won 0 of 30, where the old game let it win 4 of 24. The bot never sets up chains on purpose, so how much a person gains from aiming still needs play testing.
 
