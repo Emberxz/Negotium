@@ -10,37 +10,43 @@ extends Node2D
 const DAY := 1  # Tuesday.
 const LOTTERY_PRICE := 3
 const LOTTERY_PRIZE := 9
+const GARY_PRICE := 1
+const GARY_PRIZE := 3
 const COFFEE_PRICE := 4
 const BET_NUMBER := 16
 const BET_WIN := 6
 const BET_LOSS := 3
+const SMALL_BET_NUMBER := 8
+const SMALL_BET_WIN := 2
+const SMALL_BET_LOSS := 1
 const OVERTIME_QUOTA := 1.3
+const LOST_FORM_QUOTA := 0.9
 const SWAP_CHOICES := 3
 # Every event: what's said, the two buttons, and what someone calls out about it.
 const EVENTS := {
 	"shift": {text = "Dana needs someone to cover a shift. Dana has \"a thing\".", says = "pleeease?",
-			prop = "rota", a = "Cover it: 3 fewer papers tomorrow, +6 paper clips", b = "Also have a thing"},
+			prop = "rota", a = "Cover it: 3 fewer papers tomorrow, +6 paper clips", b = "Also have a thing: +1 paper tomorrow"},
 	"cake": {text = "There's cake in the break room. Nobody knows whose birthday it is.", says = "cake!",
 			prop = "cake", a = "Eat it here: +1 Synergy tomorrow, but 2 papers are blank", b = "Take a slice home: +2 paper clips"},
 	"printer": {text = "The printer says it's jammed in tray 3. There is no tray 3.", says = "help",
-			prop = "printer", a = "Fix it: +4 papers tomorrow, and a junk scrap in the bin", b = "Look busy and walk on"},
+			prop = "printer", a = "Fix it: +4 papers tomorrow, and a junk scrap in the bin", b = "Look busy and walk on: +2 paper clips"},
 	"lottery": {text = "Office lottery. Gary swears it isn't rigged. Gary won last week.", says = "you in?",
-			prop = "ticket", a = "Pay 3 paper clips: half the time you win 9", b = "Keep your clips"},
+			prop = "ticket", a = "Pay 3 paper clips: half the time you win 9", b = "Back Gary instead: pay 1 paper clip, half the time you get 3"},
 	"swap": {text = "Facilities wants you to swap desks. Something always goes missing.", says = "sorry",
-			prop = "desks", a = "Swap: lose a random desk item, pick 1 of 3 new ones", b = "Chain yourself to your desk"},
+			prop = "desks", a = "Swap: lose a random desk item, pick 1 of 3 new ones", b = "Chain yourself to your desk: +0.5 Synergy tomorrow"},
 	"bet": {text = "Kim bets you can't make a 16 tomorrow. Kim has a spreadsheet about it.", says = "bet?",
-			prop = "spreadsheet", a = "Take the bet: make a 16 and win 6 paper clips, or lose 3", b = "Decline, with dignity"},
+			prop = "spreadsheet", a = "Take the bet: make a 16 and win 6 paper clips, or lose 3", b = "Haggle it down: make an 8 and win 2 paper clips, or lose 1"},
 	"overtime": {text = "An overtime form lands on your desk. The fine print is longer than the form.",
 			says = "sign here", prop = "form", a = "Sign: tomorrow's quota +30%, then take 2 from the drawer",
-			b = "Lose the form"},
+			b = "Lose the form: tomorrow's quota is 10% lower"},
 	"cabinet": {text = "You pry open an old filing cabinet. It smells like 1994.", says = "ew",
 			prop = "cabinet", a = "Dig in the back: a random special paper", b = "Empty the tray: +3 paper clips"},
 	"intern": {text = "The intern wants to practice shredding. On something real.", says = "can I?",
-			prop = "shredder", a = "Hand over your oldest memo: +5 paper clips", b = "Absolutely not"},
+			prop = "shredder", a = "Hand over your oldest memo: +5 paper clips", b = "Practice on your stack: 2 blank papers tomorrow, +3 paper clips"},
 	"coffee": {text = "It's your turn for the coffee run. They remember.", says = "oat milk",
-			prop = "cups", a = "Pay 4 paper clips: +1 Synergy tomorrow", b = "Hide in the stairwell"},
+			prop = "cups", a = "Pay 4 paper clips: +1 Synergy tomorrow", b = "Make it from the jar: half the time +1 Synergy tomorrow, or 2 blank papers"},
 	"video": {text = "HR needs a face for a safety video. Yours is nearby.", says = "action!",
-			prop = "camera", a = "Star in it: 2 fewer papers tomorrow, +1 level of a random Training", b = "Duck"},
+			prop = "camera", a = "Star in it: 2 fewer papers tomorrow, +1 level of a random Training", b = "Duck: half the time +3 paper clips, or you're in it anyway for 1 fewer paper"},
 }
 
 const CARD := Rect2(50, 100, 620, 1070)
@@ -55,7 +61,7 @@ const SLIP_SPOT := Vector2(322, 916)
 
 var game: Game
 var used: Array = []  # Ids of events already seen this run.
-var pending := {}  # What the last choice does tomorrow: papers, blanks, scraps, synergy, quota, picks, bet, note.
+var pending := {}  # What the last choice does tomorrow: papers, blanks, scraps, synergy, quota, picks, bet, win, loss, note.
 var today := {}  # The same, once tomorrow has come. "won" is set when the bet's number is made.
 var picks := 0  # Extra things still to take from this drawer.
 var step := ""  # "choose", "pick" (swapping desks), or "done" (showing what happened).
@@ -131,7 +137,8 @@ func _settle_day() -> void:
 		return
 	# A number made some other way (a Promotion Letter) counts too, if it's still in the bin.
 	var won: bool = today.has("won") or game.get_balls().any(func(ball): return ball.number >= today.bet and not ball.junk)
-	var clips := BET_WIN if won else -mini(BET_LOSS, game.clips)
+	# A save from before the small bet has no win or loss in it.
+	var clips: int = today.get("win", BET_WIN) if won else -mini(today.get("loss", BET_LOSS), game.clips)
 	game.clips += clips
 	game._add_effect("Bet %s %+d clips" % ["won!" if won else "lost.", clips], Vector2(360, 300), Doodle.RED_PEN)
 	today.erase("bet")
@@ -203,23 +210,38 @@ func choose(a: bool) -> void:
 		["shift", true]:
 			pending = {papers = -3, note = "Covering for Dana: 3 fewer papers"}
 			game.clips += 6
+		["shift", false]:
+			pending = {papers = 1, note = "Your thing: +1 paper"}
 		["cake", true]:
 			pending = {synergy = 1.0, blanks = 2, note = "Cake: +1 Synergy, 2 blank papers"}
 		["cake", false]:
 			game.clips += 2
 		["printer", true]:
 			pending = {papers = 4, scraps = 1, note = "Fixed the printer: +4 papers, 1 scrap"}
+		["printer", false]:
+			game.clips += 2
 		["lottery", true]:
 			var won := randf() < 0.5
 			game.clips += (LOTTERY_PRIZE if won else 0) - LOTTERY_PRICE
 			note = "You won %d paper clips. Gary is furious." % LOTTERY_PRIZE if won else "Nothing. Gary won again."
+		["lottery", false]:
+			var won := randf() < 0.5
+			game.clips += (GARY_PRIZE if won else 0) - GARY_PRICE
+			note = "Gary won again. So did you: %d paper clips." % GARY_PRIZE if won else "Gary lost. Of all the days."
 		["swap", true]:
 			_swap_desks()
 			return
+		["swap", false]:
+			pending = {synergy = 0.5, note = "Chained to desk: +0.5 Synergy"}
 		["bet", true]:
-			pending = {bet = BET_NUMBER, note = "Bet with Kim: make a %d" % BET_NUMBER}
+			pending = {bet = BET_NUMBER, win = BET_WIN, loss = BET_LOSS, note = "Bet with Kim: make a %d" % BET_NUMBER}
+		["bet", false]:
+			pending = {bet = SMALL_BET_NUMBER, win = SMALL_BET_WIN, loss = SMALL_BET_LOSS,
+					note = "Haggled with Kim: make an %d" % SMALL_BET_NUMBER}
 		["overtime", true]:
 			pending = {quota = OVERTIME_QUOTA, picks = 1, note = "Overtime: quota +30%, take 2 after"}
+		["overtime", false]:
+			pending = {quota = LOST_FORM_QUOTA, note = "Lost the form: quota -10%"}
 		["cabinet", true]:
 			var paper: Item = Catalog.new_items().filter(func(item): return item.kind == "Special paper").pick_random()
 			game.take(paper)
@@ -229,9 +251,19 @@ func choose(a: bool) -> void:
 		["intern", true]:
 			game.memos.remove_at(0)
 			game.clips += 5
+		["intern", false]:
+			pending = {blanks = 2, note = "Intern practiced: 2 blank papers"}
+			game.clips += 3
 		["coffee", true]:
 			game.clips -= COFFEE_PRICE
 			pending = {synergy = 1.0, note = "Good coffee: +1 Synergy"}
+		["coffee", false]:
+			if randf() < 0.5:
+				pending = {synergy = 1.0, note = "Jar coffee worked: +1 Synergy"}
+				note = "Nobody can tell. Don't tell them."
+			else:
+				pending = {blanks = 2, note = "Jar coffee: 2 blank papers"}
+				note = "That was not coffee. They know."
 		["video", true]:
 			var course: Item = Catalog.new_items().filter(func(item): return item.kind == "Training").pick_random()
 			var owned := game.courses.filter(func(each): return each.title == course.title)
@@ -239,6 +271,13 @@ func choose(a: bool) -> void:
 			game.take(course)
 			pending = {papers = -2, note = "Filming: 2 fewer papers"}
 			note = "You picked up %s, level %d." % [course.title, course.level]
+		["video", false]:
+			if randf() < 0.5:
+				game.clips += 3
+				note = "Clean getaway. 3 paper clips under the desk."
+			else:
+				pending = {papers = -1, note = "In the video anyway: 1 fewer paper"}
+				note = "You ducked into frame. Great take."
 	if note == "":
 		leave()
 		return
