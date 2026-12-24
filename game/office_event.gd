@@ -43,12 +43,13 @@ const EVENTS := {
 			prop = "camera", a = "Star in it: 2 fewer papers tomorrow, +1 level of a random Training", b = "Duck"},
 }
 
-const CARD := Rect2(50, 140, 620, 940)
-const FEET := Vector2(300, 540)
-const BUTTON_A := Rect2(90, 760, 540, 130)
-const BUTTON_B := Rect2(90, 915, 540, 110)
-const PICK_TOP := 660.0
-const SLIP_SPOT := Vector2(360, 916)
+const CARD := Rect2(50, 100, 620, 1070)
+const FEET := Vector2(262, 552)
+const FIGURE_SIZE := 1.4
+const BUTTON_A := Rect2(86, 830, 548, 140)
+const BUTTON_B := Rect2(86, 1000, 548, 124)
+const PICK_TOP := 770.0
+const SLIP_SPOT := Vector2(322, 916)
 
 var game: Game
 var used: Array = []  # Ids of events already seen this run.
@@ -84,6 +85,7 @@ func _init(owner_game: Game) -> void:
 	z_index = 2
 	visible = false
 	figure.position = FEET
+	figure.scale = Vector2.ONE * FIGURE_SIZE
 	add_child(figure)
 	slip.draw.connect(_draw_slip)
 	game.add_child(slip)
@@ -297,7 +299,7 @@ func _desk_item(title: String) -> Item:
 
 
 func _pick_rect(index: int) -> Rect2:
-	return Rect2(360 - (SWAP_CHOICES * 196 - 8) / 2.0 + index * 196, PICK_TOP, 188, 300)
+	return Rect2(360 - (SWAP_CHOICES * 202 - 8) / 2.0 + index * 202, PICK_TOP, 194, 320)
 
 
 func _unhandled_input(input: InputEvent) -> void:
@@ -330,140 +332,32 @@ func tap(spot: Vector2) -> void:
 func _draw() -> void:
 	draw_rect(Page.BEYOND, Doodle.PAPER)
 	Doodle.notebook_page(self)
-	draw_rect(Rect2(CARD.position + Vector2(6, 8), CARD.size), Doodle.SHADOW)
-	draw_rect(CARD, Color.WHITE)
-	draw_rect(CARD, Doodle.INK, false, 2.5)
-	draw_line(CARD.position + Vector2(0, 90), CARD.position + Vector2(CARD.size.x, 90), Doodle.MARGIN_LINE, 2.0)
-	Doodle.text(self, "A coworker drops by", CARD.position + Vector2(CARD.size.x / 2, 48), 38, Doodle.INK)
-	Doodle.line(self, Vector2(150, FEET.y + 2), Vector2(570, FEET.y + 2), Doodle.PENCIL, 2.0, 5)
-	_draw_prop(EVENTS[event].prop, Vector2(450, FEET.y - 62))
+	Ink.sheet(self, CARD, Color.WHITE, 11, Ink.DARK, 4.0, 16.0)
+	Ink.line(self, CARD.position + Vector2(4, 96), CARD.position + Vector2(CARD.size.x - 4, 96), Color(Ink.RED, 0.7), 2.6, 5)
+	Ink.words(self, "A coworker drops by", CARD.position + Vector2(CARD.size.x / 2, 50), 48, Ink.DARK, 5)
+	Ink.line(self, Vector2(130, FEET.y + 3), Vector2(590, FEET.y + 3), Ink.GRAPHITE, 2.6, 5)
+	Ink.picture(self, "prop " + EVENTS[event].prop, Vector2(480, FEET.y - 90), 1.4)
 
 	var words: String = EVENTS[event].text if step == "choose" else result
-	draw_multiline_string(Doodle.font(), Vector2(90, 600), words, HORIZONTAL_ALIGNMENT_CENTER, 540, 28, -1, Doodle.INK)
+	Ink.fit_words(self, words, Rect2(80, 584, 560, 160 if step == "choose" else 110), 36, 26, Ink.DARK, 1)
 	if step == "pick":
-		Doodle.text(self, "Pick one for your new desk", Vector2(360, PICK_TOP - 22), 22, Doodle.PENCIL)
+		Ink.words(self, "Pick one for your new desk", Vector2(360, PICK_TOP - 26), 28, Ink.BLUE, 1)
 		for i in choices.size():
 			var item := _desk_item(choices[i])
-			DrawerCards.draw(self, _pick_rect(i), item, item.kind, item.goes_with(game.owned_items()), Vector2.ZERO, i)
+			DrawerCards.draw(self, _pick_rect(i), item, item.kind, item.goes_with(game.owned_items()), i)
 		return
-	Closet.draw_clip(self, Vector2(268, 728), 0.9)
-	Doodle.text(self, "you have %d" % game.clips, Vector2(360, 728), 22, Doodle.PENCIL)
+	Closet.draw_clip(self, Vector2(272, 782), 1.0)
+	Ink.write(self, "you have %d" % game.clips, Vector2(296, 792), 28, Ink.BLUE, 1)
 	if step == "choose":
-		_draw_button(BUTTON_A, EVENTS[event].a, Doodle.HIGHLIGHTERS[1])
-		_draw_button(BUTTON_B, EVENTS[event].b, Color.WHITE)
+		_draw_button(BUTTON_A, EVENTS[event].a, Ink.YELLOW, 3)
+		_draw_button(BUTTON_B, EVENTS[event].b, Color.WHITE, 8)
 	else:
-		_draw_button(BUTTON_B, "Back to work", Doodle.HIGHLIGHTERS[1])
+		_draw_button(BUTTON_B, "Back to work", Ink.GREEN, 3)
 
 
-func _draw_button(box: Rect2, words: String, fill: Color) -> void:
-	draw_rect(Rect2(box.position + Vector2(4, 5), box.size), Doodle.SHADOW)
-	draw_rect(box, fill)
-	draw_rect(box, Doodle.INK, false, 2.5)
-	var font := Doodle.font()
-	var tall := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 30, 26).y
-	draw_multiline_string(font, box.position + Vector2(15, (box.size.y - tall) / 2.0 + font.get_ascent(26)), words,
-			HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 30, 26, -1, Doodle.INK)
-
-
-## What the coworker is pointing at.
-func _draw_prop(prop: String, spot: Vector2) -> void:
-	match prop:
-		"cake":
-			var slice := PackedVector2Array([spot + Vector2(-55, 20), spot + Vector2(55, -5), spot + Vector2(55, 55), spot + Vector2(-55, 55)])
-			draw_colored_polygon(slice, Color("fff3d1"))
-			draw_line(spot + Vector2(-55, 20), spot + Vector2(55, -5), Doodle.HIGHLIGHTERS[2], 14.0)
-			draw_line(spot + Vector2(-55, 40), spot + Vector2(55, 25), Doodle.HIGHLIGHTERS[2], 7.0)
-			slice.append(slice[0])
-			draw_polyline(slice, Doodle.INK, 3.0, true)
-			draw_line(spot + Vector2(20, -5), spot + Vector2(20, -38), Doodle.INK, 5.0)  # One candle.
-			draw_circle(spot + Vector2(20, -46), 7, Doodle.HIGHLIGHTERS[5])
-		"ticket":
-			var ticket := Rect2(spot + Vector2(-60, -5), Vector2(120, 62))
-			draw_rect(ticket, Doodle.HIGHLIGHTERS[1])
-			draw_rect(ticket, Doodle.INK, false, 2.5)
-			draw_dashed_line(ticket.position + Vector2(30, 0), ticket.position + Vector2(30, 62), Doodle.INK, 2.0, 5.0)
-			Doodle.text(self, "No. 7", ticket.get_center() + Vector2(14, 0), 26, Doodle.INK)
-		"cabinet":
-			for i in 3:
-				var drawer := Rect2(spot + Vector2(-42, -58 + i * 40), Vector2(84, 40))
-				draw_rect(drawer, Color("e4e8ef"))
-				draw_rect(drawer, Doodle.INK, false, 2.5)
-				draw_line(drawer.get_center() + Vector2(-12, 0), drawer.get_center() + Vector2(12, 0), Doodle.INK, 4.0)
-		"rota":  # The shift list, with one name circled.
-			_draw_sheet(Rect2(spot + Vector2(-56, -66), Vector2(112, 128)))
-			Doodle.text(self, "SHIFTS", spot + Vector2(0, -48), 20, Doodle.INK)
-			for i in 3:
-				Doodle.text(self, ["Lee", "Dana", "Sam"][i], spot + Vector2(0, -20 + i * 34), 20, Doodle.INK)
-			Doodle.circle(self, spot + Vector2(0, 14), 23, Doodle.RED_PEN, 2.5, 3)
-		"printer":
-			DeskDoodles.desk_item(self, "Copy Machine", spot, 124, 8)
-			var screen := Rect2(spot + Vector2(-82, -112), Vector2(164, 36))
-			_draw_sheet(screen)
-			Doodle.text(self, "JAM: TRAY 3", screen.get_center(), 17, Doodle.RED_PEN)
-		"desks":  # Two desks trading places.
-			for x in [-62.0, 22.0]:
-				var top := Rect2(spot + Vector2(x, 16), Vector2(62, 10))
-				draw_rect(top, Color("e6d2ae"))
-				draw_rect(top, Doodle.INK, false, 2.5)
-				for leg in [6.0, 56.0]:
-					draw_line(top.position + Vector2(leg, 10), top.position + Vector2(leg, 46), Doodle.INK, 3.0)
-			for way in [1.0, -1.0]:
-				var middle := spot + Vector2(10, -26)
-				draw_arc(middle, 40, PI * (1.15 if way > 0 else 0.15), PI * (1.85 if way > 0 else 0.85), 16, Doodle.RED_PEN, 3.0, true)
-				var tip := middle + Vector2.from_angle(PI * (1.85 if way > 0 else 0.85)) * 40
-				draw_colored_polygon(PackedVector2Array([tip + Vector2(10, 8) * way, tip + Vector2(-9, 2) * way, tip + Vector2(3, -10) * way]),
-						Doodle.RED_PEN)
-		"spreadsheet":
-			var sheet := Rect2(spot + Vector2(-64, -50), Vector2(128, 108))
-			_draw_sheet(sheet)
-			draw_rect(Rect2(sheet.position, Vector2(128, 24)), Doodle.HIGHLIGHTERS[3])
-			for i in range(1, 4):
-				draw_line(sheet.position + Vector2(0, i * 27), sheet.position + Vector2(128, i * 27), Doodle.PENCIL, 1.5)
-				draw_line(sheet.position + Vector2(i * 32, 0), sheet.position + Vector2(i * 32, 108), Doodle.PENCIL, 1.5)
-			draw_rect(sheet, Doodle.INK, false, 2.5)
-			Doodle.text(self, "%d?" % BET_NUMBER, sheet.get_center() + Vector2(16, 14), 34, Doodle.RED_PEN)
-		"form":  # Longer than it has any right to be, curling onto the floor.
-			_draw_sheet(Rect2(spot + Vector2(-40, -92), Vector2(80, 154)))
-			for i in 9:
-				draw_line(spot + Vector2(-30, -74 + i * 12), spot + Vector2(30 - (i % 3) * 10, -74 + i * 12), Doodle.PENCIL, 2.0)
-			draw_line(spot + Vector2(-24, 46), spot + Vector2(30, 46), Doodle.INK, 2.0)
-			Doodle.text(self, "x", spot + Vector2(-28, 36), 20, Doodle.RED_PEN)
-			draw_arc(spot + Vector2(52, 50), 12, -PI * 0.5, PI, 14, Doodle.INK, 2.5, true)
-			draw_line(spot + Vector2(40, 62), spot + Vector2(52, 62), Doodle.INK, 2.5)
-		"shredder":  # A memo already on its way in.
-			_draw_sheet(Rect2(spot + Vector2(-28, -96), Vector2(56, 60)))
-			Doodle.text(self, "MEMO", spot + Vector2(0, -74), 17, Doodle.RED_PEN)
-			DeskDoodles.desk_item(self, "Paper Shredder", spot, 124, 8)
-		"cups":  # The whole team's order in one tray.
-			for i in 3:
-				var at := spot + Vector2(-44 + i * 44, 0)
-				var cup := PackedVector2Array([at + Vector2(-18, -30), at + Vector2(18, -30), at + Vector2(13, 34), at + Vector2(-13, 34)])
-				draw_colored_polygon(cup, Color.WHITE)
-				cup.append(cup[0])
-				draw_polyline(cup, Doodle.INK, 2.5, true)
-				draw_rect(Rect2(at + Vector2(-21, -40), Vector2(42, 10)), Doodle.INK)
-				Doodle.text(self, ["KIM", "OAT", "?"][i], at + Vector2(0, -6), 15, Doodle.INK)
-			var tray := Rect2(spot + Vector2(-70, 24), Vector2(140, 30))
-			draw_rect(tray, Bins.CARD)
-			draw_rect(tray, Doodle.INK, false, 2.5)
-		"camera":  # On a tripod, recording.
-			for x in [-30.0, 0.0, 30.0]:
-				draw_line(spot + Vector2(0, -4), spot + Vector2(x, 62), Doodle.INK, 3.0, true)
-			var body := Rect2(spot + Vector2(-42, -58), Vector2(84, 54))
-			draw_rect(body, Color("d5dbe6"))
-			draw_rect(body, Doodle.INK, false, 2.5)
-			var lens := PackedVector2Array([body.position + Vector2(0, 14), body.position + Vector2(-28, 2),
-					body.position + Vector2(-28, 52), body.position + Vector2(0, 40)])
-			draw_colored_polygon(lens, Doodle.PENCIL)
-			lens.append(lens[0])
-			draw_polyline(lens, Doodle.INK, 2.5, true)
-			draw_circle(body.position + Vector2(66, 14), 7, Doodle.RED_PEN)
-			Doodle.text(self, "REC", body.position + Vector2(54, 38), 16, Doodle.RED_PEN)
-
-
-func _draw_sheet(box: Rect2) -> void:
-	draw_rect(box, Color.WHITE)
-	draw_rect(box, Doodle.INK, false, 2.5)
+func _draw_button(box: Rect2, words: String, color: Color, seed: int) -> void:
+	Ink.button(self, box, "", 30, color, seed)
+	Ink.fit_words(self, words, box.grow_individual(-16, -8, -16, -8), 38, 24, Ink.DARK, 2)
 
 
 ## A pencil reminder under the bin while yesterday's choice is playing out.
@@ -471,4 +365,4 @@ func _draw_slip() -> void:
 	if not today.has("note") or game.day_over:
 		return
 	var words: String = today.note
-	Doodle.text(slip, words, SLIP_SPOT, Doodle.fitting_size(words, 19, 280), Color("6b6b6b"))
+	Ink.shout(slip, words, SLIP_SPOT, Doodle.fitting_size(words, 25, 370), Ink.GRAPHITE, 1)

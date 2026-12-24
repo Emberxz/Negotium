@@ -1,7 +1,7 @@
 class_name Closet
 extends Node2D
 ## Paper clips and the supply closet. You earn clips for every met quota, and after Thursday's drawer the
-## closet opens: a wooden cupboard where you spend them, sell desk items back, and re-stock the shelves.
+## closet opens: a cupboard where you spend them, sell desk items back, and re-stock the shelves.
 ## The clips themselves are Game.clips. This node only draws when something on it changes.
 
 const EARNED := 3  # Clips for meeting a quota.
@@ -12,20 +12,16 @@ const RESTOCK_PRICE := 2  # Goes up by 1 each time in the same visit.
 const DISCOUNT := 0.75  # Bulk Discount.
 const DESK_STOCK := 2  # Desk items on the top shelf.
 
-const WOOD := Color("e6c999")
-const WOOD_DARK := Color("c9a46c")
-const INSIDE := Color("f3e6cd")
-const TAG := Color("fff3d1")
 const CUPBOARD := Rect2(40, 230, 640, 626)
 const SHELF_SPOTS := [Vector2(200, 310), Vector2(520, 310), Vector2(200, 510), Vector2(520, 510), Vector2(360, 705)]
-const OBJECT_SIZE := 110.0
+const OBJECT_SIZE := 92.0
 const PLANK_BELOW := 84.0  # From an object's middle to the top of the shelf under it.
 const DESK_Y := 965.0
 const DESK_SIZE := 84.0
-const RESTOCK := Rect2(60, 1130, 250, 72)
-const BACK := Rect2(410, 1130, 250, 72)
-const CARD := Rect2(130, 360, 460, 440)
-const CARD_BUTTON := Rect2(250, 696, 220, 66)
+const RESTOCK := Rect2(70, 1140, 270, 78)
+const BACK := Rect2(380, 1140, 270, 78)
+const CARD := Rect2(110, 330, 500, 500)
+const CARD_BUTTON := Rect2(240, 710, 240, 68)
 
 var game: Game
 var earned := 0  # Clips from the day just ended, for the drawer.
@@ -219,40 +215,52 @@ static func draw_count(canvas: CanvasItem, spot: Vector2, count: int) -> void:
 	Ink.write(canvas, str(count), spot + Vector2(22, 11), 32, Ink.DARK, 2)
 
 
-## "+4 clips, 9 saved", at the bottom of the drawer.
+## "+4 clips (9 saved)", at the bottom of the drawer.
 func draw_drawer_note(canvas: CanvasItem, spot: Vector2) -> void:
 	if earned == 0:
 		return
-	draw_clip(canvas, spot, 0.9)
-	Doodle.text(canvas, "+%d clips  (%d saved)" % [earned, game.clips], spot + Vector2(110, 0), 20, Doodle.INK)
+	draw_clip(canvas, spot - Vector2(66, 0), 0.9)
+	Ink.write(canvas, "+%d" % earned, spot + Vector2(-46, 10), 30, Ink.RED, 3)
+	Ink.write(canvas, "you have %d" % game.clips, spot + Vector2(8, 9), 25, Ink.DARK, 1)
 
 
 func _draw() -> void:
 	draw_rect(Page.BEYOND, Doodle.PAPER)  # Solid, so the work page doesn't show through.
 	Doodle.notebook_page(self)
-	Doodle.text(self, "The supply closet", Vector2(360, 62), 46, Doodle.INK)
+	Ink.words(self, "Supply closet", Vector2(330, 54), 58, Ink.DARK, 6)
+	draw_count(self, Vector2(576, 54), game.clips)
 	var friday: Item = game.friday_boss(game.day / Game.DAYS.size())
-	Doodle.text(self, "Friday's boss: " + friday.title, Vector2(360, 114), 24, Doodle.RED_PEN)
-	draw_multiline_string(Doodle.font(), Vector2(80, 148), friday.about.replace("today", "on Friday"), HORIZONTAL_ALIGNMENT_CENTER, 560, 18, 2, Doodle.PENCIL)
-	draw_clip(self, Vector2(262, 200), 1.1)
-	Doodle.text(self, "%d paper clip%s" % [game.clips, "" if game.clips == 1 else "s"], Vector2(378, 200), 28, Doodle.INK)
+	var both: bool = friday is DoubleBoss
+	BossDoodles.face(self, friday.bosses[0].title if both else friday.title, Vector2(116, 150), 32)
+	var name := "Friday: " + friday.title
+	var size := Doodle.fitting_size(name, 30, 500)
+	Ink.write(self, name, Vector2(170, 128), size, Ink.RED, 2)
+	var about := friday.about.replace("today", "on Friday")
+	var about_size := Ink.fit_size(about, Vector2(510, 62), 25, 18)
+	var lines := Ink.wrapped(about, 510, about_size)
+	for i in lines.size():
+		Ink.write(self, lines[i], Vector2(170, 160 + i * about_size * Ink.LINE_GAP), about_size, Ink.BLUE)
 
 	_draw_cupboard()
 	for i in stock.size():
 		_draw_ware(i)
 
-	Doodle.text(self, "Your desk  (tap to sell)", Vector2(360, 892), 22, Doodle.PENCIL)
+	Ink.words(self, "Your desk (tap something to sell it)", Vector2(360, 892), 26, Ink.BLUE, 1)
+	Ink.picture(self, "shelf", Vector2(60, DESK_Y + DESK_SIZE / 2.0 - 12), 1.0, 0.0, Color.WHITE, Vector2(600.0 / 460.0, 1.0))
+	var spacing := _desk_spot(1).x - _desk_spot(0).x
 	for i in game.desk_slots():
 		if i < game.desk_items.size():
 			var title: String = game.desk_items[i].title
 			DeskDoodles.desk_item(self, title, _desk_spot(i), DESK_SIZE, i)
-			Doodle.text(self, title, _desk_spot(i) + Vector2(0, 58 + (i % 2) * 20), Doodle.fitting_size(title, 16, 150), Doodle.INK)
+			Ink.label(self, title, _desk_spot(i) + Vector2(0, 82), spacing - 8, 22, 17)
 		else:
-			Doodle.sticky_note(self, _desk_spot(i), DESK_SIZE - 12, "", i)
+			DeskDoodles.slot(self, _desk_spot(i), DESK_SIZE - 12)
 
-	_draw_button(RESTOCK, "Re-stock  %d" % restock_price(), Color.WHITE, game.clips >= restock_price())
-	draw_clip(self, RESTOCK.position + Vector2(RESTOCK.size.x - 30, 36), 0.8)
-	_draw_button(BACK, "Back to work", Doodle.HIGHLIGHTERS[1], true)
+	var can_restock := game.clips >= restock_price()
+	Ink.button(self, RESTOCK, "", 30, Color.WHITE, 5)
+	Ink.words(self, "Re-stock  %d" % restock_price(), RESTOCK.get_center() - Vector2(18, 0), 34, Ink.DARK if can_restock else Ink.GRAPHITE, 2 if can_restock else 0)
+	draw_clip(self, Vector2(RESTOCK.end.x - 34, RESTOCK.get_center().y), 0.9)
+	Ink.button(self, BACK, "Back to work", 34, Ink.GREEN, 6)
 
 	if picked >= 0:
 		var why := why_not(picked)
@@ -262,28 +270,19 @@ func _draw() -> void:
 		_draw_card(game.desk_items[selling], "", "Sell for %d" % SELL_PRICE, true)
 
 
-## A wooden cupboard with its two doors swung open and three shelves.
+## A cupboard seen from the front, with three shelves. Its corners and the undersides of the shelves are hatched dark.
 func _draw_cupboard() -> void:
-	draw_rect(Rect2(CUPBOARD.position + Vector2(8, 10), CUPBOARD.size), Doodle.SHADOW)
-	draw_rect(CUPBOARD, WOOD)
-	draw_rect(CUPBOARD.grow(-18), INSIDE)
-	_box(CUPBOARD, 201)
-	_box(CUPBOARD.grow(-18), 205)
+	var inside := CUPBOARD.grow(-16)
+	Ink.sheet(self, CUPBOARD, Color.WHITE, 201, Ink.DARK, 4.6, 14.0)
+	Ink.hatch(self, Rect2(inside.position, Vector2(16, inside.size.y)), Color(Ink.BLUE, 0.7))
+	Ink.box(self, inside, Ink.BLUE, 2.8, 205)
 	for y in [SHELF_SPOTS[0].y, SHELF_SPOTS[2].y, SHELF_SPOTS[4].y]:
-		var plank := Rect2(CUPBOARD.position.x + 18, y + PLANK_BELOW, CUPBOARD.size.x - 36, 30)
-		draw_rect(Rect2(plank.position + Vector2(0, plank.size.y), Vector2(plank.size.x, 10)), Doodle.SHADOW)
-		draw_rect(plank, WOOD_DARK)
-		_box(plank, int(y))
-	for x in [CUPBOARD.position.x + 4, CUPBOARD.end.x - 18]:  # Door hinges.
-		for y in [CUPBOARD.position.y + 70, CUPBOARD.end.y - 110]:
-			draw_rect(Rect2(x, y, 14, 40), Color("9aa0a8"))
-			_box(Rect2(x, y, 14, 40), int(x + y))
-
-
-func _box(box: Rect2, seed: int) -> void:
-	var corners := [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
-	for i in 4:
-		Doodle.line(self, corners[i], corners[(i + 1) % 4], Doodle.INK, 2.5, seed + i)
+		var plank := Rect2(inside.position.x, y + PLANK_BELOW, inside.size.x, 32)
+		if plank.end.y < inside.end.y - 20:
+			Ink.hatch(self, Rect2(plank.position + Vector2(0, plank.size.y), Vector2(plank.size.x, 13)), Color(Ink.BLUE, 0.8), "cross")
+		draw_rect(plank, Ink.PAPER)
+		Ink.hatch(self, plank, Color(Ink.BLUE, 0.3))
+		Ink.box(self, plank, Ink.DARK, 3.2, int(y))
 
 
 ## One thing on a shelf, with its name and price tag.
@@ -293,44 +292,37 @@ func _draw_ware(index: int) -> void:
 		return
 	var spot: Vector2 = SHELF_SPOTS[index]
 	if stock[index].sold:
-		Doodle.text(self, "sold", spot + Vector2(0, 30), 26, Doodle.PENCIL)
+		Juice.stamp(self, "SOLD", spot + Vector2(0, 16), -0.12, 0.8, 0.85)
 		return
-	ItemArt.draw(self, item.kind, item.title, spot, OBJECT_SIZE, index)
-	var name := item.title if item.kind != "Training" else "%s lv %d" % [item.title, item.level + (1 if item in game.courses else 0)]
-	var size := Doodle.fitting_size(name, 19, 250)
-	var wide := Doodle.font().get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 14
-	draw_rect(Rect2(spot + Vector2(-wide / 2.0, 58), Vector2(wide, 24)), Color.WHITE)
-	Doodle.text(self, name, spot + Vector2(0, 70), size, Doodle.INK)
-	var tag := Rect2(spot + Vector2(-34, PLANK_BELOW + 1), Vector2(68, 30))
-	draw_rect(tag, TAG)
-	draw_rect(tag, Doodle.INK, false, 1.5)
-	draw_clip(self, tag.position + Vector2(18, 15), 0.65)
-	var price := price_of(item)
-	Doodle.text(self, str(price), tag.position + Vector2(46, 15), 21, Doodle.INK if game.clips >= price else Doodle.RED_PEN)
 	var hint := item.goes_with(game.owned_items())
-	Doodle.text(self, hint, spot + Vector2(0, PLANK_BELOW + 42), Doodle.fitting_size(hint, 16, 280), DrawerCards.hint_color(hint))
-
-
-func _draw_button(box: Rect2, words: String, fill: Color, ready: bool) -> void:
-	draw_rect(Rect2(box.position + Vector2(4, 5), box.size), Doodle.SHADOW)
-	draw_rect(box, fill)
-	draw_rect(box, Doodle.INK, false, 2.5)
-	Doodle.text(self, words, box.get_center(), 28, Doodle.INK if ready else Doodle.PENCIL)
+	ItemArt.draw(self, item.kind, item.title, spot + Vector2(0, 1), OBJECT_SIZE, index)
+	var name := item.title if item.kind != "Training" else "%s lv %d" % [item.title, item.level + (1 if item in game.courses else 0)]
+	Ink.words(self, name, spot + Vector2(0, 64), Doodle.fitting_size(name, 26, 284), Ink.DARK, 2)
+	var tag := Rect2(spot + Vector2(-42, PLANK_BELOW - 2), Vector2(84, 36))
+	Ink.sheet(self, tag, Color.WHITE, index, Ink.DARK, 2.6, 5.0)
+	draw_clip(self, tag.position + Vector2(22, 18), 0.75)
+	var price := price_of(item)
+	Ink.words(self, str(price), tag.position + Vector2(56, 18), 28, Ink.DARK if game.clips >= price else Ink.RED, 2)
+	if hint != "":
+		Ink.words(self, hint, spot + Vector2(0, -56), Doodle.fitting_size(hint, 21, 290), DrawerCards.hint_color(hint), 1)
 
 
 ## The index card for a tapped item: what it does, then the button to buy or sell it.
 func _draw_card(item: Item, why: String, action: String, ready: bool) -> void:
-	draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.65))
-	draw_rect(Rect2(CARD.position + Vector2(5, 6), CARD.size), Doodle.SHADOW)
-	draw_rect(CARD, Color.WHITE)
-	draw_rect(CARD, Doodle.INK, false, 2.0)
-	draw_line(CARD.position + Vector2(0, 84), CARD.position + Vector2(CARD.size.x, 84), Doodle.MARGIN_LINE, 2.0)
-	Doodle.text(self, item.title, CARD.position + Vector2(230, 32), 32, Doodle.INK)
-	Doodle.text(self, item.kind, CARD.position + Vector2(230, 66), 18, Doodle.PENCIL)
-	ItemArt.draw(self, item.kind, item.title, CARD.position + Vector2(230, 150), 100, 3)
-	draw_multiline_string(Doodle.font(), CARD.position + Vector2(24, 236), item.about, HORIZONTAL_ALIGNMENT_CENTER,
-			CARD.size.x - 48, 22, -1, Doodle.INK)
+	draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.7))
+	var middle := CARD.get_center().x
+	var top := CARD.position.y
+	Ink.sheet(self, CARD, Color.WHITE, 22, Ink.DARK, 3.4, 14.0)
+	Ink.line(self, Vector2(CARD.position.x + 4, top + 94), Vector2(CARD.end.x - 4, top + 94), Color(Ink.RED, 0.7), 2.4, 5)
+	Ink.words(self, item.title, Vector2(middle, top + 36), Doodle.fitting_size(item.title, 42, CARD.size.x - 40), Ink.DARK, 4)
+	Ink.words(self, item.kind, Vector2(middle, top + 74), 24, Ink.BLUE)
+	ItemArt.draw(self, item.kind, item.title, Vector2(middle, top + 164), 120, 3)
+	Ink.fit_words(self, item.about, Rect2(CARD.position + Vector2(24, 232), Vector2(CARD.size.x - 48, 112)), 30, 20, Ink.DARK, 1)
 	if why != "":
-		Doodle.text(self, why, Vector2(360, CARD_BUTTON.position.y - 20), Doodle.fitting_size(why, 19, 420), Doodle.RED_PEN)
-	_draw_button(CARD_BUTTON, action, Doodle.HIGHLIGHTERS[1] if ready else Color.WHITE, ready)
-	Doodle.text(self, "tap anywhere else to close", Vector2(360, CARD.end.y - 18), 17, Doodle.PENCIL)
+		Ink.words(self, why, Vector2(middle, CARD_BUTTON.position.y - 20), Doodle.fitting_size(why, 25, CARD.size.x - 30), Ink.RED, 1)
+	if ready:
+		Ink.button(self, CARD_BUTTON, action, 34, Ink.GREEN, 7)
+	else:
+		Ink.sheet(self, CARD_BUTTON, Color.WHITE, 7, Ink.GRAPHITE, 2.4, 0.0)
+		Ink.words(self, action, CARD_BUTTON.get_center(), 34, Ink.GRAPHITE)
+	Ink.words(self, "tap anywhere else to close", Vector2(middle, CARD.end.y - 22), 22, Ink.BLUE)

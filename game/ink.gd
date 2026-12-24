@@ -219,7 +219,7 @@ static func width(text: String, size: int) -> float:
 ## These words split into lines no wider than this. A single long word is left whole.
 static func wrapped(text: String, room: float, size: int) -> PackedStringArray:
 	var lines := PackedStringArray([""])
-	for word in text.split(" "):
+	for word in text.replace("\n", " ").split(" "):
 		var longer := (lines[-1] + " " + word).strip_edges()
 		if lines[-1] == "" or width(longer, size) <= room:
 			lines[-1] = longer
@@ -232,11 +232,28 @@ static func wrapped(text: String, room: float, size: int) -> PackedStringArray:
 static func fit_words(canvas: CanvasItem, text: String, rect: Rect2, biggest: int, smallest: int, color := BLUE, weight := 0) -> int:
 	var size := fit_size(text, rect.size, biggest, smallest)
 	var lines := wrapped(text, rect.size.x, size)
+	var room := rect.size.x * 0.94
+	while lines.size() > 1 and wrapped(text, room, size).size() == lines.size() and fits(text, Vector2(room, rect.size.y), size):
+		lines = wrapped(text, room, size)  # Evens the lines out, so no word is left alone on the last one.
+		room *= 0.94
 	for i in lines.size():
 		words(canvas, lines[i], rect.get_center() + Vector2(0, (i - (lines.size() - 1) / 2.0) * size * LINE_GAP), size, color, weight)
 	return size
 
 
+## A name on one line, or two if it's long, under this spot and never wider than this. Long words get written narrower,
+## so they stay readable.
+static func label(canvas: CanvasItem, text: String, top: Vector2, room: float, biggest: int, smallest: int, color := DARK, weight := 1) -> void:
+	var size := fit_size(text, Vector2(room / TIGHTEST, biggest * 2.4), biggest, smallest)
+	var lines := wrapped(text, room / TIGHTEST, size)
+	for i in lines.size():
+		var wide := width(lines[i], size)
+		canvas.draw_set_transform(top + Vector2(0, size / 2.0 + 1 + i * (size - 1)), 0.0, Vector2(minf(1.0, room / wide), 1.0))
+		words(canvas, lines[i], Vector2.ZERO, size, color, weight)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+const TIGHTEST := 0.76  # How narrow a label's words may be written.
 const LINE_GAP := 1.12  # From one line of writing to the next, as a share of its size.
 
 

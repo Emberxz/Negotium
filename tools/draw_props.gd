@@ -390,3 +390,12 @@ static func lid(canvas: CanvasItem) -> void:
 	canvas.draw_colored_polygon(top, Color.WHITE)
 	Brush.shade(canvas, top, 60, 6, 0.8)
 	Brush.outline(canvas, top, 4.6, 7, Ink.DARK)
+
+
+## The spring clip at the top of a clipboard, 170 wide.
+static func board_clip(canvas: CanvasItem) -> void:
+	var plate := PackedVector2Array([Vector2(-85, 8), Vector2(-60, -14), Vector2(60, -14), Vector2(85, 8), Vector2(85, 28), Vector2(-85, 28)])
+	Brush.shade(canvas, Brush.moved(plate, Vector2(5, 7)), 60, 4)
+	Brush.shape(canvas, plate, Color("e4e8ef"), 5, 3.6, Ink.DARK)
+	Brush.disc(canvas, Vector2(0, -18), Vector2(24, 20), Color("e4e8ef"), 6, 3.4, Ink.DARK)
+	Brush.disc(canvas, Vector2(0, -20), Vector2(8, 8), Ink.PAPER, 7, 2.6)

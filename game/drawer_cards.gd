@@ -2,14 +2,14 @@ class_name DrawerCards
 ## The drawer's offers: sticky notes that show what each thing is. Two or three stand side by side with the
 ## picture on top. Four go in two rows of two, picture on the left, so the writing stays readable.
 
-const TOP := 952.0
-const BOTTOM := 1222.0
-const GAP := 14.0
-const TALL_WIDTH := 212.0
-const WIDE := Vector2(330, 132)
-const SMALLEST := 15  # No writing on a note gets smaller than this.
-const BIGGEST := 17
-const HINT_COLOR := Color("6b6b6b")
+const TOP := 944.0
+const BOTTOM := 1220.0
+const GAP := 10.0
+const TALL_WIDTH := 222.0
+const WIDE := Vector2(334, 135)
+const SMALLEST := 18  # No writing on a note gets smaller than this.
+const BIGGEST := 26
+const HINT_SIZE := 20
 
 
 ## Where offer number index sits, out of this many.
@@ -22,56 +22,51 @@ static func rect(index: int, count: int) -> Rect2:
 	return Rect2(left + index * (TALL_WIDTH + GAP), TOP, TALL_WIDTH, BOTTOM - TOP)
 
 
-## The box the description has to fit in, and the biggest font size, no smaller than SMALLEST, that fits it.
+## The box the description has to fit in.
 static func about_box(note: Rect2, hint: bool) -> Rect2:
 	if note.size.x > TALL_WIDTH:
-		return Rect2(note.position + Vector2(86, 32), Vector2(note.size.x - 92, note.size.y - (54 if hint else 36)))
-	return Rect2(note.position + Vector2(8, 132), Vector2(note.size.x - 16, note.size.y - (174 if hint else 136)))
+		return Rect2(note.position + Vector2(98, 42), Vector2(note.size.x - 106, note.size.y - (66 if hint else 46)))
+	return Rect2(note.position + Vector2(8, 141), Vector2(note.size.x - 16, note.size.y - (191 if hint else 149)))
 
 
+## The biggest writing, no smaller than SMALLEST, that fits the description in this box.
 static func about_size(about: String, box: Rect2) -> int:
-	var size := BIGGEST
-	while size > SMALLEST and Doodle.font().get_multiline_string_size(about, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, size).y > box.size.y:
-		size -= 1
-	return size
+	return Ink.fit_size(about, box.size, BIGGEST, SMALLEST)
 
 
-## Draws one offer. The canvas is drawn with its origin moved by slide, as the drawer slides up.
-static func draw(canvas: CanvasItem, note: Rect2, item: Item, kind: String, hint: String, slide: Vector2, seed: int) -> void:
-	canvas.draw_rect(Rect2(note.position + Vector2(3, 4), note.size), Doodle.SHADOW)
-	canvas.draw_rect(note, Doodle.STICKY_NOTE)
-	canvas.draw_rect(Rect2(note.position, Vector2(note.size.x, 9)), Color(0, 0, 0, 0.05))  # The sticky strip.
+## Draws one offer: its picture, its name pressed hardest, then what it does in lighter writing.
+static func draw(canvas: CanvasItem, note: Rect2, item: Item, kind: String, hint: String, seed: int) -> void:
+	Doodle.sticky(canvas, note)
 	var wide := note.size.x > TALL_WIDTH
-	var picture := note.position + (Vector2(44, 58) if wide else Vector2(note.size.x / 2, 50))
-	ItemArt.draw(canvas, item.kind, item.title, picture + slide, 68.0 if wide else 76.0, seed)
-	canvas.draw_set_transform(slide)  # The picture may have reset it.
-
 	var middle := about_box(note, hint != "").get_center().x
-	var text_width := note.size.x - (92 if wide else 10)
+	var text_width := about_box(note, false).size.x
 	if wide:
-		Doodle.text(canvas, kind, note.position + Vector2(44, 110), SMALLEST, Doodle.PENCIL.darkened(0.3))
-		Doodle.text(canvas, item.title, Vector2(middle, note.position.y + 20), Doodle.fitting_size(item.title, 21, text_width), Doodle.INK)
+		var side := note.position.x + 49
+		ItemArt.draw(canvas, item.kind, item.title, Vector2(side, note.position.y + 46), 78.0, seed)
+		var lines := Ink.wrapped(kind, 90, 18)
+		for i in lines.size():
+			Ink.words(canvas, lines[i], Vector2(side, note.end.y - 32 + (i - (lines.size() - 1) / 2.0) * 18), 18, Ink.BLUE)
+		Ink.words(canvas, item.title, Vector2(middle, note.position.y + 23), Doodle.fitting_size(item.title, 28, text_width), Ink.DARK, 3)
 	else:
-		Doodle.text(canvas, kind, note.position + Vector2(note.size.x / 2, 98), SMALLEST, Doodle.PENCIL.darkened(0.3))
-		Doodle.text(canvas, item.title, note.position + Vector2(note.size.x / 2, 119), Doodle.fitting_size(item.title, 22, text_width), Doodle.INK)
-	var box := about_box(note, hint != "")
-	var size := about_size(item.about, box)
-	canvas.draw_multiline_string(Doodle.font(), box.position + Vector2(0, Doodle.font().get_ascent(size)), item.about,
-			HORIZONTAL_ALIGNMENT_CENTER, box.size.x, size, -1, Color(Doodle.INK, 0.9))
+		ItemArt.draw(canvas, item.kind, item.title, Vector2(middle, note.position.y + 45), 80.0, seed)
+		Ink.words(canvas, item.title, Vector2(middle, note.position.y + 101), Doodle.fitting_size(item.title, 29, text_width), Ink.DARK, 3)
+		Ink.words(canvas, kind, Vector2(middle, note.position.y + 129), 18, Ink.BLUE)
+	Ink.fit_words(canvas, item.about, about_box(note, hint != ""), BIGGEST, SMALLEST, Ink.DARK)
 	if hint == "":
 		return
-	# The hint along the bottom of the note, on two lines if a tall note is too narrow for it. A perfect pair is in red.
+	# The hint along the bottom of the note, on two lines if the note is too narrow for it.
 	var start := Pair.HINT if hint.begins_with(Pair.HINT) else "goes with "
 	var lines := [hint]
-	if not wide and Doodle.font().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALLEST).x > note.size.x - 8:
+	if not wide and Ink.width(hint, HINT_SIZE) > text_width:
 		lines = [start.strip_edges(), hint.trim_prefix(start)]
 	for i in lines.size():
-		var spot := Vector2(middle, note.end.y - 12 - 18 * (lines.size() - 1 - i))
-		Doodle.text(canvas, lines[i], spot, Doodle.fitting_size(lines[i], SMALLEST, text_width), hint_color(hint))
+		var spot := Vector2(middle, note.end.y - 15 - 20 * (lines.size() - 1 - i))
+		Ink.words(canvas, lines[i], spot, Doodle.fitting_size(lines[i], HINT_SIZE, text_width), hint_color(hint), 1)
 
 
+## A perfect pair is in red pen, anything else in pencil.
 static func hint_color(hint: String) -> Color:
-	return Doodle.RED_PEN if hint.begins_with(Pair.HINT) else HINT_COLOR
+	return Ink.RED if hint.begins_with(Pair.HINT) else Ink.GRAPHITE
 
 
 ## The little pop when you take something: its picture swells and fades over the next screen.

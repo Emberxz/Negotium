@@ -95,7 +95,7 @@ func _draw_box(spot: Vector2) -> void:
 	DeskDoodles.desk_item(self, "Houseplant", spot + Vector2(-16, -30), 58, 3)
 	DeskDoodles.desk_item(self, "Coffee Mug", spot + Vector2(22, -20), 40, 1)
 	var box := PackedVector2Array([spot + Vector2(-46, -10), spot + Vector2(46, -10), spot + Vector2(40, 36), spot + Vector2(-40, 36)])
-	draw_colored_polygon(box, Bins.CARD)
+	draw_colored_polygon(box, Ink.ORANGE.lightened(0.5))
 	for i in 4:
 		Doodle.line(self, box[i], box[(i + 1) % 4], Doodle.INK, 2.5, 40 + i)
 	Doodle.line(self, box[0], box[0] + Vector2(-16, -12), Doodle.INK, 2.5, 45)

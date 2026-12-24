@@ -236,3 +236,13 @@ static func back_link(canvas: CanvasItem, box: Rect2, words: String) -> void:
 	var middle := Vector2(box.position.x + 14, box.get_center().y)
 	Ink.picture(canvas, "arrow_left", middle + Vector2(18, 0), 0.75)
 	Ink.write(canvas, words, middle + Vector2(48, 10), 30, Ink.DARK, 2)
+
+
+## A clipboard with a sheet of paper on it and a heading at the top.
+static func clipboard(canvas: CanvasItem, board: Rect2, heading: String) -> void:
+	Ink.sheet(canvas, board, Color("f1e3cb"), 3, Ink.DARK, 4.0, 14.0)
+	for x in [board.position.x + 3, board.end.x - 21]:
+		Ink.hatch(canvas, Rect2(x, board.position.y + 3, 18, board.size.y - 6), Color(Ink.BLUE, 0.45))
+	Ink.sheet(canvas, board.grow(-22), Color.WHITE, 9, Ink.BLUE, 2.4, 0.0)
+	Ink.picture(canvas, "board_clip", Vector2(board.get_center().x, board.position.y + 8))
+	Ink.words(canvas, heading, Vector2(board.get_center().x, board.position.y + 72), Doodle.fitting_size(heading, 46, board.size.x - 70), Ink.DARK, 5)

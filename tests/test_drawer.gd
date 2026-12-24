@@ -16,7 +16,7 @@ func run_tests() -> void:
 		for each in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
 			var box := DrawerCards.about_box(notes[0], not each.tags.is_empty())
 			var size := DrawerCards.about_size(each.about, box)
-			if Doodle.font().get_multiline_string_size(each.about, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, size).y > box.size.y:
+			if not Ink.fits(each.about, box.size, size):
 				cramped.append(each.title)
 		check(cramped.is_empty(), "every description fits one of %d notes at %d px or more %s" % [count, DrawerCards.SMALLEST, cramped])
 	game.start_day(0)

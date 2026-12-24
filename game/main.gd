@@ -106,7 +106,6 @@ const PAIR_WIDTH := 200.0  # Three pairs share the row, so each gets less.
 const ITEM_NAME_Y := 290.0  # The top of each desk item's name, under the shelf.
 const NAME_SIZE := 20
 const SMALLEST_NAME := 15
-const TIGHTEST_NAME := 0.76  # How narrow a long name may be written.
 const NAMED_MEMOS := 2  # With more memos than this there is no room for names. Tap one to read it.
 const SHELF := Rect2(66, 240, 460, 44)
 const CALENDAR := Rect2(70, 24, 116, 124)  # The desk calendar showing the day.
@@ -1345,7 +1344,7 @@ func _offer_rect(index: int) -> Rect2:
 
 ## The Supply Closet's re-roll button, left of skip. Only there once a day.
 func _reroll_rect() -> Rect2:
-	return Rect2(Vector2(110, DRAWER_TOP + 348), Vector2(140, 46))
+	return Rect2(Vector2(40, DRAWER_TOP + 350), Vector2(150, 42))
 
 
 func _can_reroll() -> bool:
@@ -1353,7 +1352,7 @@ func _can_reroll() -> bool:
 
 
 func _skip_rect() -> Rect2:
-	return Rect2(Vector2(290, DRAWER_TOP + 348), Vector2(140, 46))
+	return Rect2(Vector2(210, DRAWER_TOP + 350), Vector2(150, 42))
 
 
 func _build_bin() -> void:
@@ -1498,12 +1497,12 @@ func _draw_upgrades() -> void:
 		DeskDoodles.desk_item(self, desk_items[i].title, center, size + 6, i, 0.0, Color.WHITE if on else Color(1, 1, 1, 0.35))
 		if not on:
 			Ink.shout(self, "off", center, 32)
-		_draw_name(desk_items[i].label(), Vector2(center.x, ITEM_NAME_Y), size + SLOT_GAP - 6)
+		Ink.label(self, desk_items[i].label(), Vector2(center.x, ITEM_NAME_Y), size + SLOT_GAP - 6, NAME_SIZE, SMALLEST_NAME)
 	for i in memo_slots():
 		var center := _memo_slot(i)
 		DeskDoodles.memo(self, center, _memo_note_size(), memos[i].title if i < memos.size() else "", 10 + i)
 		if i < memos.size() and memo_slots() <= NAMED_MEMOS:
-			_draw_name(memos[i].title, Vector2(center.x, MEMO_ROW.end.y + 6), _memo_note_size() + SLOT_GAP - 4)
+			Ink.label(self, memos[i].title, Vector2(center.x, MEMO_ROW.end.y + 6), _memo_note_size() + SLOT_GAP - 4, NAME_SIZE, SMALLEST_NAME)
 
 	if shredding:  # The prompt takes the row's place.
 		Ink.swipe(self, Vector2(190, NOTES_Y), Vector2(530, NOTES_Y), Ink.YELLOW, 32, 4)
@@ -1520,18 +1519,6 @@ func _draw_upgrades() -> void:
 	for note in notes:  # After the pictures, so a neighbor never hides one.
 		if note.badge != "":
 			Ink.shout(self, note.badge, note.rect.position + Vector2(NOTE_ICON / 2.0 + 8, NOTE_ICON - 5), 19, Ink.RED, 2)
-
-
-## A name on one line, or two if it's long, both the same size and never wider than this.
-func _draw_name(words: String, top: Vector2, width: float) -> void:
-	var room := width / TIGHTEST_NAME
-	var size := Ink.fit_size(words, Vector2(room, NAME_SIZE * 2.4), NAME_SIZE, SMALLEST_NAME)
-	var lines := Ink.wrapped(words, room, size)
-	for i in lines.size():
-		var squeeze := minf(1.0, width / Ink.width(lines[i], size))  # Long words get written narrower, so they stay readable.
-		draw_set_transform(top + Vector2(0, 11 + i * (size - 1)), 0.0, Vector2(squeeze, 1.0))
-		Ink.words(self, lines[i], Vector2.ZERO, size, Ink.DARK, 1)
-	draw_set_transform(Vector2.ZERO)
 
 
 ## The back of the bin, drawn under the balls. The front rim is drawn over them, in _draw_bin_front.
@@ -1789,38 +1776,30 @@ func _draw_description(item: Item) -> void:
 func _draw_title_picker() -> void:
 	overlay.draw_rect(Page.BEYOND, Doodle.PAPER)
 	Doodle.notebook_page(overlay)
-	overlay.draw_rect(Rect2(CLIPBOARD.position + Vector2(6, 8), CLIPBOARD.size), Doodle.SHADOW)
-	overlay.draw_rect(CLIPBOARD, Color("d9b98c"))
-	overlay.draw_rect(CLIPBOARD.grow(-20), Color.WHITE)
-	var clip := Rect2(CLIPBOARD.get_center().x - 80, CLIPBOARD.position.y - 18, 160, 50)
-	overlay.draw_rect(clip, Color("9aa0a8"))
-	overlay.draw_rect(clip, Doodle.INK, false, 2.5)
-	Doodle.text(overlay, "Job postings", Vector2(CLIPBOARD.get_center().x, CLIPBOARD.position.y + 70), 34, Doodle.INK)
+	Doodle.clipboard(overlay, CLIPBOARD, "Job postings")
 	for i in Career.TITLES.size():
 		var row := _title_row(i)
 		var locked := i > highest_title
+		var middle := row.get_center().y
 		if i == picked_title:
-			overlay.draw_rect(row.grow_individual(0, -6, 0, -6), Doodle.HIGHLIGHTERS[1])
-		Doodle.line(overlay, Vector2(row.position.x, row.end.y), row.end, Doodle.RULED_LINE, 1.5, i)
-		Doodle.text(overlay, Career.TITLES[i], row.get_center(), 28, Doodle.PENCIL if locked else Doodle.INK)
-		var mark := Vector2(row.position.x + 36, row.get_center().y)
+			Ink.swipe(overlay, Vector2(row.position.x + 2, middle + 1), Vector2(row.end.x - 2, middle - 1), Ink.YELLOW, row.size.y - 10, 2)
+		Ink.line(overlay, Vector2(row.position.x, row.end.y), row.end, Color(Ink.BLUE, 0.5), 1.7, i)
+		Ink.words(overlay, Career.TITLES[i], row.get_center(), 33, Color(Ink.GRAPHITE, 0.75) if locked else Ink.DARK, 0 if locked else 2)
+		var mark := Vector2(row.position.x + 36, middle)
 		if locked:
 			Doodle.padlock(overlay, mark)
 		elif i < highest_title:
 			Doodle.check_mark(overlay, mark)
-	var below := CLIPBOARD.end.y + 50
-	Doodle.text(overlay, "%s adds:" % Career.TITLES[picked_title], Vector2(360, below), 26, Doodle.INK)
-	Doodle.text(overlay, Career.RULES[picked_title], Vector2(360, below + 36), 24, Doodle.RED_PEN)
+	var below := CLIPBOARD.end.y + 46
+	Ink.words(overlay, "%s adds:" % Career.TITLES[picked_title], Vector2(360, below), 28, Ink.DARK, 2)
+	Ink.words(overlay, Career.RULES[picked_title], Vector2(360, below + 38), Doodle.fitting_size(Career.RULES[picked_title], 30, 620), Ink.RED, 2)
 	if picked_title > 0:
-		Doodle.text(overlay, "plus every rule below it", Vector2(360, below + 70), 19, Doodle.PENCIL)
-	overlay.draw_rect(CLOCK_IN, Doodle.HIGHLIGHTERS[1])
-	overlay.draw_rect(CLOCK_IN, Doodle.INK, false, 2.5)
-	Doodle.text(overlay, "Clock in", CLOCK_IN.get_center(), 32, Doodle.INK)
-	overlay.draw_rect(DAILY_BUTTON, Color.WHITE)
-	overlay.draw_rect(DAILY_BUTTON, Doodle.INK, false, 2.0)
-	Doodle.text(overlay, "Daily assignment", DAILY_BUTTON.get_center() - Vector2(0, 16), 28, Doodle.INK)
+		Ink.words(overlay, "plus every rule below it", Vector2(360, below + 72), 24, Ink.BLUE)
+	Ink.button(overlay, CLOCK_IN, "Clock in", 42, Ink.GREEN, 4)
+	Ink.sheet(overlay, DAILY_BUTTON, Color.WHITE, 12, Ink.DARK, 3.0, 8.0)
+	Ink.words(overlay, "Daily assignment", DAILY_BUTTON.get_center() - Vector2(0, 16), 33, Ink.DARK, 2)
 	var record := Daily.summary()
-	Doodle.text(overlay, record, DAILY_BUTTON.get_center() + Vector2(0, 20), Doodle.fitting_size(record, 19, 480), Doodle.PENCIL.darkened(0.3))
+	Ink.words(overlay, record, DAILY_BUTTON.get_center() + Vector2(0, 21), Doodle.fitting_size(record, 23, DAILY_BUTTON.size.x - 24), Ink.BLUE)
 
 
 ## The red pen memo that opens a boss day: the manager's face, their name, and today's rule.
@@ -1828,27 +1807,25 @@ func _draw_boss_memo() -> void:
 	overlay.draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.6))
 	var slide := (1.0 - ease(minf(drawer_seconds / DRAWER_SECONDS, 1.0), 0.4)) * -900.0  # Drops in from the top.
 	overlay.draw_set_transform(Vector2(360, 600 + slide), -0.04)
-	var sheet := Rect2(-230, -260, 460, 520)
-	overlay.draw_rect(Rect2(sheet.position + Vector2(6, 8), sheet.size), Doodle.SHADOW)
-	overlay.draw_rect(sheet, Color.WHITE)
-	overlay.draw_rect(sheet.grow(-12), Doodle.RED_PEN, false, 3.0)
-	Doodle.text(overlay, "MEMO", Vector2(0, -210), 40, Doodle.RED_PEN)
+	var sheet := Rect2(-260, -300, 520, 600)
+	Ink.sheet(overlay, sheet, Color.WHITE, 4, Ink.DARK, 3.6, 16.0)
+	Ink.box(overlay, sheet.grow(-14), Ink.RED, 4.4, 9)
+	Ink.words(overlay, "MEMO", Vector2(0, -238), 62, Ink.RED, 7)
+	var from := "From: " + boss.title
 	if boss is DoubleBoss:
 		for i in 2:
-			BossDoodles.face(overlay, boss.bosses[i].title, Vector2(-95 + 190 * i, -100), 52)
-		Doodle.text(overlay, "From: " + boss.bosses[0].title, Vector2(0, 6), 30, Doodle.INK)
-		Doodle.text(overlay, "and " + boss.bosses[1].title, Vector2(0, 42), 30, Doodle.INK)
+			BossDoodles.face(overlay, boss.bosses[i].title, Vector2(-108 + 216 * i, -118), 58)
+			var line: String = ["From: ", "and "][i] + boss.bosses[i].title
+			Ink.words(overlay, line, Vector2(0, -8 + i * 42), Doodle.fitting_size(line, 36, 460), Ink.DARK, 3)
 	else:
-		BossDoodles.face(overlay, boss.title, Vector2(0, -96), 62)
-		Doodle.text(overlay, "From: " + boss.title, Vector2(0, 30), 36, Doodle.INK)
-	var words_size := 20 if boss is DoubleBoss else 28
-	overlay.draw_multiline_string(Doodle.font(), Vector2(-190, 90), boss.about, HORIZONTAL_ALIGNMENT_CENTER, 380, words_size,
-			-1, Doodle.INK)
-	Doodle.text(overlay, "Tap to start", Vector2(0, 215), 24, Doodle.PENCIL)
+		BossDoodles.face(overlay, boss.title, Vector2(0, -108), 74)
+		Ink.words(overlay, from, Vector2(0, 34), Doodle.fitting_size(from, 44, 460), Ink.DARK, 4)
+	Ink.fit_words(overlay, boss.about, Rect2(-220, 66, 440, 146), 34, 22, Ink.BLUE, 1)
+	Ink.shout(overlay, "tap to start", Vector2(0, 350), 34, Ink.DARK, 2)
 	overlay.draw_set_transform(Vector2.ZERO)
 	var pressed := clampf((drawer_seconds - DRAWER_SECONDS - 0.1) / 0.12, 0.0, 1.0)  # Stamped once it's landed.
 	if pressed > 0.0:
-		Juice.stamp(overlay, "URGENT", Vector2(505, 380), 0.2, lerpf(1.7, 1.0, pressed), pressed)
+		Juice.stamp(overlay, "URGENT", Vector2(478, 838), -0.12, lerpf(1.7, 1.0, pressed), pressed)
 
 
 ## The desk drawer that slides up after a good day, holding three offers on sticky notes.
@@ -1857,12 +1834,14 @@ func _draw_drawer() -> void:
 	var slide := Vector2(0, (1.0 - opened) * 420)
 	overlay.draw_set_transform(slide)
 
-	var box := Rect2(Vector2(14, DRAWER_TOP), Vector2(692, Page.BEYOND.end.y - DRAWER_TOP))  # Past the bottom of any phone.
-	overlay.draw_rect(box, Color("efe6d2"))
-	overlay.draw_rect(Rect2(box.position + Vector2(14, 14), box.size - Vector2(28, 0)), Color("f8f2e4"))
-	Doodle.line(overlay, box.position, box.position + Vector2(box.size.x, 0), Doodle.INK, 3.0, 31)
-	Doodle.line(overlay, box.position, box.position + Vector2(0, box.size.y), Doodle.INK, 3.0, 32)
-	Doodle.line(overlay, box.end - Vector2(0, box.size.y), box.end, Doodle.INK, 3.0, 33)
+	var box := Rect2(Vector2(10, DRAWER_TOP), Vector2(700, Page.BEYOND.end.y - DRAWER_TOP))  # Past the bottom of any phone.
+	overlay.draw_rect(box, Doodle.PAPER)
+	Ink.hatch(overlay, Rect2(box.position, Vector2(box.size.x, 12)), Ink.BLUE, "cross")  # The shade under the desk's edge.
+	for x in [box.position.x + 1, box.end.x - 11]:
+		Ink.hatch(overlay, Rect2(x, box.position.y + 12, 10, box.size.y), Color(Ink.BLUE, 0.6))
+	Ink.line(overlay, box.position, box.position + Vector2(box.size.x, 0), Ink.DARK, 4.6, 31)
+	Ink.line(overlay, box.position, box.position + Vector2(0, box.size.y), Ink.DARK, 4.0, 32)
+	Ink.line(overlay, box.end - Vector2(0, box.size.y), box.end, Ink.DARK, 4.0, 33)
 	var heading := "Quota met!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
 	if final_score() < day_quota():
 		heading = "Golden Parachute!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
@@ -1871,20 +1850,19 @@ func _draw_drawer() -> void:
 	elif boss:
 		heading = "%s beaten!  Take one for %s" % [boss.title, DAYS[(day + 1) % DAYS.size()]]
 	heading = office.drawer_heading(heading)
-	Doodle.text(overlay, heading, Vector2(360, DRAWER_TOP + 30), Doodle.fitting_size(heading, 30, 660), Doodle.INK)
+	Ink.words(overlay, heading, Vector2(360, DRAWER_TOP + (30 if clocked_out > 0 else 37)), Doodle.fitting_size(heading, 34, 650), Ink.DARK, 3)
 	if clocked_out > 0:
-		Doodle.text(overlay, "Clocked out early: %d paper%s saved for tomorrow" % [clocked_out, "" if clocked_out == 1 else "s"],
-				Vector2(360, DRAWER_TOP + 56), 17, Doodle.PENCIL)
+		Ink.words(overlay, "%d paper%s saved for tomorrow" % [clocked_out, "" if clocked_out == 1 else "s"], Vector2(360, DRAWER_TOP + 53), 20, Ink.BLUE)
 
 	for i in offers.size():
 		var item := offers[i]
 		var kind := item.kind
 		if item.kind == "Training":
 			kind = "Training lv %d" % (item.level + 1 if item in courses else 1)
-		DrawerCards.draw(overlay, _offer_rect(i), item, kind, item.goes_with(owned_items()), slide, 40 + i)
+		DrawerCards.draw(overlay, _offer_rect(i), item, kind, item.goes_with(owned_items()), 40 + i)
 
-	Doodle.text(overlay, "skip", _skip_rect().get_center(), 26, Doodle.PENCIL)
+	Ink.button(overlay, _skip_rect(), "skip", 28, Color.WHITE, 5)
 	if _can_reroll():
-		Doodle.text(overlay, "re-roll", _reroll_rect().get_center(), 26, Doodle.PENCIL)
-	closet.draw_drawer_note(overlay, Vector2(462, _skip_rect().get_center().y))
+		Ink.button(overlay, _reroll_rect(), "re-roll", 28, Color.WHITE, 8)
+	closet.draw_drawer_note(overlay, Vector2(470, _skip_rect().get_center().y))
 	overlay.draw_set_transform(Vector2.ZERO)

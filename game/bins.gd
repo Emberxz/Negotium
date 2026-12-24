@@ -15,7 +15,6 @@ const BACK_BOX := Rect2(100, 340, 560, 570)  # The part of the page each picture
 const FRONT_BOX := Rect2(130, 376, 460, 124)
 const SLICES := 12  # A bin whose sides have moved is drawn in this many strips, each stretched to fit.
 const META := "bin_"
-const CARD := Color("ecd7ab")  # TEMP
 
 
 ## How many awards you've earned.
