@@ -14,9 +14,9 @@ Ratings are my own opinion of how much each idea adds, out of 10.
 ## What's new
 
 ### Items you unlock
-Commits: `942c6cb`, `40212d9`. Rating: 9. Pictures 01 to 10 and 17.
+Commits: `942c6cb`, `40212d9`, `1bad030`, `46696a6`. Rating: 9. Pictures 01 to 10 and 17.
 
-There are 14 new items, and each one comes from an award. After the day an old office envelope drops onto the page with everyone's name crossed off but yours. Tap it and the item comes out, usually straight into that day's drawer. Most players get the first one after their first day.
+There are 14 new items, and each one comes from an award. After the day an old office envelope drops onto the page with everyone's name crossed off but yours. Tap it and the item comes out, usually straight into that day's drawer. The first one comes after the second day of a run, then every other night at most.
 
 | Item | What it does | How you get it |
 |---|---|---|
@@ -25,7 +25,7 @@ There are 14 new items, and each one comes from an award. After the day an old o
 | Carbon Paper | One paper a day: the ball it merges into gets a copy | Make a 64 |
 | Dartboard | +0.05 Synergy for each paper in a row that goes in, up to +1 | A week without a miss |
 | Gold Watch | x2 Synergy on days with a boss | Score 5 times a quota |
-| Rubber Band Ball | Every chain of 5 adds +0.2 Synergy for the rest of the run | Reach a chain of 10 |
+| Rubber Band Ball | Every chain of 5 adds +0.2 Synergy for the rest of the run, up to +2 | Reach a chain of 10 |
 | Filing Cabinet | Tomorrow starts with your biggest ball, at half its number (64 at most) | Make a 256 |
 | Long Lunch | Clocking out saves up to 9 papers, up from 6 | Clock out with 6 or more left |
 | Origami Frog | One paper a day hops to its match, up to 3 times | Finish 5 side projects |
@@ -35,10 +35,10 @@ There are 14 new items, and each one comes from an award. After the day an old o
 
 Locked items are grey outlines in the Hall of fame. Tapping one shows its goal and how far along you are. After a lost run, the report suggests the next goal.
 
-Nobody loses anything. All 53 items and upgrades from the live game are still free for everyone. I tested saves in the live format: none at all, only settings, only a title, and a full one. Awards someone already has bring their items too, one envelope a day. The daily assignment uses every item for everyone.
+Nobody loses anything. All 53 items and upgrades from the live game are still free for everyone. I tested saves in the live format: none at all, only settings, only a title, and a full one. Awards someone already has bring their items too, one envelope at a time. The daily assignment uses every item for everyone.
 
 ### The box
-Commits: `0fc4d48`, `471c12a`. Rating: 7. Pictures `box_1` to `box_4`, each in play and in the picker, and 19.
+Commits: `0fc4d48`, `471c12a`, `21b4a3c`. Rating: 7. Pictures `box_1` to `box_4`, each in play and in the picker, and 19.
 
 1. A records box with a hand hole and a taped label. This one is in.
 2. A reused box, "Q3 FILES" and "PARTY HATS" crossed out, "MISC." written over them.
@@ -77,6 +77,17 @@ Commit: `30b4291`. Rating: 5.
 
 Chains of small balls now buzz lightly, a bit more with each step. Settings has a line about silent mode for people who hear nothing.
 
+## A new player's first two runs
+
+I had a bot with imperfect aim play two runs from an empty save, four times over, and logged everything that popped up. The first version was too busy: an envelope came on nearly every night of week 1, starting in the middle of the first drawer, and award slips ran out unseen behind it. Now the first night has no mail, there's a night off after each envelope, and slips wait their turn (`46696a6`). Week 1 brings two envelopes.
+
+## Things I was asked to check
+
+- Rubber Band Ball had no limit. In long runs it reached +8 Synergy, so it now stops at +2.
+- Sick Note can't be farmed. A skipped day scores nothing, so it pays no clips and earns no awards, and you lose that night's drawer. It did count as a day without a miss for the side project, which I fixed.
+- Goldfish picks its mood a day ahead and is the same for everyone in the daily. Closing the app doesn't change it.
+- The box's bottom edge was curved like a round bin. It's straight now. The floor the balls feel is the same.
+
 ## Balance
 
 No quota changed. The bot's win rate for a month as Intern:
@@ -84,7 +95,7 @@ No quota changed. The bot's win rate for a month as Intern:
 | | Wins | Runs |
 |---|---|---|
 | New player, nothing unlocked | 60% | 180 |
-| Everything unlocked | 58% | 180 |
+| Everything unlocked, final version | 57% | 240 |
 | Part Time | 53% | 126 |
 | Double Shift | 49% | 126 |
 | Freelance | 52% | 126 |
@@ -92,7 +103,11 @@ No quota changed. The bot's win rate for a month as Intern:
 | Manager, everything unlocked | 20% | 60 |
 | CEO, everything unlocked | 10% | 60 |
 
-The strongest new item is the Rubber Band Ball: runs that had it by week 2 won 88% of the time (32 runs). Lucky Dice and Long Lunch looked weakest, at 43% and 36%. These are small samples. Before tonight Manager was 5 of 20 and CEO 1 of 10.
+I measured the contracts, Manager and CEO before the Rubber Band Ball got its limit, so they may now be a little harder.
+
+The strongest new item was the Rubber Band Ball: runs that had it by week 2 won 88% of the time (32 runs), before the limit. Lucky Dice and Long Lunch looked weakest, at 43% and 36%. These are small samples. Before tonight Manager was 5 of 20 and CEO 1 of 10.
+
+Overtime can go further than before. Three of 120 bot runs reached weeks 14 to 26, with a few days thousands of times over the quota. The longest of 80 runs on the live version ended in week 14. All of them still lost in the end, so I left it alone.
 
 The fuzzer, which taps and throws at random, played 24 runs of 80 days on every title and contract and found nothing.
 
@@ -105,10 +120,10 @@ Measured in the browser at phone size, against the live version:
 | Engine memory | 95.8 MB | 95.8 MB |
 | Pictures in memory | 30.4 MB | 31.8 MB |
 | Game data to download | 7.06 MB | 7.99 MB |
-| First picture | 0.6 s | 0.6 to 0.7 s |
-| Longest freeze in 4 minutes | 11 ms | 14 ms, once, while starting |
+| First picture | 0.6 s | 0.5 to 0.7 s |
+| Longest freeze in 4 minutes | 11 ms | 11 ms |
 
-Still screens draw nothing, as before. The extra data is the drawings for everything new. The box lid came after this measurement and adds one small picture.
+Still screens draw nothing, as before. The extra data is the drawings for everything new. I also played a run in the live version in the browser and opened the same save in this one. The save and the half-finished run were both there.
 
 ## Taking only parts
 
@@ -119,12 +134,13 @@ I tried each revert, but didn't run the tests on what was left, so run `tests/ru
 | Event choices | `bcab2b9` |
 | Buzz and silent mode line | `30b4291` |
 | CEO ending | `6955b4c` |
-| Mail waiting for the party | `40212d9` |
-| Keepsakes, with the ending | `6955b4c`, `40212d9`, `db1dae5` |
-| Contracts, with all of the above | `6955b4c`, `40212d9`, `db1dae5`, `4b63e91`, `4af79f0` |
-| The new box | `471c12a`, `0fc4d48` |
+| The slower mail | `46696a6` |
+| Mail waiting for the party | `46696a6`, `40212d9` |
+| Keepsakes, with the ending | `6955b4c`, `46696a6`, `40212d9`, `db1dae5` |
+| Contracts, with all of the above | `6955b4c`, `46696a6`, `40212d9`, `db1dae5`, `4b63e91`, `4af79f0` |
+| The new box | `21b4a3c`, `471c12a`, `0fc4d48` |
 
-From the ending down, the only conflict is the shared picture sheet, `game/art/ink.png` and `game/ink_map.gd`. Keep either side, then run `tools/bake_ink.gd -- sheet`.
+For the ending, keepsakes, contracts and box, the only conflict is the shared picture sheet, `game/art/ink.png` and `game/ink_map.gd`. Keep either side, then run `tools/bake_ink.gd -- sheet`.
 
 The items themselves (`942c6cb`) can't come out alone, because contracts, keepsakes and the ending are built on them.
 
@@ -136,6 +152,7 @@ The items themselves (`942c6cb`) can't come out alone, because contracts, keepsa
 
 ## Not checked
 
+- The clip was filmed before the last changes, so the box in it still has the curved bottom and the mail comes sooner.
 - A real iPhone or any phone. The buzz can only be felt there.
 - Contracts on job titles above Intern. The fuzzer played them, but I don't know how hard they are.
 - Boxes 2 to 4 with Bigger Bin or a boss's lid over them.
