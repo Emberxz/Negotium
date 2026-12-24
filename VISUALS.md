@@ -37,12 +37,17 @@ godot --headless --path . --import
 | Commit | Screens |
 |---|---|
 | `203ea43` | Tall phones and wide windows show more notepad |
-| `1adfeb6` | The bin, balls, score, shelf, calendar, chain banner, side project note, coworker, tips and all five bins |
+| `1adfeb6` | The bin, balls, score, shelf, calendar, side project note, tips and all five bins |
 | `2ed5ff8` | Drawer, supply closet, item cards, all office events, boss memos, job postings |
 | `e6030cd` | Hallway, Hall of fame, bins screen, settings |
 | `781984d` | Win and loss reports |
 | `883968b` | Spacing fixes in the drawer and the reports, found in a full run |
 | `6819779` | A long chain's points stay below the banners, and big scores stay clear of the boss's name |
+| `c3e34a9` | "Hall of fame" in fat notebook letters |
+| `5d48a88` | Item pairs are no longer hinted at, and unfound ones show as "???" |
+| `25c1522` | The new chain counter, the "almost full!" warning and the cool S. The stick figure is gone from the bin, events and reports |
+
+The chain counter sits in the left margin, off the bin and out of the throw's way. It goes from yellow to orange at x5 and pink at x10, and its time bar turns red near the end.
 
 The score is now the biggest thing on the bin screen, and "papers left" is written out. A time card on the door handle replaces the words "clock in", and a gear on the wall box replaces "settings". Hall of fame tabs with only a few things show them two or three times bigger.
 
@@ -58,6 +63,8 @@ Web build in a 393 x 852 window at double resolution on an M3 Pro Mac. Each numb
 | Drawer | 4.61 | 1.13 | 971 | 237 |
 | Report | 5.47 | 1.73 | 1,456 | 380 |
 
+These were measured before the new chain counter, which adds about 47 draw calls while a chain is running.
+
 The cost is memory and download size. Textures went from 21.9 MB to 48.9 MB, and the game's data file from 0.8 MB to 8.8 MB, next to a 32 MB engine file that hasn't changed.
 
 Hatching doesn't shimmer: rolling six balls at phone size for 40 frames, no ball's average brightness moved by more than 0.44% between two frames.
@@ -66,12 +73,14 @@ Hatching doesn't shimmer: rolling six balls at phone size for 40 frames, no ball
 
 - Cut paper, on `claude/look-cut-paper`. It covered every screen, and the user turned it down as "way too much".
 - Two other notepad mockups, felt tip with highlighter and pencil shading. The user picked ballpoint. All three are in `test_screenshots/overhaul/`.
+- The stick figure in the margin, which the user didn't like. Three ideas to replace it are in `test_screenshots/overhaul/` as `guy_option_1.png` to `guy_option_3.png`, waiting for a pick.
+- A CHAIN banner on the bin's rim. It was thin red writing over the busiest part of the page.
 - Drawing the hatching live, line by line. It needed far too many draw calls, so it's baked.
-- The "Meeting in progress" words on the bin's lid. The CHAIN banner covered them, so they hang on a sign under the rim.
+- The "Meeting in progress" words on the bin's lid. The old CHAIN banner covered them, so they hang on a sign under the rim.
 
 ## Known issues
 
 - Never tried on a phone, in Safari, or with sound checked by ear.
-- An award slip covers the coworker's feet and the edge of the bin for a moment when it slides in over the drawer.
+- An award slip covers the edge of the bin for a moment when it slides in over the drawer.
 - With five desk items, long names are squeezed a little narrower to fit.
 - Adding art means running the bake step above.

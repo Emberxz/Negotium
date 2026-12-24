@@ -528,13 +528,13 @@ Why: scoring far past the quota had no reward before. Clips give you a reason to
 | Reorg | Memo | Shakes up the bin once |
 | Promotion Letter | Memo | Doubles a ball you tap |
 
-They fill out five builds: dots, chains, one big ball, lots of small balls, and saving clips. A gray "goes with" line in the drawer points out when an offer fits something you own.
+They fill out five builds: dots, chains, one big ball, lots of small balls, and saving clips. Nothing in the game says which items go together. Players find that out.
 
 Nothing here keeps balls moving. Bubble Wrap and Reorg push once and stop, because waiting should never do the merging for you.
 
 ### Perfect pairs
 
-Some desk items form a pair. With both on your desk, a named bonus switches on. It takes no slot, and the drawer points out the other half in red. There are 11:
+Some desk items form a pair. With both on your desk, a named bonus switches on. It takes no slot, and nothing hints at it: players find pairs by owning both halves, which is announced the first time. There are 11:
 
 | Pair | Needs | Bonus |
 |---|---|---|
@@ -550,7 +550,7 @@ Some desk items form a pair. With both on your desk, a named bonus switches on. 
 | People Person | Rolodex, Stress Ball | The first chain of 3 each day gives 2 papers |
 | Clean Exit | Neat Freak, Closing Time | Clocking out early gives 2 clips |
 
-To add one, make a file in `game/pairs` and list it in `Catalog.PAIRS`. The Hall of fame has a Pairs tab that shows one half of each pair you haven't found.
+To add one, make a file in `game/pairs` and list it in `Catalog.PAIRS`. The Hall of fame has a Pairs tab where a pair you haven't found is just "???".
 
 ### Four more bosses
 
@@ -575,10 +575,10 @@ Why: the drawer is always a gift. An event is the one moment in the week with a 
 
 ### Look and feel
 
-- A stick figure coworker stands in the margin, as planned in section 5. They cheer chains, wince at misses and panic when the bin is nearly full.
+- The stick figure coworker from section 5 was built, then taken out because the user didn't like it. What replaces it is still to be picked: a coffee pot, an office cat or a vine in the margin. Red pen around the rim warns when the bin is nearly full.
 - Merges squash and throw off scraps, balls land with a puff, and meeting the quota stamps the page.
 - Balls of 128 and up get their own foil looks. Plain gold is still only for Glitter Paper.
-- The chain banner grows as the chain climbs, and a chain of 5 or more says what it was worth.
+- The chain counter is a big burst in the left margin, with a bar for the time left. It grows and changes color as the chain climbs, and a chain of 5 or more says what it was worth.
 - Each new day tears a page off the desk calendar.
 - Sound effects, a quiet office tune and phone buzzes, all made in code. The three switches in Settings now work.
 - The web version uses our own handwriting font, because most phones' browsers don't have the one we use on Mac and iPhone. The gold title is unchanged.
@@ -593,6 +593,7 @@ Proposed on the `claude/notepad-look` branch, which starts from the expansion br
 - Shading is hatching, and color is highlighter or colored pen. There are no painted rooms or shiny balls.
 - The bin and the balls have the heaviest outlines, and the mesh behind them is pale, so the numbers read at once.
 - Each ball keeps its highlighter color, and the gold title stays as it is.
+- The pointed "cool S" from school notebooks draws itself in the bin's margin every morning, and on the hallway wall.
 - Drawings are made in code once and saved as pictures, which made the web version faster. A new item needs a drawing in `tools/` and a run of `tools/bake_ink.gd`.
 
 `VISUALS.md` has the full rules, the speed numbers and the before and after for each screen.

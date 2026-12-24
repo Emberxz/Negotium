@@ -38,7 +38,7 @@ The drawer and the closet say when an offer fits something you already own.
 Commit: `1b8f624`. Needs: supply closet, new items. Rating: 7.
 
 ### Perfect pairs
-11 pairs of desk items switch on a named bonus when both are on your desk, like Break Room for the Coffee Mug and Water Cooler. The Hall of fame gets a Pairs tab that shows half of each one you haven't found.
+11 pairs of desk items switch on a named bonus when both are on your desk, like Break Room for the Coffee Mug and Water Cooler. The Hall of fame gets a Pairs tab that shows half of each one you haven't found. The notepad look took out the half pictures and the hints that named the other half, so players find pairs themselves.
 Commits: `9a60e57`, `0da0b24`. Needs: awards, new items, hints, drawer pictures (second commit only). Rating: 9. This is the one closest to the synergies you like.
 
 ### Four more bosses
@@ -90,7 +90,7 @@ Merges squash and scatter scraps, papers land with a puff, the score bumps and Q
 Commits: `864554b`, `e93c4f9`, `c21584d`. Needs: nothing. Rating: 8.
 
 ### Margin coworker
-The stick figure from the design doc. They sip coffee, cheer chains, wince at misses and panic when the bin fills up.
+The stick figure from the design doc. They sip coffee, cheer chains, wince at misses and panic when the bin fills up. The notepad look took them out again, because the user didn't like them.
 Commits: `6291cd8`, `de8f12f`. Needs: nothing. Rating: 9.
 
 ### Boss portraits

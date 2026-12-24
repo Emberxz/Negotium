@@ -40,7 +40,7 @@ static func draw_total(canvas: CanvasItem, times: int, points: int, alpha: float
 	_burst(canvas, BIGGEST, Ink.GREEN, -0.06, 1.0, alpha)
 	Ink.fat(canvas, "x%d" % times, Vector2(0, -26), 32, Color.WHITE, alpha)
 	var words := "+" + RunReport.short(points)
-	Ink.fat(canvas, words, Vector2(0, 16), Doodle.fitting_size(words, 44, 120), Color.WHITE, alpha)
+	Ink.fat(canvas, words, Vector2(0, 16), Doodle.fitting_size(words, 44, 92), Color.WHITE, alpha)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 

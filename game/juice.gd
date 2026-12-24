@@ -145,7 +145,7 @@ func _fly_scraps(delta: float) -> void:
 		return
 	if not total.is_empty():
 		total.age += delta
-		if total.age > TOTAL_SECONDS or game.chain >= 2:
+		if total.age > TOTAL_SECONDS or (game.chain >= 2 and not game.day_over):  # A new chain needs the spot.
 			total = {}
 	for news in shouts:
 		news.age += delta
