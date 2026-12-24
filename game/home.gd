@@ -72,6 +72,7 @@ func _process(delta: float) -> void:
 			if back_to_run.is_valid():
 				back_to_run.call()
 			else:
+				get_tree().paused = false  # In case a reset ended the run under this hallway.
 				get_tree().change_scene_to_file(GAME_SCENE)
 	if clocking >= 0.0 or (screen == "collection" and tab == "Items"):  # The rainbow on the wild ball turns.
 		queue_redraw()  # Otherwise tap() draws again when something changes.
@@ -125,6 +126,7 @@ func _tap_settings(spot: Vector2) -> void:
 	if confirming_reset:
 		if CONFIRM_YES.has_point(spot):
 			Settings.reset_save()
+			back_to_run = Callable()  # The run you stepped out of is gone too.
 		confirming_reset = false  # Any other tap cancels.
 		return
 	if BACK_LINK.has_point(spot):
@@ -343,7 +345,7 @@ func _draw_reset_confirm() -> void:
 	Doodle.sticky(self, CONFIRM)
 	var middle := CONFIRM.get_center().x
 	Ink.words(self, "Are you sure?", Vector2(middle, CONFIRM.position.y + 80), 54, Ink.DARK, 5)
-	Ink.fit_words(self, "This forgets your titles and finds.", Rect2(CONFIRM.position + Vector2(30, 130), Vector2(CONFIRM.size.x - 60, 100)), 34, 24, Ink.DARK, 1)
+	Ink.fit_words(self, "This forgets your run, titles and finds.", Rect2(CONFIRM.position + Vector2(30, 130), Vector2(CONFIRM.size.x - 60, 100)), 34, 24, Ink.DARK, 1)
 	Ink.sheet(self, CONFIRM_YES, Color.WHITE, 5, Ink.RED, 3.6, 8.0)
 	Ink.words(self, "yes, reset", CONFIRM_YES.get_center(), 34, Ink.RED, 2)
 	Ink.button(self, CONFIRM_NO, "cancel", 34, Color.WHITE, 8)

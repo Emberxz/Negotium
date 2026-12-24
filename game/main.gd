@@ -250,12 +250,7 @@ func _ready() -> void:
 ## A finished daily run goes in the save. Connected after RunStats, so the last day is already logged.
 func _record_daily(what: String, info: Dictionary) -> void:
 	if what == "run_over" and Daily.on():
-		_finish_daily(stats.days, stats.days if info.won else stats.days.slice(0, -1))  # The day you lost doesn't count, even if it overflowed late.
-
-
-func _finish_daily(days: Array, finished := days) -> void:
-	var cleared := finished.filter(func(each): return each.score >= each.quota).size()
-	Daily.record(cleared, days.reduce(func(sum, each): return sum + each.score, 0))
+		Daily.finish(stats.days, stats.days if info.won else stats.days.slice(0, -1))  # The day you lost doesn't count, even if it overflowed late.
 
 
 ## Throws this run away for a new one with the same job title. The new one's first morning replaces the saved run.
@@ -263,7 +258,7 @@ func _finish_daily(days: Array, finished := days) -> void:
 ## never deals the same day again.
 func start_over() -> void:
 	if Daily.on():
-		_finish_daily(stats.days)
+		Daily.finish(stats.days)
 		Daily.end()
 		title = Career.last_title()
 	elif day >= WEEKS * DAYS.size():
@@ -1245,7 +1240,7 @@ func _tap_title_picker(spot: Vector2) -> void:
 		var wanted := giving_up
 		giving_up = ""
 		if LEAVE_GO.has_point(spot):
-			_give_up_daily()
+			Daily.give_up()
 			_start_picked(wanted)
 		return
 	for i in Career.TITLES.size():
@@ -1269,13 +1264,6 @@ func _start_picked(wanted: String) -> void:
 		title = picked_title
 		Career.remember_title(title)
 	start_run()
-
-
-## The daily waiting in the save counts with the days it had finished.
-func _give_up_daily() -> void:
-	Daily.date = Daily.waiting()
-	_finish_daily(RunSave.saved().get("stats", {}).get("days", []))
-	Daily.end()
 
 
 ## Where a title's row sits on the clipboard: CEO at the top, Intern at the bottom.

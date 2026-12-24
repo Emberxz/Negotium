@@ -74,6 +74,19 @@ static func record(cleared: int, score: int) -> void:
 	save.save(Career.save_path)
 
 
+## Records a finished or abandoned daily: every day's score, and how many days met their quota.
+static func finish(days: Array, finished := days) -> void:
+	var cleared := finished.filter(func(each): return each.score >= each.quota).size()
+	record(cleared, days.reduce(func(sum, each): return sum + each.score, 0))
+
+
+## The waiting daily counts with the days it finished.
+static func give_up() -> void:
+	date = waiting()
+	finish(RunSave.saved().get("stats", {}).get("days", []))
+	end()
+
+
 ## Today's result once its try is used.
 static func result() -> String:
 	var cleared: int = _saved("cleared", 0)

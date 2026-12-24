@@ -23,12 +23,17 @@ static func flip(key: String) -> void:
 	set_on(key, not is_on(key))
 
 
-## Forgets your career and everything you've found. Your switches stay as they are.
+## Forgets everything you've earned or started. Your switches stay, and so does the day of your last daily, so a reset
+## doesn't buy a second try.
 static func reset_save() -> void:
+	if Daily.waiting() != "":
+		Daily.give_up()
 	var save := _load()
-	for section in ["career", Collection.SECTION, Awards.SECTION]:
+	for section in ["career", Collection.SECTION, Awards.SECTION, RunSave.SECTION, Bins.SECTION, Tips.SECTION]:
 		if save.has_section(section):
 			save.erase_section(section)
+	if save.has_section(Daily.SECTION):
+		save.set_value(Daily.SECTION, "streak", 1)
 	save.save(Career.save_path)
 
 
