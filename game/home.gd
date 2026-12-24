@@ -46,6 +46,7 @@ const COLUMNS := 6  # How many cells of this size fit side by side.
 const FEWEST_COLUMNS := 3
 const CELL := Vector2(104, 108)  # Short enough for 9 rows of items.
 const FRAME := 70.0  # Leaves room under it for a long name on two lines.
+const WILD_BALL := "Wild Sticky Note"
 const ENTRY_CARD := 500.0  # How wide the card about something you've found is.
 
 var door: Texture2D = load(DOOR_PICTURE)
@@ -55,6 +56,7 @@ var shown_entry := {}  # The collection entry whose description is open.
 var confirming_reset := false
 var clocking := -1.0  # Seconds since you tapped the door. Below 0 until then.
 var press_spot := Vector2.ZERO
+var wild_ball := Node2D.new()  # The Wild Sticky Note's picture on the Items tab.
 var back_to_run := Callable()  # Set when you stepped out of a run: clocking in goes back to it, not to a new one.
 
 
@@ -62,6 +64,8 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
 	Page.fit(get_viewport())
 	Sounds.ensure(get_tree())
+	add_child(wild_ball)
+	wild_ball.draw.connect(_draw_wild_ball)
 
 
 func _process(delta: float) -> void:
@@ -74,7 +78,11 @@ func _process(delta: float) -> void:
 			else:
 				get_tree().paused = false  # In case a reset ended the run under this hallway.
 				get_tree().change_scene_to_file(GAME_SCENE)
-	if clocking >= 0.0 or (screen == "collection" and tab == "Items"):  # The rainbow on the wild ball turns.
+	var on_items := screen == "collection" and tab == "Items"
+	wild_ball.visible = on_items and shown_entry.is_empty()
+	if wild_ball.visible:
+		wild_ball.queue_redraw()  # Its stripes turn. It's on its own so the other frames needn't be drawn again with it.
+	if clocking >= 0.0 or (on_items and not wild_ball.visible):  # Under an open card, the page draws the ball itself.
 		queue_redraw()  # Otherwise tap() draws again when something changes.
 
 
@@ -376,10 +384,11 @@ func _draw_collection() -> void:
 ## One picture frame: the thing's drawing if found, a padlock if locked, or a covered "?" for a secret award.
 func _draw_frame(entry: Dictionary, found: bool, cell: Rect2, seed: int) -> void:
 	var k := cell.size.x / CELL.x
-	var center := Vector2(cell.get_center().x, cell.position.y + FRAME * k / 2.0)
+	var center := _frame_center(cell)
 	Ink.picture(self, "found_frame" if found else "missing_frame", center, FRAME * k / 74.0)
 	if found:
-		_draw_entry_picture(entry, center, k, seed)
+		if entry.name != WILD_BALL or not shown_entry.is_empty():  # Otherwise wild_ball draws it.
+			_draw_entry_picture(self, entry, center, k, seed)
 	elif entry.kind == "Award":
 		Awards.ribbon(self, center, 21 * k, Color(1, 1, 1, 0.35))  # Faded until you earn it.
 	elif entry.kind in ["Secret award", "Perfect pair"]:
@@ -390,10 +399,21 @@ func _draw_frame(entry: Dictionary, found: bool, cell: Rect2, seed: int) -> void
 	Ink.label(self, label, Vector2(center.x, center.y + FRAME * k / 2.0 + 2), cell.size.x - 6, mini(28, int(18 * k)), 15, Ink.DARK if found else Ink.GRAPHITE, 1 if found else 0)
 
 
+func _frame_center(cell: Rect2) -> Vector2:
+	return Vector2(cell.get_center().x, cell.position.y + FRAME * cell.size.x / CELL.x / 2.0)
+
+
+func _draw_wild_ball() -> void:
+	var entries := Collection.entries("Items")
+	for i in entries.size():
+		if entries[i].name == WILD_BALL:
+			_draw_entry_picture(wild_ball, entries[i], _frame_center(_cell_rect(i)), _cell_rect(i).size.x / CELL.x, i)
+
+
 ## What's drawn inside a found frame: the item's own doodle where it has one.
-func _draw_entry_picture(entry: Dictionary, center: Vector2, k: float, seed: int) -> void:
+func _draw_entry_picture(canvas: CanvasItem, entry: Dictionary, center: Vector2, k: float, seed: int) -> void:
 	match entry.kind:
-		"Desk item", "Memo", "Special paper", "Training", "Office upgrade": ItemArt.draw(self, entry.kind, entry.name, center, 62 * k, seed)
+		"Desk item", "Memo", "Special paper", "Training", "Office upgrade": ItemArt.draw(canvas, entry.kind, entry.name, center, 62 * k, seed)
 		"Boss": BossDoodles.face(self, entry.name, center - Vector2(0, 2) * k, 22 * k)
 		"Perfect pair":
 			for i in 2:
