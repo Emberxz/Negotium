@@ -4,7 +4,7 @@ extends RefCounted
 ## and only fills in the game moments it cares about. Every moment here does nothing by default.
 
 var title := ""
-var kind := ""  # "Desk item", "Memo", "Special paper", "Training", "Office upgrade", or "Boss".
+var kind := ""  # "Desk item", "Memo", "Special paper", "Training", "Office upgrade", "Contract", or "Boss".
 var about := ""  # One short line saying what it does, shown in the drawer.
 var goal := ""  # The award that unlocks it (see Awards). "" means everyone has it from the start.
 var level := 1  # Only Training uses this. Taking a course again raises its level.

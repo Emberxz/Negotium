@@ -60,8 +60,16 @@ static func record_overtime(weeks: int) -> void:
 	save.save(save_path)
 
 
-static func remember_title(title: int) -> void:
+## The contract you last started a run on.
+static func last_contract() -> String:
+	var save := ConfigFile.new()
+	save.load(save_path)
+	return str(save.get_value("career", "last_contract", ""))
+
+
+static func remember_title(title: int, contract := "") -> void:
 	var save := ConfigFile.new()
 	save.load(save_path)
 	save.set_value("career", "last_title", title)
+	save.set_value("career", "last_contract", contract)
 	save.save(save_path)

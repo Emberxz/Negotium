@@ -74,7 +74,7 @@ func _draw() -> void:
 		Ink.swipe(self, Vector2(360 - half, 126), Vector2(360 + half, 124), Ink.YELLOW, 46.0, 1)
 	Ink.words(self, game.message, Vector2(360, 124), size, Ink.DARK if won else Ink.RED, 6)
 	if not won:  # A win has your nameplate there instead.
-		Ink.words(self, "%s, %s" % [Career.TITLES[game.title], game.day_name(game.day)], Vector2(360, 186), 32, Ink.DARK, 1)
+		Ink.words(self, "%s%s, %s" % ["" if game.on_contract("Full Time") else game.contract.title + " ", Career.TITLES[game.title], game.day_name(game.day)], Vector2(360, 186), 32, Ink.DARK, 1)
 
 	var heading := "Score against quota, day by day"
 	if game.day >= Game.WEEKS * Game.DAYS.size():

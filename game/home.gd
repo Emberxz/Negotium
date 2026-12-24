@@ -439,7 +439,7 @@ func _draw_wild_ball() -> void:
 ## What's drawn inside a found frame: the item's own doodle where it has one.
 func _draw_entry_picture(canvas: CanvasItem, entry: Dictionary, center: Vector2, k: float, seed: int) -> void:
 	match entry.kind:
-		"Desk item", "Memo", "Special paper", "Training", "Office upgrade": ItemArt.draw(canvas, entry.kind, entry.name, center, 62 * k, seed)
+		"Desk item", "Memo", "Special paper", "Training", "Office upgrade", "Contract": ItemArt.draw(canvas, entry.kind, entry.name, center, 62 * k, seed)
 		"Boss": BossDoodles.face(canvas, entry.name, center - Vector2(0, 2) * k, 22 * k)
 		"Perfect pair":
 			for i in 2:

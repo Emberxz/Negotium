@@ -31,6 +31,7 @@ var watched_day_id := -1
 var wait := 0
 var empty_seconds := 0.0  # Time with no paper left and nothing in the air, without the day ending.
 var no_paper_seconds := 0.0
+var closed_seconds := 0.0  # Time after a won day with nothing open.
 var outside := {}  # Ball -> seconds it has rested somewhere no ball should be.
 var log_of_actions: Array[String] = []
 
@@ -45,6 +46,8 @@ func _initialize() -> void:
 	OS.add_logger(catcher)
 	Career.save_path = "user://fuzz_%d.cfg" % chosen_seed  # Never the player's save.
 	_forget_save()
+	for item in Catalog.prizes():  # Everything there is to unlock.
+		Collection.unlock(Collection.ITEM + item.title)
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
 
@@ -62,7 +65,7 @@ func _process(delta: float) -> bool:
 		problem = "script error: " + catcher.errors[0]
 	if problem != "":
 		print("FAILED seed %d, frame %d, %s, day %d, boss %s: %s" % [chosen_seed, frames,
-				Career.TITLES[game.title], game.day, game.boss.title if game.boss else "none", problem])
+				Career.TITLES[game.title] + ", " + game.contract.title, game.day, game.boss.title if game.boss else "none", problem])
 		print("  desk %s memos %s paper %s upgrades %s" % [_titles(game.desk_items), _titles(game.memos),
 				_titles(game.special_papers), _titles(game.upgrades)])
 		print("  last actions: " + ", ".join(log_of_actions.slice(-12)))
@@ -109,7 +112,9 @@ func _problem(delta: float) -> String:
 		return "score %d, output %d, quota %d" % [game.final_score(), game.output, game.day_quota()]
 	if frames_today > 60 * 600:
 		return "ten minutes without a new day"
-	if game.day_over and not game.run_over and game.offers.is_empty() and not game.office.visible and not game.closet.visible:
+	var closed: bool = game.day_over and not game.run_over and game.offers.is_empty() and not game.office.visible and not game.closet.visible
+	closed_seconds = closed_seconds + delta if closed else 0.0
+	if closed_seconds > (Game.CLOSET_WAIT * 2 if game.on_contract("Freelance") else 0.0):
 		return "the drawer is empty, so the run can't go on"
 	if game.day_over:
 		empty_seconds = 0.0
@@ -142,7 +147,13 @@ func _act() -> void:
 	elif game.leaving:
 		var event := _button(game.LEAVE_GO.get_center() if randf() < 0.6 else game.LEAVE_STAY.get_center(), true)
 		game.leave_input._unhandled_input(event)
+	elif game.contract_picker.visible:
+		game.contract_picker.tap(game.contract_picker._card(randi() % Catalog.CONTRACTS.size()).get_center())
+		_note("contract " + game.picked_contract)
 	elif game.picking_title:
+		if randf() < 0.5:
+			_tap(ContractPicker.NOTE.get_center())
+			return
 		game.highest_title = Career.TITLES.size() - 1  # Every title is open to the fuzzer.
 		_tap(game._title_row(randi() % Career.TITLES.size()).get_center())
 		_tap(game.CLOCK_IN.get_center())

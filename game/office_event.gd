@@ -111,13 +111,7 @@ func _apply_today() -> void:
 	var papers: int = today.get("papers", 0)
 	if papers > 0:
 		game.add_papers(papers)
-	for i in -papers:  # Plain papers go first, so your special paper still turns up.
-		var at := game.stack.size() - 1
-		while at > 0 and game.stack[at].special != "":
-			at -= 1
-		if at >= 0:
-			game.stack.remove_at(at)
-			game.papers_left -= 1
+	game.remove_papers(-papers)
 	var blanks: int = today.get("blanks", 0)
 	for paper in game.stack:
 		if blanks > 0 and paper.special == "":

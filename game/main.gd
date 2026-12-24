@@ -59,6 +59,7 @@ const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a g
 const CHAIN_SECONDS := 3.0  # Long enough to land a throw and keep it going. Newton's Cradle makes it 5.
 # Clock Out: once the quota is met you can end the day early. Unthrown papers, up to this many, carry over to tomorrow.
 const MOST_CARRIED := 6
+const CLOSET_WAIT := 1.2  # Seconds from the end of a Freelance day until the supply closet opens.
 const LONG_LUNCH := 9  # With the Long Lunch upgrade.
 const CLOCK_OUT := Rect2(512, 876, 194, 76)  # Below the bin's right side, above the throwing area.
 
@@ -154,6 +155,9 @@ var special_papers: Array[Item] = []  # Each one swaps a plain paper for a speci
 var courses: Array[Item] = []  # Training you've taken. Taking a course again raises its level.
 var upgrades: Array[Item] = []  # Office upgrades. They last the whole run.
 var week_bosses: Array[Item] = []  # One boss for each week's Friday.
+var contract: Item = Catalog.CONTRACTS[0].new()  # How this whole run works.
+var picked_contract := ""  # The title of the one for the next run, picked on the job postings.
+var contract_picker: ContractPicker
 var boss: Item = null  # Today's boss, only on a Friday.
 var double_bosses := {}  # Overtime week -> its Friday's DoubleBoss.
 var today_only: Array[Node] = []  # Things a boss put on the page, cleared away the next morning.
@@ -242,6 +246,9 @@ func _ready() -> void:
 	add_child(run_save)
 	add_child(page_tear)
 	add_child(InterOfficeMail.new())  # Brings what your awards unlocked, over everything else.
+	contract_picker = ContractPicker.new(self)
+	add_child(contract_picker)
+	picked_contract = ContractPicker.named(Career.last_contract()).title
 	title = Career.highest()
 	bin_look = Bins.chosen()
 	start_run()
@@ -285,6 +292,7 @@ func start_run() -> void:
 	courses.clear()
 	upgrades.clear()
 	pairs = Catalog.new_items(Catalog.PAIRS)
+	contract = ContractPicker.named(picked_contract if not Daily.on() else "")
 	clips = 0
 	carried = 0  # Papers saved on the last day of a won month don't follow you into the next run.
 	office.reset()
@@ -333,7 +341,7 @@ func start_day(index: int) -> void:
 
 	pinned = null
 	boss = friday_boss(index / DAYS.size()) if is_boss_day(index) else null
-	if title >= Career.MANAGER and index % DAYS.size() == WEDNESDAY:
+	if (title >= Career.MANAGER or on_contract("Double Shift")) and index % DAYS.size() == WEDNESDAY:
 		boss = wednesday_bosses[index / DAYS.size() % wednesday_bosses.size()]
 	boss_memo = boss != null
 	drawer_seconds = 0.0  # Also times the boss memo sliding in.
@@ -364,7 +372,9 @@ func start_day(index: int) -> void:
 	papers_left = stack.size()
 	_deal_paper()
 
-	for item in desk_items + memos + special_papers + courses + upgrades + pairs + week_bosses + wednesday_bosses:
+	if on_contract("Hot Desk"):
+		contract.move_desks(self)
+	for item in desk_items + memos + special_papers + courses + upgrades + pairs + [contract] + week_bosses + wednesday_bosses:
 		item.today.clear()  # "Every Nth" counts start over each day.
 	for item in _working_items():
 		item.on_day_start(self)
@@ -543,7 +553,7 @@ func quota(index: int) -> int:
 	var over := maxi(week - WEEKS + 1, 0)  # Which Overtime week, from 1.
 	var monday: float = minf(WEEK_QUOTAS[mini(week, WEEKS - 1)] * pow(OVERTIME_GROWTH, over)
 			* pow(OVERTIME_STEEPENING, over * (over - 1) / 2), MOST_QUOTA)
-	return int(monday * DAY_QUOTA_STEPS[index % DAYS.size()] * _title_quota_scale())
+	return int(monday * DAY_QUOTA_STEPS[index % DAYS.size()] * _title_quota_scale() * (contract.QUOTA if on_contract("Double Shift") else 1.0))
 
 
 ## This week's Friday boss. The month has one a week, and Overtime has two at once.
@@ -591,6 +601,15 @@ func is_friday_boss() -> bool:
 	return boss != null and is_boss_day(day)
 
 
+## Beating today's boss gives an office upgrade: Friday's always, and every one on a Double Shift.
+func boss_pays() -> bool:
+	return is_friday_boss() or (boss != null and on_contract("Double Shift"))
+
+
+func on_contract(contract_title: String) -> bool:
+	return contract.title == contract_title
+
+
 ## Whether you have this office upgrade.
 func owns(upgrade_title: String) -> bool:
 	return _upgrade(upgrade_title) != null
@@ -623,9 +642,10 @@ func synergy() -> float:
 	var total := 1.0 + synergy_today
 	for item in working_desk():
 		total += item.synergy_add(self)  # Every add counts before any multiply, so the order on your desk doesn't matter.
+	total += contract.synergy_add(self)
 	for item in working_desk() + working_pairs():
 		total *= item.synergy_times(self)
-	return total
+	return total * contract.synergy_times(self)
 
 
 ## Output times Synergy. This is what has to reach the day's quota.
@@ -710,8 +730,15 @@ func end_day() -> void:
 			message = "Daily assignment done!"
 		elif Career.promote_from(title):
 			message = "Promoted to %s!" % Career.TITLES[title + 1]
+		if not Daily.on():
+			Collection.unlock(ContractPicker.WON + contract.title)
 		message_lost = false
 		happened.emit("run_over", {won = true, reason = message})
+	elif on_contract("Freelance") and not is_friday_boss():
+		var today := day_id
+		get_tree().create_timer(CLOSET_WAIT).timeout.connect(func():  # A moment to see how the day went.
+			if day_id == today and day_over and not office.visible and not closet.visible:
+				office.next_day())
 	else:
 		offers = make_drawer_offers()
 		drawer_seconds = 0.0
@@ -719,7 +746,7 @@ func end_day() -> void:
 
 ## What goes in the drawer after today: office upgrades after a Friday boss, or else the usual things.
 func make_drawer_offers() -> Array[Item]:
-	var picked := make_upgrade_offers() if is_friday_boss() else make_offers()
+	var picked := make_upgrade_offers() if boss_pays() else make_offers()
 	return picked if not picked.is_empty() else make_offers()  # You already own every office upgrade.
 
 
@@ -843,6 +870,17 @@ func add_papers(count: int) -> void:
 		_deal_paper()
 
 
+## Takes this many papers off today's stack. Plain ones go first, so your special paper still turns up.
+func remove_papers(count: int) -> void:
+	for i in count:
+		var at := stack.size() - 1
+		while at > 0 and stack[at].special != "":
+			at -= 1
+		if at >= 0:
+			stack.remove_at(at)
+			papers_left -= 1
+
+
 ## Removes the ball under this spot (Shred). Says whether it hit one.
 func shred_at(spot: Vector2) -> bool:
 	for ball in get_balls():
@@ -921,10 +959,10 @@ func _paper_of(ball: Ball) -> Array[Item]:
 	return []
 
 
-## Desk items, Training, and a Friday boss are always working. Memos wait to be tapped,
+## Desk items, Training, your contract, and a Friday boss are always working. Memos wait to be tapped,
 ## special paper is in your stack, and office upgrades are checked by name.
 func _working_items() -> Array[Item]:
-	return working_desk() + working_pairs() + courses + ([boss] if boss else [])
+	return working_desk() + working_pairs() + courses + [contract] + ([boss] if boss else [])
 
 
 ## Papers in DULL_FIRST only do something next to other balls, so none is the first paper in hand.
@@ -1062,7 +1100,7 @@ func _redraw_changed_layers() -> void:
 func _page_look() -> int:
 	return hash([day, clips, promotion, chain >= 2, title, output, synergy(), day_quota(), squeeze, wind(), shredding, day_over, swiping, swipe_now,
 			boss.title if boss else friday_boss(day / DAYS.size()).title, numbers_hidden(), can_clock_out(), can_leave(),
-			desk_items.map(func(item): return item.label()), memos.map(func(item): return item.title),
+			contract.title, desk_items.map(func(item): return item.label()), memos.map(func(item): return item.title),
 			courses.map(func(item): return [item.title, item.level]), special_papers.map(func(item): return item.title),
 			upgrades.map(func(item): return item.title), paper_number, paper_special, papers_left, stack.slice(-2)])
 
@@ -1076,7 +1114,7 @@ func _shows_wild_paper() -> bool:
 func _overlay_look() -> int:
 	var shown := pinned if pinned else item_at(pointer)
 	return hash([shown.title if shown else "", shown.level if shown else 0, pinned != null, swiping, leaving, picking_title, giving_up,
-			picked_title, highest_title, boss_memo, message, day_id, day_over, clocked_out,
+			picked_title, picked_contract, highest_title, boss_memo, message, day_id, day_over, clocked_out,
 			offers.map(func(item): return item.title), flight.is_empty(), effects.size(), tallies.size(), chain])
 
 
@@ -1295,6 +1333,8 @@ func _tap_title_picker(spot: Vector2) -> void:
 		giving_up = wanted  # A new run would replace it.
 	elif wanted != "":
 		_start_picked(wanted)
+	elif ContractPicker.NOTE.has_point(spot) and ContractPicker.offered():
+		contract_picker.open()
 
 
 func _start_picked(wanted: String) -> void:
@@ -1303,7 +1343,7 @@ func _start_picked(wanted: String) -> void:
 		title = Daily.TITLE
 	else:
 		title = picked_title
-		Career.remember_title(title)
+		Career.remember_title(title, picked_contract)
 	start_run()
 
 
@@ -1361,8 +1401,10 @@ func _pencil_notes() -> Array:
 		counts[item.title] = counts.get(item.title, 0) + 1
 	var x := SHELF.position.x + 2
 	var notes := []
-	for item in courses + special_papers:
-		if item.kind == "Training":
+	for item in ([] if on_contract("Full Time") else [contract]) + courses + special_papers:
+		if item.kind == "Contract":
+			notes.append({item = item, words = item.title, badge = ""})
+		elif item.kind == "Training":
 			notes.append({item = item, words = "%s lv %d" % [item.title, item.level], badge = str(item.level) if item.level > 1 else ""})
 		elif counts[item.title] > 0:
 			var many: int = counts[item.title]
@@ -1892,6 +1934,8 @@ func _draw_title_picker() -> void:
 	if picked_title > 0:
 		Ink.words(overlay, "plus every rule below it", Vector2(360, below + 72), 24, Ink.BLUE)
 	Ink.button(overlay, CLOCK_IN, "Clock in", 42, Ink.GREEN, 4)
+	if ContractPicker.offered():
+		ContractPicker.draw_note(overlay, picked_contract)
 	var heading := "Daily assignment"
 	var record := Daily.summary()
 	var done := Daily.used() and Daily.waiting() == ""
@@ -1952,7 +1996,7 @@ func _draw_drawer() -> void:
 	var heading := "Quota met!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
 	if final_score() < day_quota():
 		heading = "Golden Parachute!  Take one for %s" % DAYS[(day + 1) % DAYS.size()]
-	if is_friday_boss():
+	if boss_pays():
 		heading = "%s beaten!  Take an office upgrade" % ("Both bosses" if boss is DoubleBoss else boss.title)
 	elif boss:
 		heading = "%s beaten!  Take one for %s" % [boss.title, DAYS[(day + 1) % DAYS.size()]]

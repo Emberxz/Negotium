@@ -702,8 +702,8 @@ func _run() -> void:
 	_check(Career.last_title() == 2, "the title you picked last is remembered for the door")
 
 	# The Hall of fame: everything in the game today counts as found, titles up to your best, awards once earned.
-	var items := Catalog.ITEMS.size() + Catalog.UPGRADES.size()
-	var open := (Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES)).filter(func(each): return each.goal == "").size()
+	var items := Catalog.prizes().size()
+	var open := Catalog.prizes().filter(func(each): return each.goal == "").size()
 	var everything := items + Catalog.BOSSES.size() + Career.TITLES.size() + Catalog.PAIRS.size() + Awards.LIST.size()
 	_check(Collection.total() == everything, "the collection lists every item, boss, title and award")
 	_check(Collection.found_count() == open + Catalog.BOSSES.size() + 6, "found counts items without a goal, bosses, and titles up to Director")

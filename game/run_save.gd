@@ -52,7 +52,7 @@ func morning() -> void:
 			desk = _pack(game.desk_items), memos = _pack(game.memos), special = _pack(game.special_papers),
 			courses = _pack(game.courses), upgrades = _pack(game.upgrades), fridays = _pack(game.week_bosses),
 			wednesdays = _pack(game.wednesday_bosses), used = game.office.used, pending = game.office.pending,
-			stats = stats, awards = game.awards.earned_this_run, daily = Daily.date, counts = Daily.counts}.duplicate(true)
+			contract = _pack([game.contract]), stats = stats, awards = game.awards.earned_this_run, daily = Daily.date, counts = Daily.counts}.duplicate(true)
 
 
 ## Winning the month clears the save, so taking Overtime keeps it again: closing the app at the drawer comes back
@@ -106,6 +106,8 @@ func resume() -> bool:
 	game.special_papers.assign(_unpack(found.get("special"), Catalog.ITEMS))
 	game.courses.assign(_unpack(found.get("courses"), Catalog.ITEMS))
 	game.upgrades.assign(_unpack(found.get("upgrades"), Catalog.UPGRADES))
+	var contract := _unpack(found.get("contract"), Catalog.CONTRACTS)
+	game.contract = contract[0] if not contract.is_empty() else Catalog.CONTRACTS[0].new()
 	_restore_bosses(game.week_bosses, found.get("fridays"))
 	_restore_bosses(game.wednesday_bosses, found.get("wednesdays"))
 	game.double_bosses.clear()

@@ -8,7 +8,7 @@ func run_tests() -> void:
 	var everyone := (Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES)).filter(func(each): return each.goal == "")
 	check(everyone.size() == FROM_THE_START, "everything that used to be free still is")
 	var goals := []
-	for each in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
+	for each in Catalog.prizes():
 		if each.goal != "":
 			check(not Awards.named(each.goal).is_empty() and each.goal not in goals, "%s has an award of its own" % each.title)
 			goals.append(each.goal)

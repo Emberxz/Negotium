@@ -8,7 +8,7 @@ const SECTION := "collection"
 const ITEM := "item:"  # Before an item's title.
 const TABS := ["Desk", "Paper", "Perks", "Bosses", "Titles", "Pairs", "Awards"]
 
-const TAB_OF := {"Desk item": "Desk", "Special paper": "Paper", "Memo": "Paper", "Training": "Perks", "Office upgrade": "Perks"}
+const TAB_OF := {"Desk item": "Desk", "Special paper": "Paper", "Memo": "Paper", "Training": "Perks", "Office upgrade": "Perks", "Contract": "Perks"}
 
 static var _listed := {}  # Each tab's entries once they've been asked for. They never change.
 static var _goals := {}  # Each item's goal by title, for the same reason.
@@ -25,7 +25,7 @@ static func _list(tab: String) -> Array:
 	var list := []
 	match tab:
 		"Desk", "Paper", "Perks":
-			for item in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
+			for item in Catalog.prizes():
 				if TAB_OF[item.kind] != tab:
 					continue
 				list.append({id = ITEM + item.title, name = item.title, kind = item.kind, about = item.about, item = item})
@@ -62,7 +62,7 @@ static func found(id: String, have := unlocked()) -> bool:
 ## The award that unlocks this item, or "" if everyone has it.
 static func goal_of(title: String) -> String:
 	if _goals.is_empty():
-		for item in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
+		for item in Catalog.prizes():
 			_goals[item.title] = item.goal
 	return _goals.get(title, "")
 

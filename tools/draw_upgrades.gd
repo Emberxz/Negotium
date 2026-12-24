@@ -108,3 +108,55 @@ static func upgrade(canvas: CanvasItem, title: String, size: float) -> void:
 			Ink.words(canvas, "9", at.call(0.36, -0.32), int(size * 0.34), Ink.RED, 3)
 		_:  # An upgrade without a picture yet: a plain sealed folder.
 			block.call(-0.45, -0.32, 0.9, 0.64, Ink.SKY)
+
+
+## A contract, 100 tall: a signed sheet with a drawing of what the job is like.
+static func contract(canvas: CanvasItem, title: String) -> void:
+	var sheet := PackedVector2Array([Vector2(-38, -49), Vector2(27, -49), Vector2(39, -37), Vector2(39, 49), Vector2(-38, 49)])
+	Brush.shade(canvas, Brush.moved(sheet, Vector2(6, 6)), 34, 9)
+	canvas.draw_colored_polygon(sheet, Color.WHITE)
+	Brush.outline(canvas, sheet, 3.2, 4, Ink.DARK)
+	Brush.path(canvas, PackedVector2Array([Vector2(27, -49), Vector2(27, -37), Vector2(39, -37)]), Ink.BLUE, 2.2, 5)
+	for y in [21, 28]:
+		Brush.line(canvas, Vector2(-29, y), Vector2(29 - y / 2.0, y), Color(Ink.BLUE, 0.6), 1.7, y)
+	Brush.line(canvas, Vector2(-6, 42), Vector2(31, 42), Ink.BLUE, 1.6, 6)
+	var scrawl := PackedVector2Array()  # The signature.
+	for i in 22:
+		scrawl.append(Vector2(-3 + i * 1.45, 38 + sin(i * 1.5) * (5.5 - i * 0.2)))
+	Brush.stroke(canvas, scrawl, Ink.RED, 2.0, 7)
+	match title:
+		"Full Time":  # Nine to five, and a tie to do it in.
+			Brush.shape(canvas, PackedVector2Array([Vector2(-8, -38), Vector2(8, -38), Vector2(5, -26), Vector2(-5, -26)]), Ink.RED.lerp(Color.WHITE, 0.3), 3, 2.4)
+			Brush.shape(canvas, PackedVector2Array([Vector2(-5, -26), Vector2(5, -26), Vector2(11, 3), Vector2(0, 14), Vector2(-11, 3)]), Ink.RED.lerp(Color.WHITE, 0.3), 4, 2.4)
+		"Part Time":  # Half the clock is yours.
+			Brush.disc(canvas, Vector2(0, -13), Vector2(24, 24), Color.WHITE, 3, 2.8)
+			var half := PackedVector2Array([Vector2(0, -13)])
+			for i in 13:
+				half.append(Vector2(0, -13) + Vector2.from_angle(-PI / 2 + PI * i / 12.0) * 21)
+			Brush.color_in(canvas, half, Ink.GREEN, 4, 8.0)
+			Brush.line(canvas, Vector2(0, -13), Vector2(0, -31), Ink.DARK, 3.0, 5)
+			Brush.line(canvas, Vector2(0, -13), Vector2(0, 0), Ink.DARK, 3.0, 6)
+		"Double Shift":  # Sun and moon.
+			var moon := PackedVector2Array()
+			for i in 17:
+				moon.append(Vector2(-2, -13) + Vector2.from_angle(PI * 0.32 + PI * 1.36 * i / 16.0) * 24)
+			for i in range(13, -1, -1):
+				moon.append(Vector2(10, -14) + Vector2.from_angle(PI * 0.44 + PI * 1.12 * i / 13.0) * 19)
+			Brush.shape(canvas, moon, Ink.YELLOW, 3, 2.8)
+			Brush.disc(canvas, Vector2(21, -2), Vector2(7, 7), Ink.ORANGE, 4, 2.2)
+			for i in 8:
+				var ray := Vector2.from_angle(TAU * i / 8.0)
+				Brush.line(canvas, Vector2(21, -2) + ray * 10, Vector2(21, -2) + ray * 14, Ink.RED, 2.0, i)
+			Brush.star(canvas, Vector2(17, -33), 6)
+		"Freelance":  # A laptop anywhere, and a drink with it.
+			Brush.shape(canvas, PackedVector2Array([Vector2(-23, -30), Vector2(13, -30), Vector2(13, -4), Vector2(-23, -4)]), Ink.SKY, 3, 2.8)
+			Brush.shape(canvas, PackedVector2Array([Vector2(-23, -3), Vector2(13, -3), Vector2(19, 9), Vector2(-29, 9)]), Color.WHITE, 4, 2.6)
+			Brush.shape(canvas, PackedVector2Array([Vector2(19, -12), Vector2(33, -12), Vector2(30, 10), Vector2(22, 10)]), Ink.ORANGE, 5, 2.2)
+			Brush.line(canvas, Vector2(26, -12), Vector2(31, -27), Ink.RED, 2.4, 6)
+		"Hot Desk":  # On fire, more or less.
+			var fire := PackedVector2Array([Vector2(-15, -3), Vector2(-19, -18), Vector2(-9, -13), Vector2(-7, -36), Vector2(3, -23), Vector2(9, -31), Vector2(16, -14), Vector2(13, -3)])
+			Brush.shape(canvas, fire, Ink.ORANGE, 3, 2.6, Ink.RED)
+			Brush.shape(canvas, PackedVector2Array([Vector2(-7, -3), Vector2(-7, -13), Vector2(1, -21), Vector2(7, -10), Vector2(6, -3)]), Ink.YELLOW, 4, 1.8, Ink.RED)
+			Brush.shape(canvas, Brush.box(Rect2(-28, -3, 56, 7)), Color.WHITE, 5, 2.6)
+			for x in [-22.0, 22.0]:
+				Brush.line(canvas, Vector2(x, 4), Vector2(x, 15), Ink.BLUE, 3.0, int(x))

@@ -2,7 +2,8 @@
 # Plays many bot runs at skills 0.4, 0.7 and 1.0, a few processes at a time, and prints one summary: win rate per
 # skill, where runs end, and which items turn up in winning and losing runs.
 # Run: tests/sim_all.sh [runs per skill] [title] [overtime]   (JOBS=4 sets how many processes at once, SEED=1 plays
-# the same seeds every time, to compare two versions of the game. UNLOCKED=1 plays with every item unlocked)
+# the same seeds every time, to compare two versions of the game. UNLOCKED=1 plays with every item unlocked, and then
+# CONTRACT="Part Time" on that contract)
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
 runs=${1:-40}

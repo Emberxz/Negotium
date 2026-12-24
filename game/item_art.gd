@@ -4,12 +4,13 @@ class_name ItemArt
 ## upgrade's own picture (tools/draw_upgrades.gd).
 
 
-## Draws an item's picture about this big. Kind is "Desk item", "Memo", "Special paper", "Training" or "Office upgrade".
+## Draws an item's picture about this big. Kind is "Desk item", "Memo", "Special paper", "Training", "Contract" or "Office upgrade".
 static func draw(canvas: CanvasItem, kind: String, title: String, spot: Vector2, size: float, seed: int) -> void:
 	match kind:
 		"Desk item": DeskDoodles.desk_item(canvas, title, spot, size, seed)
 		"Memo": DeskDoodles.memo(canvas, spot, size * 0.9, title, seed)
 		"Special paper": _paper(canvas, title, spot, size * 0.4)
+		"Contract": Ink.picture(canvas, "contract " + title, spot, size / 100.0)
 		"Training": Ink.picture(canvas, "certificate", spot, size / 100.0)
 		_: Ink.picture(canvas, "upgrade " + title if Ink.has("upgrade " + title) else "envelope", spot, size / 100.0)
 

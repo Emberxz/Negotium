@@ -84,7 +84,7 @@ func _initialize() -> void:
 		first_seed = int(args[9])
 	Career.save_path = sim_save  # A winning run promotes you. Never touch the player's real progress.
 	if OS.get_environment("UNLOCKED") != "":  # A veteran with every item, not a new player.
-		for item in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
+		for item in Catalog.prizes():
 			Collection.unlock(Collection.ITEM + item.title)
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
@@ -105,6 +105,7 @@ func _new_run() -> void:
 	took_early.clear()
 	month_won = false
 	game.title = title
+	game.picked_contract = OS.get_environment("CONTRACT") if OS.get_environment("CONTRACT") != "" else "Full Time"  # Needs UNLOCKED too.
 	game.start_run()
 	reported_day = -1
 

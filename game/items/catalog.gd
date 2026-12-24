@@ -116,6 +116,21 @@ const PAIRS := [
 ]
 
 
+# How a whole run works. The first is what everyone starts on.
+const CONTRACTS := [
+	preload("res://game/contracts/full_time.gd"),
+	preload("res://game/contracts/part_time.gd"),
+	preload("res://game/contracts/double_shift.gd"),
+	preload("res://game/contracts/freelance.gd"),
+	preload("res://game/contracts/hot_desk.gd"),
+]
+
+
+## Fresh copies of everything an award can unlock: items, office upgrades and contracts.
+static func prizes() -> Array[Item]:
+	return new_items(ITEMS + UPGRADES + CONTRACTS)
+
+
 ## A fresh copy of every item, so each run starts with no levels or counters carried over.
 static func new_items(scripts := ITEMS) -> Array[Item]:
 	var items: Array[Item] = []

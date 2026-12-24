@@ -55,7 +55,7 @@ static func waiting() -> Array[Item]:
 	for award in Awards.LIST:
 		if Awards.PREFIX + award.id not in have:
 			continue
-		for each in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
+		for each in Catalog.prizes():
 			if each.goal == award.id and Collection.ITEM + each.title not in have:
 				found.append(each)
 	return found
@@ -106,9 +106,11 @@ func open() -> void:
 ## Swaps the item in for the drawer's last offer if it could be there, and says where to find it. The daily assignment
 ## deals everyone the same, so nothing changes there.
 func _deliver() -> String:
+	if item.kind == "Contract":
+		return "Pick it before your next run"
 	var upgrade := item.kind == "Office upgrade"
 	if game.run_over or game.offers.is_empty() or Daily.on() or upgrade != (game.offers[0].kind == "Office upgrade") or not game.has_room_for(item):
-		return "Look for it after a Friday boss" if upgrade else "Look for it in the drawer from now on"
+		return "Look for it after a Friday boss" if upgrade else "Look for it from now on"
 	if not game.offers.any(func(offer): return offer.title == item.title):
 		game.offers[-1] = item
 	return "It's in today's drawer"

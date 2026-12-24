@@ -45,6 +45,8 @@ func _on_happened(what: String, info: Dictionary) -> void:
 		earned = 0
 	elif what == "day_over":
 		earned = clips_for(info.score, info.quota)
+		if earned > 0 and game.on_contract("Freelance"):
+			earned += game.contract.PAY
 		game.clips += earned
 
 
@@ -55,9 +57,9 @@ static func clips_for(score: int, quota: int) -> int:
 	return EARNED + clampi(score / maxi(quota, 1) - 1, 0, MOST_EXTRA)
 
 
-## Moves on after the drawer: Thursday night goes by way of the closet.
+## Moves on after the drawer: Thursday night goes by way of the closet, and so does every night if you're Freelance.
 func next_day() -> void:
-	if game.day % Game.DAYS.size() == Game.DAYS.size() - 2:
+	if game.on_contract("Freelance") or game.day % Game.DAYS.size() == Game.DAYS.size() - 2:
 		open()
 	else:
 		game.start_day(game.day + 1)
