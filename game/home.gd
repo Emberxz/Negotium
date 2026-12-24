@@ -18,7 +18,7 @@ const CARD_REST := 5.0  # Seconds between its swings.
 const CARD_SWINGS := [0.13, -0.09, 0.06, -0.03, 0.0]  # How far it turns each way before it hangs still again.
 const CARD_SWING_SECONDS := 0.32
 const FLOOR_SIGN := Vector2(360, 178)
-const COOL_S := Vector2(626, 716)
+const COOL_S := Vector2(626, 716)  # Someone drew on the wall.
 const HALL_OF_FAME := Rect2(62, 244, 136, 566)  # The frames, and where a tap opens the collection.
 const FUSE_BOX := Vector2(622, 520)
 const FUSE_BOX_TAP := Rect2(540, 420, 170, 210)
@@ -53,7 +53,6 @@ const FRAME := 70.0  # Leaves room under it for a long name on two lines.
 const ENTRY_CARD := 500.0  # How wide the card about something you've found is.
 
 var door: Texture2D = load(DOOR_PICTURE)
-var cool_s := CoolS.new()  # Someone drew on the wall.
 var time_card := Node2D.new()  # A node of its own, so swinging it draws nothing again.
 var screen := "hallway"  # "hallway", "settings", "collection" or "bins".
 var tab := "Items"  # The open tab in the collection.
@@ -65,8 +64,6 @@ var back_to_run := Callable()  # Set when you stepped out of a run: clocking in 
 
 
 func _ready() -> void:
-	cool_s.position = COOL_S
-	add_child(cool_s)
 	time_card.draw.connect(func(): Ink.picture(time_card, "time_card", Vector2.ZERO))
 	add_child(time_card)
 	var swing := time_card.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
@@ -232,7 +229,6 @@ func _columns() -> int:
 
 
 func _draw() -> void:
-	cool_s.visible = screen == "hallway"
 	time_card.visible = screen == "hallway"
 	draw_rect(Page.BEYOND, Doodle.PAPER)  # Solid, so a paused run under the hallway doesn't show through.
 	Doodle.notebook_page(self)
@@ -264,6 +260,7 @@ func _draw_hallway() -> void:
 	Ink.picture(self, "ceiling_lamp", Vector2(128, CEILING_Y + 110))
 	Ink.picture(self, "fuse_box", FUSE_BOX)
 	Ink.picture(self, "wall_clock", Vector2(622, 236))
+	Ink.picture(self, "cool_s", COOL_S)
 	DeskDoodles.desk_item(self, "Houseplant", Vector2(620, 910), 190, 3)
 	Bins.icon(self, Bins.chosen(), FLOOR_BIN, 104)
 	Doodle.junk_ball(self, Vector2(200, 1144), 19, 9)

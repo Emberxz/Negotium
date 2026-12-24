@@ -593,7 +593,7 @@ Proposed on the `claude/notepad-look` branch, which starts from the expansion br
 - Shading is hatching, and color is highlighter or colored pen. There are no painted rooms or shiny balls.
 - The bin and the balls have the heaviest outlines, and the mesh behind them is pale, so the numbers read at once.
 - Each ball keeps its highlighter color, and the gold title stays as it is.
-- The pointed "cool S" from school notebooks draws itself on the hallway wall, under the settings gear.
+- The pointed "cool S" from school notebooks is on the hallway wall, under the settings gear.
 - Drawings are made in code once and saved as pictures, which made the web version faster. A new item needs a drawing in `tools/` and a run of `tools/bake_ink.gd`.
 
 `VISUALS.md` has the full rules, the speed numbers and the before and after for each screen.

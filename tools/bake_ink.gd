@@ -15,7 +15,7 @@ const BALLS := preload("res://tools/draw_balls.gd")
 const EVENTS := preload("res://tools/draw_events.gd")
 const HALL := preload("res://tools/draw_hall.gd")
 const HALL_NAMES := {time_card = 2.0, wall_clock = 1.6, wall_frame = 1.6, fuse_box = 1.6, doormat = 1.5, floor_sign = 1.5,
-	ceiling_lamp = 1.6, switch_on = 1.6, switch_off = 1.6, fire_alarm = 1.5, found_frame = 1.6, missing_frame = 1.6}
+	ceiling_lamp = 1.6, switch_on = 1.6, switch_off = 1.6, fire_alarm = 1.5, found_frame = 1.6, missing_frame = 1.6, cool_s = 1.6}
 const PROPS := preload("res://tools/draw_props.gd")
 const PROP_NAMES := {shelf = 1.6, tray_back = 1.6, tray_front = 1.6, throw_spot = 1.4, doodle_plane = 1.3, doodle_box = 1.3,
 	doodle_noughts = 1.3, doodle_star = 1.3, coffee_ring = 1.0, hole = 1.6, peel = 1.6,

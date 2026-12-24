@@ -95,6 +95,22 @@ static func wall_clock(canvas: CanvasItem) -> void:
 	Brush.dot(canvas, Vector2.ZERO, 4.5, Ink.RED)
 
 
+## The pointed S everyone drew at school, gone over twice.
+static func cool_s(canvas: CanvasItem) -> void:
+	var half := Vector2(24, 21)  # Half as wide as the S, and a sixth as tall.
+	var lines := [
+		[Vector2(-1, -2), Vector2(-1, -0.8)], [Vector2(0, -2), Vector2(0, -0.8)], [Vector2(1, -2), Vector2(1, -0.8)],
+		[Vector2(-1, 0.8), Vector2(-1, 2)], [Vector2(0, 0.8), Vector2(0, 2)], [Vector2(1, 0.8), Vector2(1, 2)],
+		[Vector2(-1, -2), Vector2(0, -3)], [Vector2(0, -3), Vector2(1, -2)],
+		[Vector2(-1, -0.8), Vector2(0, 0.8)], [Vector2(0, -0.8), Vector2(1, 0.8)],
+		[Vector2(1, -0.8), Vector2(0.5, 0)], [Vector2(-1, 0.8), Vector2(-0.5, 0)],
+		[Vector2(-1, 2), Vector2(0, 3)], [Vector2(0, 3), Vector2(1, 2)],
+	]
+	for i in lines.size():
+		for again in 2:
+			Brush.line(canvas, lines[i][0] * half, lines[i][1] * half, Ink.DARK, 6.0 - again * 2.0, i + again * 20)
+
+
 ## A picture frame on the wall, 116 by 92, with a label under the picture.
 static func wall_frame(canvas: CanvasItem) -> void:
 	var rect := Rect2(-58, -46, 116, 92)
