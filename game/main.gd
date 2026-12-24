@@ -1850,9 +1850,9 @@ func _draw_drawer() -> void:
 	elif boss:
 		heading = "%s beaten!  Take one for %s" % [boss.title, DAYS[(day + 1) % DAYS.size()]]
 	heading = office.drawer_heading(heading)
-	Ink.words(overlay, heading, Vector2(360, DRAWER_TOP + (30 if clocked_out > 0 else 37)), Doodle.fitting_size(heading, 34, 650), Ink.DARK, 3)
+	Ink.words(overlay, heading, Vector2(360, DRAWER_TOP + (24 if clocked_out > 0 else 37)), Doodle.fitting_size(heading, 30 if clocked_out > 0 else 34, 650), Ink.DARK, 3)
 	if clocked_out > 0:
-		Ink.words(overlay, "%d paper%s saved for tomorrow" % [clocked_out, "" if clocked_out == 1 else "s"], Vector2(360, DRAWER_TOP + 53), 20, Ink.BLUE)
+		Ink.words(overlay, "%d paper%s saved for tomorrow" % [clocked_out, "" if clocked_out == 1 else "s"], Vector2(360, DRAWER_TOP + 51), 20, Ink.BLUE)
 
 	for i in offers.size():
 		var item := offers[i]

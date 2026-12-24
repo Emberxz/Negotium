@@ -41,7 +41,7 @@ func start(is_win: bool) -> void:
 	set_process(true)
 	dancers[0].visible = won
 	dancers[1].scale.x = FIGURE_SCALE
-	dancers[1].pose("party" if won else "slump", "" if won else "aw...")
+	dancers[1].pose("party" if won else "slump", "" if won or report.game.awards.earned_this_run.size() > 2 else "aw...")  # A third award's name needs the room.
 	confetti.visible = won
 	confetti.position = Vector2.ZERO
 	queue_redraw()
