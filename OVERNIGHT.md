@@ -1,15 +1,8 @@
 # Overnight work
 
-Everything here is on the branch `overnight-unlocks`. Nothing has been pushed or put live. The pictures are in `test_screenshots/overnight/`, with a one minute clip, `gameplay.mp4`.
+What was built on the night of December 23, 2026 and the morning after. It's all in the game. The user picked box 3, had the cat, the real mouse and the chandelier taken out, and asked for the computer mouse and a separate climb for each contract.
 
-After you looked at it I made five changes: box 3 is the Archive box, the cat is gone, a computer mouse replaced the real one, the locked contracts show from the start, and the drawer shows ??? until the mail is opened. The pictures of those start with `final_`. The clip and pictures 03, 11, 12, 14, 19 and 20 are from before that.
-
-Ratings are my own opinion of how much each idea adds, out of 10.
-
-## For you to decide
-
-1. Take all of it, or only parts. The table under "Taking only parts" says what goes together.
-2. Whether you want the contracts to change the game this much. Play Freelance and Hot Desk before you decide.
+Ratings are the builder's own opinion of how much each idea adds, out of 10. The pictures it mentions aren't in the repo.
 
 ## What's new
 
@@ -120,15 +113,15 @@ Every contract can be won higher up too. These are 60 runs each with everything 
 
 I first thought Lucky Dice and Long Lunch were weak. So I gave the bot one item at the start of each month and played 120 months per item. Lucky Dice won 56% and Long Lunch 61%, against 54% with no extra item. The Stapler won 48% and the Coffee Mug 63%, so both prizes are ordinary good items and I left them alone.
 
-Overtime can go further than before. Three of 120 bot runs reached weeks 14 to 26, with a few days thousands of times over the quota. The longest of 80 runs on the live version ended in week 14. All of them still lost in the end, so I left it alone.
+Overtime can go further than before. Three of 120 bot runs reached weeks 14 to 26, with a few days thousands of times over the quota. The longest of 80 runs on the version before it ended in week 14. All of them still lost in the end, so I left it alone.
 
 The fuzzer, which taps and throws at random, played 24 runs of 80 days on every title and contract and found nothing. After the box, cat, contract and drawer changes it played 60 more with the mail switched on, closing and reopening the app on mail nights. It found nothing there either, and no ??? was ever left behind.
 
 ## Speed
 
-Measured in the browser at phone size, against the live version:
+Measured in the browser at phone size, against the version before it:
 
-| | Live | This branch |
+| | Before | After |
 |---|---|---|
 | Engine memory | 95.8 MB | 95.8 MB |
 | Pictures in memory | 30.4 MB | 31.8 MB |
@@ -137,26 +130,6 @@ Measured in the browser at phone size, against the live version:
 | Longest freeze in 4 minutes | 11 ms | 11 ms |
 
 Still screens draw nothing, as before. The extra data is the drawings for everything new. I also played a run in the live version in the browser and opened the same save in this one. The save and the half-finished run were both there.
-
-## Taking only parts
-
-I tried each revert, but didn't run the tests on what was left, so run `tests/run_all.sh` after.
-
-| Leave out | Commits to revert, in this order |
-|---|---|
-| Event choices | `bcab2b9` |
-| Buzz and silent mode line | `30b4291` |
-| CEO ending | `6955b4c` |
-| The ??? in the drawer | `b838bc3` |
-| The slower mail | `b838bc3`, `46696a6` |
-| Mail waiting for the party | `b838bc3`, `46696a6`, `40212d9` |
-| Keepsakes, with the ending | `81d0194`, `b838bc3`, `da6a9ca`, `6955b4c`, `46696a6`, `40212d9`, `db1dae5` |
-| Contracts, with all of the above | `81d0194`, `b838bc3`, `4e62405`, `da6a9ca`, `6955b4c`, `46696a6`, `40212d9`, `db1dae5`, `4b63e91`, `4af79f0` |
-| The new box | `b2e1f56`, `21b4a3c`, `471c12a`, `0fc4d48` |
-
-For the ending, keepsakes, contracts and box, the only conflict is the shared picture sheet, `game/art/ink.png` and `game/ink_map.gd`. Keep either side, then run `tools/bake_ink.gd -- sheet`. `DESIGN.md` can conflict too, which only affects the text.
-
-The items themselves (`942c6cb`) can't come out alone, because contracts, keepsakes and the ending are built on them.
 
 ## Dropped
 
