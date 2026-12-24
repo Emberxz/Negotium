@@ -30,6 +30,7 @@ var pictures := []  # Everything going on the sheet, as [name, image, where its 
 
 
 func _initialize() -> void:
+	OS.low_processor_usage_mode = false  # The game draws only when something moves, and the pictures here wait for the next drawing.
 	_run.call_deferred()
 
 
