@@ -35,11 +35,11 @@ static func door(canvas: CanvasItem) -> void:
 	Brush.outline(canvas, Brush.box(glass.grow(7)), 2.2, 13)
 
 	# The nameplate, on two screws.
-	var plate := Rect2(270, 562, 180, 52)
+	var plate := Rect2(250, 560, 220, 80)
 	Brush.shade(canvas, Brush.moved(Brush.box(plate), Vector2(5, 6)), 40, 14)
 	Brush.shape(canvas, Brush.box(plate), Ink.YELLOW, 15, 3.2)
-	for x in [280.0, 440.0]:
-		Brush.dot(canvas, Vector2(x, 588), 3, Ink.DARK)
+	for x in [264.0, 456.0]:
+		Brush.dot(canvas, Vector2(x, 575), 3, Ink.DARK)
 
 	# The sunk panel at the bottom.
 	var panel := Rect2(250, 806, 220, 156)
@@ -68,19 +68,19 @@ static func door(canvas: CanvasItem) -> void:
 ## The time card hanging from the door handle: a punched card, stamped a minute before nine. 0, 0 is the hole it hangs by.
 static func time_card(canvas: CanvasItem) -> void:
 	Brush.arc(canvas, Vector2(0, -8), Vector2(9, 16), 0.6, TAU + 0.2, Ink.RED, 2.6, 2)  # The string.
-	var card := PackedVector2Array([Vector2(-34, -4), Vector2(48, -4), Vector2(62, 10), Vector2(62, 116), Vector2(-48, 116), Vector2(-48, 10)])
+	var card := PackedVector2Array([Vector2(-58, -4), Vector2(64, -4), Vector2(80, 12), Vector2(80, 116), Vector2(-74, 116), Vector2(-74, 12)])
 	Brush.shade(canvas, Brush.moved(card, Vector2(7, 8)), 60, 3)
 	canvas.draw_colored_polygon(card, Color.WHITE)
-	Brush.line(canvas, Vector2(-44, 32), Vector2(58, 32), Color(Ink.GREEN, 0.95), 26, 4, "highlighter")
+	Brush.line(canvas, Vector2(-68, 41), Vector2(74, 41), Color(Ink.GREEN, 0.95), 40, 4, "highlighter")
 	Brush.outline(canvas, card, 3.2, 5, Ink.DARK)
 	Brush.disc(canvas, Vector2(0, 7), Vector2(5, 5), Ink.PAPER, 6, 2.2)
-	Ink.words(canvas, "IN", Vector2(-24, 33), 26, Ink.DARK, 3)
+	Ink.words(canvas, "CLOCK IN", Vector2(3, 41), Doodle.fitting_size("CLOCK IN", 44, 134), Ink.DARK, 4)
 	for i in 3:
-		Brush.line(canvas, Vector2(-47, 50 + i * 22), Vector2(61, 50 + i * 22), Color(Ink.BLUE, 0.6), 1.6, 7 + i)
-	Brush.arc(canvas, Vector2(34, 32), Vector2(9.5, 9.5), 0.0, TAU + 0.4, Ink.DARK, 2.6, 8)
-	Brush.line(canvas, Vector2(34, 32), Vector2(34, 25), Ink.DARK, 2.4, 9)
-	Brush.line(canvas, Vector2(34, 32), Vector2(29, 34), Ink.DARK, 2.4, 10)
-	Ink.words(canvas, "8:59", Vector2(8, 78), 42, Ink.RED, 4)
+		Brush.line(canvas, Vector2(-73, 66 + i * 21), Vector2(79, 66 + i * 21), Color(Ink.BLUE, 0.6), 1.6, 7 + i)
+	Brush.arc(canvas, Vector2(42, 88), Vector2(11, 11), 0.0, TAU + 0.4, Ink.DARK, 2.8, 8)
+	Brush.line(canvas, Vector2(42, 88), Vector2(42, 80), Ink.DARK, 2.6, 9)
+	Brush.line(canvas, Vector2(42, 88), Vector2(36, 90), Ink.DARK, 2.6, 10)
+	Ink.words(canvas, "8:59", Vector2(-10, 89), 30, Ink.RED, 3)
 
 
 ## The office clock. It's a minute to nine.

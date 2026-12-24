@@ -447,9 +447,9 @@ The picker was chosen from four looks: a clipboard, an org chart, elevator butto
 
 Locked Dec 18, 2026: the game opens in a hallway outside your office door, drawn in pen on the notebook paper, with the same wood as the shelf. The user picked this door idea (design B) from the home screen ideas.
 
-- The door has a frosted glass window with "NEGOTIUM" lettered in gold, kept inside the glass, and nothing under it for now. The user cut the "suite 2048" and "toss it · merge it · get promoted" lines. A brass nameplate says "You" and the title you picked last.
+- The door has a frosted glass window with "NEGOTIUM" lettered in gold, kept inside the glass, and nothing under it for now. The user cut the "suite 2048" and "toss it · merge it · get promoted" lines. A brass nameplate says "You," with the title you picked last on a line of its own.
 - A sign above the door, like an elevator's floor number, shows your best title.
-- The handle is a brass lever on a tall back plate, with a keyhole in the plate under it. "clock in" is written in red pen beside it. The user picked the lever over a round knob and a tall pull bar.
+- The handle is a brass lever on a tall back plate, with a keyhole in the plate under it. A time card hangs from it that says "CLOCK IN" with 8:59 under it, and swings a little every few seconds. The user picked the lever over a round knob and a tall pull bar.
 - Tap the door, or swipe down on it, to clock in. The door squashes for a moment, then the job title clipboard opens and the run starts.
 - The plaques on the left wall are the Hall of fame. The thermostat on the right wall opens the settings. It is a metal dial with a gear in the middle, so it plainly reads as settings. It beat a dial showing 72° and a digital wall box. The doormat, plant and crumpled ball are only decoration.
 - The note at the end of a run has a link back to the hallway, under "Tap to pick a title".
@@ -593,7 +593,7 @@ Proposed on the `claude/notepad-look` branch, which starts from the expansion br
 - Shading is hatching, and color is highlighter or colored pen. There are no painted rooms or shiny balls.
 - The bin and the balls have the heaviest outlines, and the mesh behind them is pale, so the numbers read at once.
 - Each ball keeps its highlighter color, and the gold title stays as it is.
-- The pointed "cool S" from school notebooks draws itself in the bin's margin every morning, and on the hallway wall.
+- The pointed "cool S" from school notebooks draws itself on the hallway wall, under the settings gear.
 - Drawings are made in code once and saved as pictures, which made the web version faster. A new item needs a drawing in `tools/` and a run of `tools/bake_ink.gd`.
 
 `VISUALS.md` has the full rules, the speed numbers and the before and after for each screen.

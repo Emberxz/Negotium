@@ -45,11 +45,11 @@ godot --headless --path . --import
 | `9215e07` | A long chain's points stay below the banners, and big scores stay clear of the boss's name |
 | `8f8637c` | "Hall of fame" in fat notebook letters |
 | `d507b29` | Item pairs are no longer hinted at, and unfound ones show as "???" |
-| `c0739df` | The new chain counter, the "almost full!" warning and the cool S. The stick figure is gone from the bin, events and reports |
+| `c0739df` | The new chain counter, the "almost full!" warning and the cool S, which now hangs only on the hallway wall. The stick figure is gone from the bin, events and reports |
 
 The chain counter sits in the left margin, off the bin and out of the throw's way. It goes from yellow to orange at x5 and pink at x10, and its time bar turns red near the end.
 
-The score is now the biggest thing on the bin screen, and "papers left" is written out. A time card on the door handle replaces the words "clock in", and a gear on the wall box replaces "settings". Hall of fame tabs with only a few things show them two or three times bigger.
+The score is now the biggest thing on the bin screen, and "papers left" is written out. A time card on the door handle says "CLOCK IN" and swings now and then, and a gear on the wall box replaces "settings". Hall of fame tabs with only a few things show them two or three times bigger.
 
 ## Speed
 

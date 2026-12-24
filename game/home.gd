@@ -12,15 +12,18 @@ const CEILING_Y := 62.0
 const CASING := 18.0
 const GLASS := Rect2(250, 290, 220, 250)
 const GLASS_PADDING := 18.0  # The lettering stays this far inside the window on each side.
-const NAMEPLATE := Rect2(270, 562, 180, 52)
+const NAMEPLATE := Rect2(250, 560, 220, 80)
 const CARD_HOOK := Vector2(408, 706)  # Where the time card hangs from the door handle.
+const CARD_REST := 5.0  # Seconds between its swings.
+const CARD_SWINGS := [0.13, -0.09, 0.06, -0.03, 0.0]  # How far it turns each way before it hangs still again.
+const CARD_SWING_SECONDS := 0.32
 const FLOOR_SIGN := Vector2(360, 178)
 const COOL_S := Vector2(626, 716)
-const HALL_OF_FAME := Rect2(62, 290, 136, 500)  # The frames, and where a tap opens the collection.
+const HALL_OF_FAME := Rect2(62, 244, 136, 566)  # The frames, and where a tap opens the collection.
 const FUSE_BOX := Vector2(622, 520)
 const FUSE_BOX_TAP := Rect2(540, 420, 170, 210)
 const FLOOR_BIN := Vector2(128, 1096)  # The little bin on the floor, which opens the bin picker.
-const FLOOR_BIN_TAP := Rect2(56, 1015, 160, 180)
+const FLOOR_BIN_TAP := Rect2(56, 1015, 160, 215)
 const BIN_CARD := Vector2(280, 300)
 const SQUASH_SECONDS := 0.18
 const SQUASH := Vector2(0.06, -0.08)  # How much wider and shorter the door gets at the middle of its squash.
@@ -51,6 +54,7 @@ const ENTRY_CARD := 500.0  # How wide the card about something you've found is.
 
 var door: Texture2D = load(DOOR_PICTURE)
 var cool_s := CoolS.new()  # Someone drew on the wall.
+var time_card := Node2D.new()  # A node of its own, so swinging it draws nothing again.
 var screen := "hallway"  # "hallway", "settings", "collection" or "bins".
 var tab := "Items"  # The open tab in the collection.
 var shown_entry := {}  # The collection entry whose description is open.
@@ -63,6 +67,12 @@ var back_to_run := Callable()  # Set when you stepped out of a run: clocking in 
 func _ready() -> void:
 	cool_s.position = COOL_S
 	add_child(cool_s)
+	time_card.draw.connect(func(): Ink.picture(time_card, "time_card", Vector2.ZERO))
+	add_child(time_card)
+	var swing := time_card.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	swing.tween_interval(CARD_REST)
+	for turn in CARD_SWINGS:
+		swing.tween_property(time_card, "rotation", turn, CARD_SWING_SECONDS)
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
 	Page.fit(get_viewport())
 	Sounds.ensure(get_tree())
@@ -223,6 +233,7 @@ func _columns() -> int:
 
 func _draw() -> void:
 	cool_s.visible = screen == "hallway"
+	time_card.visible = screen == "hallway"
 	draw_rect(Page.BEYOND, Doodle.PAPER)  # Solid, so a paused run under the hallway doesn't show through.
 	Doodle.notebook_page(self)
 	match screen:
@@ -246,6 +257,8 @@ func _draw_hallway() -> void:
 	draw_set_transform(pivot - pivot * squash, 0.0, squash)
 	_draw_door()
 	draw_set_transform(Vector2.ZERO)
+	time_card.position = pivot + (CARD_HOOK - pivot) * squash
+	time_card.scale = squash
 	Ink.picture(self, "doormat", Vector2(360, FLOOR_Y + 52))
 	_draw_hall_of_fame()
 	Ink.picture(self, "ceiling_lamp", Vector2(128, CEILING_Y + 110))
@@ -253,13 +266,13 @@ func _draw_hallway() -> void:
 	Ink.picture(self, "wall_clock", Vector2(622, 236))
 	DeskDoodles.desk_item(self, "Houseplant", Vector2(620, 910), 190, 3)
 	Bins.icon(self, Bins.chosen(), FLOOR_BIN, 104)
-	Doodle.junk_ball(self, Vector2(206, 1144), 19, 9)
-	Ink.words(self, "bins", FLOOR_BIN + Vector2(0, 80), 28, Ink.DARK, 1)
+	Doodle.junk_ball(self, Vector2(200, 1144), 19, 9)
+	Ink.fat(self, "BINS", FLOOR_BIN + Vector2(0, 104), 29)
 	var waiting := _waiting_run()
 	if not waiting.is_empty():
 		var day: int = waiting.day
 		var words := "Week %d %s is waiting" % [day / Game.DAYS.size() + 1, Game.DAYS[day % Game.DAYS.size()].left(3)]
-		Ink.shout(self, words, Vector2(NEW_RUN.get_center().x, NEW_RUN.position.y - 36), 32, Ink.RED, 3)
+		Ink.shout(self, words, Vector2(NEW_RUN.get_center().x, NEW_RUN.position.y - 36), 30, Ink.RED, 3)
 		Ink.button(self, NEW_RUN, "or start a new run", 29, Color.WHITE, 6)
 
 
@@ -295,21 +308,22 @@ func _draw_door() -> void:
 	draw_texture_rect(door, DOOR_BOX, false)
 	_gold_text("NEGOTIUM", GLASS.get_center() - Vector2(0, 20), Doodle.fitting_size("NEGOTIUM", 44, GLASS.size.x - GLASS_PADDING * 2,
 			Doodle.title_font()))
-	# The nameplate says who is going to work today, and the card on the handle is already punched for them.
-	var plate_name: String = "You, " + Career.TITLES[Career.last_title()]
-	Ink.fit_words(self, plate_name, NAMEPLATE.grow_individual(-18, -1, -18, -1), 32, 20, Ink.DARK, 2)
-	Ink.picture(self, "time_card", CARD_HOOK, 1.0, 0.05)
+	# The nameplate says who is going to work today.
+	var job: String = Career.TITLES[Career.last_title()]
+	var plate := NAMEPLATE.get_center()
+	Ink.words(self, "You,", plate - Vector2(0, 23), 24, Ink.BLUE, 1)
+	Ink.words(self, job, plate + Vector2(0, 13), Doodle.fitting_size(job, 34, NAMEPLATE.size.x - 28), Ink.DARK, 2)
 
 
 func _draw_hall_of_fame() -> void:
 	var middle := HALL_OF_FAME.get_center().x
-	Ink.fat(self, "HALL", Vector2(middle, HALL_OF_FAME.position.y - 23), 37)
-	Ink.fat(self, "FAME", Vector2(middle, HALL_OF_FAME.position.y + 40), 37)
-	Ink.words(self, "of", Vector2(middle, HALL_OF_FAME.position.y + 7), 23, Ink.RED, 2)
+	Ink.fat(self, "HALL", Vector2(middle, HALL_OF_FAME.position.y + 23), 37)
+	Ink.fat(self, "FAME", Vector2(middle, HALL_OF_FAME.position.y + 86), 37)
+	Ink.words(self, "of", Vector2(middle, HALL_OF_FAME.position.y + 53), 23, Ink.RED, 2)
 	for side in [-1.0, 1.0]:
-		Ink.line(self, Vector2(middle + side * 20, HALL_OF_FAME.position.y + 11), Vector2(middle + side * 48, HALL_OF_FAME.position.y + 9), Ink.RED, 2.4, 3)
+		Ink.line(self, Vector2(middle + side * 20, HALL_OF_FAME.position.y + 57), Vector2(middle + side * 48, HALL_OF_FAME.position.y + 55), Ink.RED, 2.4, 3)
 	for i in 4:
-		var spot := Vector2(middle, HALL_OF_FAME.position.y + 112 + i * 112)
+		var spot := Vector2(middle, HALL_OF_FAME.position.y + 182 + i * 112)
 		Ink.picture(self, "wall_frame", spot)
 		match i:
 			0: DeskDoodles.desk_item(self, "Coffee Mug", spot, 66, 1)

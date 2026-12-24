@@ -19,13 +19,6 @@ const LINES := [
 var age := 0.0
 
 
-## Starts over with a clean bit of page.
-func restart() -> void:
-	age = 0.0
-	set_process(true)
-	queue_redraw()
-
-
 ## How many lines are down, counting part of one.
 func lines_done() -> float:
 	return clampf((age - WAIT) / SECONDS, 0.0, LINES.size())
