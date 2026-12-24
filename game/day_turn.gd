@@ -5,7 +5,6 @@ extends Node2D
 
 const SECONDS := 0.6
 const SWEEP_SECONDS := 0.4
-const SHEET := Vector2(108, 118)  # The calendar's size.
 
 var game: Game
 var day := -1  # The day on the calendar now. Below 0 before the first one.
@@ -91,26 +90,11 @@ func _process(delta: float) -> void:
 
 
 func _draw_blank(canvas: Node2D) -> void:
-	var page := Rect2(Vector2(-SHEET.x / 2.0, 0), SHEET)
-	canvas.draw_rect(page, Color("f1eee2"))
-	canvas.draw_rect(page, Doodle.INK, false, 2.0)
+	Ink.sheet(canvas, Rect2(Vector2(-Game.CALENDAR.size.x / 2.0, 0), Game.CALENDAR.size), Color("f1eee2"), 5, Ink.BLUE, 2.6, 0.0)
 
 
 func _draw_front(canvas: Node2D, old_day: int) -> void:
-	var page := Rect2(Vector2(-SHEET.x / 2.0, 0), SHEET)
-	canvas.draw_rect(Rect2(page.position + Vector2(4, 5), page.size), Doodle.SHADOW)
-	canvas.draw_rect(page, Color.WHITE)
-	canvas.draw_rect(Rect2(page.position, Vector2(SHEET.x, 30)), Doodle.RED_PEN)
-	Doodle.text(canvas, "Week %d" % (old_day / Game.DAYS.size() + 1), Vector2(0, 15), 18, Color.WHITE)
-	Doodle.text(canvas, Game.DAYS[old_day % Game.DAYS.size()].substr(0, 3), Vector2(0, 67), 44,
-			Doodle.RED_PEN if game.is_boss_day(old_day) else Doodle.INK)
-	Doodle.text(canvas, "day %d of 5" % (old_day % Game.DAYS.size() + 1), Vector2(0, 103), 14, Doodle.PENCIL)
-	# The torn top edge.
-	var torn := PackedVector2Array()
-	for i in 13:
-		torn.append(Vector2(page.position.x + SHEET.x * i / 12.0, 4.0 if i % 2 else -2.0))
-	canvas.draw_polyline(torn, Doodle.INK, 2.0, true)
-	canvas.draw_polyline(PackedVector2Array([torn[0], Vector2(page.position.x, SHEET.y), page.end, torn[12]]), Doodle.INK, 2.5, true)
+	game.draw_calendar_sheet(canvas, Vector2(0, Game.CALENDAR.size.y / 2.0), old_day)
 
 
 func _draw_balls(canvas: Node2D, gone: Array) -> void:

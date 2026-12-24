@@ -1,6 +1,7 @@
 extends Item
 ## Friday boss: every few seconds a meeting closes the bin for a moment, and paper thrown at it bounces off.
 
+const SIGN := Rect2(182, 478, 356, 48)
 const OPEN_SECONDS := 5.0
 const CLOSED_SECONDS := 2.0
 const WARNING_SECONDS := 1.5  # The sign counts down this long before the lid closes. A throw takes about half a second.
@@ -50,8 +51,8 @@ func _draw_lid(game: Game) -> void:
 	var covered := _covered()
 	if covered > 0.0:
 		var center := Vector2(360 + (1.0 - covered) * 520, Game.BIN_TOP)
-		DeskDoodles._oval(lid, center + Vector2(0, 8), Vector2(half, Game.MOUTH_DEPTH), Game.WOOD_EDGE, 3)
-		DeskDoodles._oval(lid, center, Vector2(half, Game.MOUTH_DEPTH), Game.WOOD, 4)
-		Doodle.text(lid, "MEETING IN PROGRESS", center, 25, Doodle.RED_PEN)
+		Ink.picture(lid, "lid", center, 1.0, 0.0, Color.WHITE, Vector2(half / 218.0, 1.0))
+		Ink.sheet(lid, SIGN, Color.WHITE, 31, Ink.DARK, 3.0, 7.0)  # Hung under the rim, clear of the CHAIN strip.
+		Ink.words(lid, "MEETING IN PROGRESS", SIGN.get_center(), 29, Ink.RED, 4)
 	elif clock > OPEN_SECONDS - WARNING_SECONDS:
-		Doodle.text(lid, "meeting in %.1f" % (ceilf((OPEN_SECONDS - clock) * 2.0) / 2.0), Vector2(360, Game.BIN_TOP - 4), 24, Doodle.RED_PEN)
+		Ink.shout(lid, "meeting in %.1f" % (ceilf((OPEN_SECONDS - clock) * 2.0) / 2.0), Vector2(360, Game.BIN_TOP), 34)

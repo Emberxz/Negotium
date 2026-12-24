@@ -34,8 +34,8 @@ const SECTION := "lifetime"  # Counts kept across runs, in the same save file.
 const PAPERS_GOAL := 1000
 
 # The slip that slides in, in the empty strip between the bin and your hand.
-const SLIP := Rect2(0, 952, 372, 66)
-const ABOVE_DRAWER := -160.0  # The slip moves up this far while the drawer is open, so it doesn't cover the offers.
+const SLIP := Rect2(-12, 944, 420, 84)
+const ABOVE_DRAWER := -180.0  # The slip moves up this far while the drawer is open, so it doesn't cover the offers.
 const SLIP_SECONDS := 2.8
 const SLIDE_SECONDS := 0.25
 
@@ -170,39 +170,26 @@ func _process(delta: float) -> void:
 	slip.queue_redraw()
 
 
-## A gold-edged slip with a ribbon: "Award!" and the award's name.
+## A slip of paper with a ribbon: what happened, and the award's name on highlighter.
 func _draw_slip() -> void:
 	if waiting.is_empty():
 		return
 	var shown := minf(slip_seconds, SLIP_SECONDS - slip_seconds) / SLIDE_SECONDS  # In at the start, out at the end.
 	var out := ease(clampf(shown, 0.0, 1.0), 0.4)
-	slip.draw_set_transform(Vector2((out - 1.0) * (SLIP.size.x + 10), ABOVE_DRAWER if game.day_over else 0.0))
-	slip.draw_rect(Rect2(SLIP.position + Vector2(3, 5), SLIP.size), Doodle.SHADOW)
-	slip.draw_rect(SLIP, Color("fffdf5"))
-	slip.draw_rect(SLIP, Doodle.GOLD_EDGE, false, 2.5)
-	ribbon(slip, SLIP.position + Vector2(38, 28), 17)
-	var heading: String = waiting[0].heading
-	slip.draw_string(Doodle.font(), SLIP.position + Vector2(72, 25), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 17,
-			Doodle.PENCIL if heading == "Award earned" else Doodle.RED_PEN)
+	var at := Page.bottom_left().x + (out - 1.0) * (SLIP.size.x + 10)
+	slip.draw_set_transform(Vector2(at, ABOVE_DRAWER if game.day_over else 0.0))
+	Ink.sheet(slip, SLIP, Color.WHITE, 6, Ink.DARK, 3.2, 10.0)
+	ribbon(slip, SLIP.position + Vector2(56, 34), 25)
+	var left := SLIP.position + Vector2(100, 0)
+	var room := SLIP.size.x - 116
+	Ink.write(slip, waiting[0].heading, left + Vector2(0, 30), 23, Ink.RED, 1)
 	var name: String = waiting[0].name
-	slip.draw_string(Doodle.font(), SLIP.position + Vector2(72, 53), name, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			Doodle.fitting_size(name, 27, SLIP.size.x - 84), Doodle.INK)
+	var size := Doodle.fitting_size(name, 34, room)
+	Ink.swipe(slip, left + Vector2(-6, 56), left + Vector2(Ink.width(name, size) + 8, 55), Ink.YELLOW, 30, 4)
+	Ink.write(slip, name, left + Vector2(0, 66), size, Ink.DARK, 2)
 	slip.draw_set_transform(Vector2.ZERO)
 
 
-## A gold rosette with two red tails, for an award.
-static func ribbon(canvas: CanvasItem, center: Vector2, size: float) -> void:
-	for side in [-1.0, 1.0]:
-		var tail := PackedVector2Array([Vector2(side * 0.1, 0.6), Vector2(side * 0.8, 0.5), Vector2(side * 0.95, 1.7),
-				Vector2(side * 0.55, 1.4), Vector2(side * 0.2, 1.75)])
-		for i in tail.size():
-			tail[i] = center + tail[i] * size
-		canvas.draw_colored_polygon(tail, Doodle.RED_PEN)
-	var edge := PackedVector2Array()
-	for i in 24:  # A frilly edge.
-		edge.append(center + Vector2.from_angle(TAU * i / 24.0) * size * (1.0 if i % 2 else 0.86))
-	canvas.draw_colored_polygon(edge, Doodle.GOLD)
-	edge.append(edge[0])
-	canvas.draw_polyline(edge, Doodle.GOLD_EDGE, 2.0, true)
-	canvas.draw_circle(center, size * 0.58, Doodle.GOLD_SHINE)
-	canvas.draw_arc(center, size * 0.58, 0, TAU, 20, Doodle.GOLD_EDGE, 1.5, true)
+## A rosette with two red tails, for an award. Size is its radius.
+static func ribbon(canvas: CanvasItem, center: Vector2, size: float, tint := Color.WHITE) -> void:
+	Ink.picture(canvas, "ribbon", center, size / 40.0, 0.0, tint)

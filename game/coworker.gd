@@ -168,9 +168,8 @@ func _process(delta: float) -> void:
 
 ## A pen limb: shoulder or hip, through the middle joint, to the end.
 func _limb(from: Vector2, middle: Vector2, to: Vector2, seed: int) -> void:
-	Doodle.line(self, from, middle, Doodle.INK, 3.5, seed)
-	Doodle.line(self, middle, to, Doodle.INK, 3.5, seed + 1)
-	draw_circle(middle, 1.7, Doodle.INK)  # Fills the elbow's notch.
+	Ink.stroke(self, PackedVector2Array([from, from.lerp(middle, 0.5), middle.lerp(from, 0.08), middle.lerp(to, 0.08), middle.lerp(to, 0.5), to]),
+			Ink.DARK, 4.2, seed, 0.75)
 
 
 func _draw() -> void:
@@ -182,8 +181,7 @@ func _draw() -> void:
 		"nervous": shift.x = 0.8 if int(clock * 8.0) % 2 == 0 else -0.8
 		"party": shift.y = -absf(sin(clock * 9.0)) * 12.0
 		"cheer": shift.y = -absf(sin(clock * 10.0)) * 6.0
-	draw_set_transform(Vector2(0, 2), 0.0, Vector2(1.0, 0.22))
-	draw_circle(Vector2.ZERO, 36.0 + shift.y, Doodle.SHADOW)  # Their shadow shrinks as they hop.
+	Ink.picture(self, "foot_shadow", Vector2.ZERO, 1.0 + shift.y / 60.0)  # Their shadow shrinks as they hop.
 	draw_set_transform(shift)
 
 	var head: Vector2 = joints.head + Vector2(0, breath)
@@ -194,110 +192,89 @@ func _draw() -> void:
 		var way := -1.0 if side == 0 else 1.0
 		var knee := Vector2(way * 13, -32) + (Vector2(way * 9, 4) if mood == "slump" else Vector2.ZERO)
 		_limb(hip, knee, Vector2(way * 17, 0), 200 + side * 2)
-		Doodle.line(self, Vector2(way * 17, 0), Vector2(way * 28, 1), Doodle.INK, 4.0, 206 + side)  # Shoes.
-	Doodle.line(self, neck, hip, Doodle.INK, 3.5, 210)
+		Doodle.line(self, Vector2(way * 17, 0), Vector2(way * 28, 1), Ink.DARK, 5.0, 206 + side)  # Shoes.
+	Doodle.line(self, neck, hip, Ink.DARK, 4.2, 210)
 
 	# A red tie, hanging from the collar.
 	var down := (hip - neck).normalized()
 	var across := down.orthogonal()
-	var tie := PackedVector2Array([neck + down * 3, neck + down * 14 - across * 6.5, neck + down * 40,
-			neck + down * 14 + across * 6.5])
-	draw_colored_polygon(tie, Doodle.RED_PEN)
-	draw_line(neck + down * 3 - across * 9, neck + down * 3 + across * 9, Doodle.INK, 2.0, true)  # Collar.
+	for lean in [-1.6, 1.6]:
+		Ink.stroke(self, PackedVector2Array([neck + down * 3, neck + down * 14 + across * lean * 2.0, neck + down * 28 + across * lean, neck + down * 40]),
+				Ink.RED, 6.0, 4, 0.2)
+	Ink.stroke(self, PackedVector2Array([neck + down * 3 - across * 9, neck + down * 3 + across * 9]), Ink.DARK, 2.6, 3)  # Collar.
 
 	_draw_head(head)
 	var shoulder := neck + down * 10
 	for side in 2:
 		_limb(shoulder, joints.elbows[side] + Vector2(0, breath * 0.5), joints.hands[side] + Vector2(0, breath * 0.5), 220 + side * 2)
-		draw_circle(joints.hands[side] + Vector2(0, breath * 0.5), 3.5, Doodle.INK)
+		Ink.dot(self, joints.hands[side] + Vector2(0, breath * 0.5), 4.0, Ink.DARK)
 	_draw_mug(joints.hands[1] + Vector2(4, -4 + breath * 0.5) if holding else Vector2(38, -9), mood == "idle")
 
 	if mood == "panic" or mood == "nervous":  # Sweat drops.
-		var drop := head + Vector2(31, -6 + (tick % 6) * 2.0)
-		draw_colored_polygon(PackedVector2Array([drop + Vector2(0, -8), drop + Vector2(4, 0), drop + Vector2(0, 4), drop + Vector2(-4, 0)]),
-				Doodle.HIGHLIGHTERS[4])
-		draw_polyline(PackedVector2Array([drop + Vector2(0, -8), drop + Vector2(4, 0), drop + Vector2(0, 4), drop + Vector2(-4, 0),
-				drop + Vector2(0, -8)]), Doodle.INK, 1.5, true)
+		Ink.picture(self, "sweat", head + Vector2(31, -6 + (tick % 6) * 2.0))
 	if mood == "party":
 		for i in 8:  # Confetti around their head.
 			var spot := Vector2(-42 + (i * 37) % 85, -205 + fmod(i * 23.0 + clock * 60.0, 90.0))
-			draw_rect(Rect2(spot, Vector2(5, 7)), Doodle.HIGHLIGHTERS[1 + i % 6].darkened(0.15))
+			Ink.picture(self, "scrap_%d" % (i % 3), spot, 0.5, i + clock * 4.0, Doodle.HIGHLIGHTERS[1 + i % 6])
 	draw_set_transform(Vector2.ZERO)
 	if words_left > 0.0:
 		_draw_bubble()
 
 
 func _draw_head(head: Vector2) -> void:
-	draw_circle(head, HEAD_RADIUS, Doodle.PAPER)  # So the ruled lines don't cross their face.
-	Doodle.circle(self, head, HEAD_RADIUS, Doodle.INK, 3.0, 12)
+	Ink.picture(self, "head", head)
 	# A few stubborn tufts of hair, which stand on end in a panic.
 	var lift := 8.0 if mood == "panic" else 0.0
 	for i in 4:
 		var root := head + Vector2.from_angle(-PI * 0.68 + i * 0.22) * HEAD_RADIUS
 		var tip := root + Vector2(4 + i * 2.0, -10 - (i % 2) * 4.0 - lift)
-		draw_polyline(PackedVector2Array([root, root.lerp(tip, 0.6) + Vector2(-4, -1), tip]), Doodle.INK, 2.0, true)
+		Ink.stroke(self, PackedVector2Array([root, root.lerp(tip, 0.6) + Vector2(-4, -1), tip]), Ink.DARK, 2.8, 5, 0.7)
 
 	var mouth := head + Vector2(0, 9)
 	for side in [-1.0, 1.0]:
 		var eye := head + Vector2(side * 8.0, -4)
 		match mood:
 			"cheer", "party":  # Happy closed eyes.
-				draw_polyline(PackedVector2Array([eye + Vector2(-4, 2), eye + Vector2(0, -3), eye + Vector2(4, 2)]), Doodle.INK, 2.5, true)
+				Ink.stroke(self, PackedVector2Array([eye + Vector2(-4, 2), eye + Vector2(0, -3), eye + Vector2(4, 2)]), Ink.DARK, 3.3, 5, 0.7)
 			"wince":  # Squeezed shut: > <
-				draw_polyline(PackedVector2Array([eye + Vector2(4 * side, -4), eye + Vector2(-3 * side, 0), eye + Vector2(4 * side, 4)]),
+				Ink.stroke(self, PackedVector2Array([eye + Vector2(4 * side, -4), eye + Vector2(-3 * side, 0), eye + Vector2(4 * side, 4)]),
 						Doodle.INK, 2.5, true)
 			"panic":
-				draw_circle(eye, 5.5, Color.WHITE)
-				draw_arc(eye, 5.5, 0, TAU, 12, Doodle.INK, 2.0, true)
-				draw_circle(eye, 1.8, Doodle.INK)
+				Ink.dot(self, eye, 7.0, Ink.DARK)
+				Ink.dot(self, eye, 5.0, Color.WHITE)
+				Ink.dot(self, eye, 1.8, Ink.DARK)
 			"slump", "sip":
-				draw_line(eye + Vector2(-4, 1), eye + Vector2(4, 1), Doodle.INK, 2.5, true)
+				Ink.stroke(self, PackedVector2Array([eye + Vector2(-4, 1), eye + Vector2(4, 1)]), Ink.DARK, 3.4, 5, 0.8)
 			_:
-				draw_circle(eye, 2.6, Doodle.INK)
+				Ink.dot(self, eye, 2.6, Ink.DARK)
 	match mood:
 		"cheer", "party":
-			var grin := PackedVector2Array()
-			for i in 9:
-				grin.append(mouth + Vector2.from_angle(PI * i / 8.0) * Vector2(10, 9) + Vector2(0, -3))
-			draw_colored_polygon(grin, Doodle.INK)
+			Ink.stroke(self, PackedVector2Array([mouth + Vector2(-9, -3), mouth + Vector2(-5, 2), mouth + Vector2(0, 3), mouth + Vector2(5, 2),
+					mouth + Vector2(9, -3)]), Ink.DARK, 6.0, 5, 0.5)
 		"panic":
-			draw_circle(mouth + Vector2(0, 2), 6.0, Doodle.INK)
+			Ink.dot(self, mouth + Vector2(0, 2), 6.0, Ink.DARK)
 		"wince", "nervous":
-			draw_polyline(PackedVector2Array([mouth + Vector2(-9, 1), mouth + Vector2(-4, -2), mouth + Vector2(1, 2),
-					mouth + Vector2(5, -1), mouth + Vector2(9, 1)]), Doodle.INK, 2.0, true)
+			Ink.stroke(self, PackedVector2Array([mouth + Vector2(-9, 1), mouth + Vector2(-4, -2), mouth + Vector2(1, 2),
+					mouth + Vector2(5, -1), mouth + Vector2(9, 1)]), Ink.DARK, 2.8, 5, 0.7)
 		"slump":
 			Doodle.arc(self, mouth + Vector2(0, 6), Vector2(8, 6), PI * 1.15, PI * 1.85, Doodle.INK, 2.5, 13)
 		"sip":
-			draw_circle(mouth, 2.5, Doodle.INK)
+			Ink.dot(self, mouth, 2.5, Ink.DARK)
 		_:
 			Doodle.arc(self, mouth + Vector2(0, -4), Vector2(8, 5), PI * 0.2, PI * 0.8, Doodle.INK, 2.5, 14)
 
 
 func _draw_mug(spot: Vector2, steaming: bool) -> void:
-	var cup := Rect2(spot - Vector2(8, 9), Vector2(16, 18))
-	draw_arc(Vector2(cup.end.x, spot.y), 5.5, -PI / 2, PI / 2, 10, Doodle.INK, 2.5, true)
-	draw_rect(cup, Color.WHITE)
-	draw_rect(Rect2(cup.position + Vector2(0, 6), Vector2(16, 5)), Doodle.HIGHLIGHTERS[2])
-	draw_rect(cup, Doodle.INK, false, 2.5)
+	Ink.picture(self, "cup", spot)
 	if steaming:
 		var sway := sin(clock * 3.0) * 2.0
 		for x in [-3.0, 4.0]:
 			draw_polyline(PackedVector2Array([spot + Vector2(x, -13), spot + Vector2(x + 3 + sway, -19),
-					spot + Vector2(x - 1, -26)]), Color(Doodle.PENCIL, 0.8), 1.5, true)
+					spot + Vector2(x - 1, -26)]), Color(Ink.GRAPHITE, 0.8), 2.2, 5)
 
 
 ## A small speech bubble over their head, narrow enough to stay off the bin.
 func _draw_bubble() -> void:
-	var size := Doodle.fitting_size(words, 21, 78)
-	var wide := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 18
-	var box := Vector2(wide / 2.0, 18)
-	var center := BUBBLE_SPOT
-	var points := PackedVector2Array()
-	for i in 29:
-		points.append(center + Vector2.from_angle(TAU * i / 28.0) * box * 1.05)
-	draw_colored_polygon(points.slice(0, 28), Color.WHITE)
-	draw_polyline(points, Doodle.INK, 2.0, true)
-	var tail := PackedVector2Array([center + Vector2(-6, box.y - 1), center + Vector2(-1, box.y + 10), center + Vector2(7, box.y - 1)])
-	draw_colored_polygon(tail, Color.WHITE)
-	draw_polyline(tail, Doodle.INK, 2.0, true)
-	Doodle.text(self, words, center, size, Doodle.INK)
+	var size := Doodle.fitting_size(words, 25, 84)
+	Ink.picture(self, "bubble", BUBBLE_SPOT, 1.0, 0.0, Color.WHITE, Vector2((Ink.width(words, size) + 24) / 100.0, 1.0))
+	Ink.words(self, words, BUBBLE_SPOT, size, Ink.DARK, 1)

@@ -208,25 +208,15 @@ func _desk_rect(index: int) -> Rect2:
 
 # Everything below only draws.
 
-## A little bent-wire paper clip, about 14 by 34 at size 1.
-static func draw_clip(canvas: CanvasItem, center: Vector2, size := 1.0, color := Doodle.INK) -> void:
-	var path := PackedVector2Array()
-	# Down the outer wire, round the bottom, up, round the top, and back down into the middle.
-	path.append(center + Vector2(7, -8) * size)
-	for i in 7:
-		path.append(center + (Vector2(0, 10) + Vector2.from_angle(PI * i / 6.0) * 7) * size)
-	for i in 7:
-		path.append(center + (Vector2(-2, -12) + Vector2.from_angle(PI + PI * i / 6.0) * 5) * size)
-	for i in 7:
-		path.append(center + (Vector2(0, 7) + Vector2.from_angle(PI * i / 6.0) * 3) * size)
-	path.append(center + Vector2(3, -8) * size)
-	canvas.draw_polyline(path, color, maxf(1.5, 2.0 * size), true)
+## A paper clip, about 24 by 34 at size 1.
+static func draw_clip(canvas: CanvasItem, center: Vector2, size := 1.0, color := Color.WHITE) -> void:
+	Ink.picture(canvas, "clip", center, size / 2.0, 0.0, color)
 
 
-## Your clips, beside the score.
+## Your clips, under the memos.
 static func draw_count(canvas: CanvasItem, spot: Vector2, count: int) -> void:
-	draw_clip(canvas, spot, 0.8)
-	Doodle.text(canvas, str(count), spot + Vector2(28, 0), 22, Doodle.INK)
+	draw_clip(canvas, spot, 1.1)
+	Ink.write(canvas, str(count), spot + Vector2(22, 11), 32, Ink.DARK, 2)
 
 
 ## "+4 clips, 9 saved", at the bottom of the drawer.

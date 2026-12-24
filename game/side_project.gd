@@ -21,7 +21,9 @@ const GOALS := {
 }
 const DOT_MAKERS := ["Hole Punch", "Paper Shredder", "Confetti"]
 const TIDY_BALLS := 4
-const NOTE := Rect2(606, 600, 106, 176)  # Low enough that the narrowing bin leaves a gap, even a Bigger Bin.
+const NOTE := Rect2(605, 574, 110, 200)  # Low enough that the narrowing bin leaves a gap, even a Bigger Bin.
+const WORDS_SIZE := 22
+const MOST_LINES := 4
 
 var game: Game
 var offering := true  # Tests turn this off, so a goal never pays clips in the middle of another check.
@@ -114,26 +116,29 @@ func _count(id: String) -> void:
 	queue_redraw()
 
 
-## A small index card: the goal, how far along you are, and what it pays.
+## The goal's words on lines that fit across the note.
+static func goal_lines(id: String) -> PackedStringArray:
+	return Ink.wrapped(GOALS[id].words, NOTE.size.x - 10, WORDS_SIZE)
+
+
+## A sticky note: the goal, how far along you are, and what it pays.
 func _draw() -> void:
 	if goal == "":
 		return
-	var font := Doodle.font()
 	var about: Dictionary = GOALS[goal]
-	draw_rect(Rect2(NOTE.position + Vector2(3, 4), NOTE.size), Doodle.SHADOW)
-	draw_rect(NOTE, Color("fffdf5"))
-	draw_rect(NOTE, Color(Doodle.INK, 0.7), false, 1.5)
-	var middle := NOTE.get_center().x
-	Doodle.text(self, "Side project", Vector2(middle, NOTE.position.y + 17), 16, Doodle.PENCIL.darkened(0.3))
-	draw_line(NOTE.position + Vector2(0, 30), Vector2(NOTE.end.x, NOTE.position.y + 30), Doodle.MARGIN_LINE, 1.5)
-	draw_multiline_string(font, NOTE.position + Vector2(5, 50), about.words, HORIZONTAL_ALIGNMENT_CENTER, NOTE.size.x - 10,
-			17, 4, Doodle.INK)
-	var bottom := Vector2(middle, NOTE.end.y - 20)
+	draw_set_transform(NOTE.get_center(), 0.03)
+	var top := -NOTE.size.y / 2.0
+	Doodle.sticky(self, Rect2(-NOTE.size / 2.0, NOTE.size))
+	Ink.words(self, "Side project", Vector2(0, top + 18), Doodle.fitting_size("Side project", 24, NOTE.size.x - 10), Ink.RED, 2)
+	var lines := goal_lines(goal)
+	for i in lines.size():
+		Ink.words(self, lines[i], Vector2(0, top + 48 + i * 23), WORDS_SIZE, Ink.DARK, 1)
 	if done:
-		draw_line(bottom + Vector2(-34, 0), bottom + Vector2(34, 0), Color(Doodle.HIGHLIGHTERS[1], 0.9), 22.0)
-		Doodle.text(self, "done!", bottom, 20, Doodle.INK)
-		return
-	if about.need > 1:
-		Doodle.text(self, "%d of %d" % [progress, about.need], bottom + Vector2(0, -26), 17, Doodle.INK)
-	Closet.draw_clip(self, bottom + Vector2(-16, 0), 0.65)
-	Doodle.text(self, "+%d" % about.clips, bottom + Vector2(8, 0), 18, Doodle.INK)
+		Ink.swipe(self, Vector2(-46, 74), Vector2(46, 72), Ink.GREEN, 34, 2)
+		Ink.words(self, "done!", Vector2(0, 72), 30, Ink.DARK, 3)
+	else:
+		if about.need > 1:
+			Ink.words(self, "%d / %d" % [progress, about.need], Vector2(0, top + 145), 25, Ink.DARK, 2)
+		Closet.draw_clip(self, Vector2(-20, top + 176), 0.75)
+		Ink.words(self, "+%d" % about.clips, Vector2(14, top + 176), 26, Ink.DARK, 2)
+	draw_set_transform(Vector2.ZERO)

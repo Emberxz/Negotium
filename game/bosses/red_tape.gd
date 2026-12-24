@@ -5,7 +5,7 @@ extends Item
 const MERGES := 5
 const DOWN := 0.52  # How far down the bin the tape is.
 const THICK := 40.0  # The solid block is thicker than it looks, so a hard throw can't push a ball through.
-const LOOKS := 26.0
+const LOOKS := 34.0
 
 var merges_left := 0
 var tape: StaticBody2D
@@ -50,7 +50,10 @@ func _ends(game: Game) -> Array:
 
 func _draw_tape(ends: Array) -> void:
 	var middle: Vector2 = (ends[0] + ends[1]) / 2.0 + Vector2(0, LOOKS / 2.0)
-	tape.draw_rect(Rect2(ends[0], Vector2(ends[1].x - ends[0].x, LOOKS)), Color("f28b82"))
+	var strip := Rect2(ends[0] - Vector2(6, 0), Vector2(ends[1].x - ends[0].x + 12, LOOKS))
+	tape.draw_rect(strip, Color("ffb3aa"))
+	Ink.hatch(tape, strip, Color(Ink.RED, 0.55))
 	for y in [0.0, LOOKS]:
-		Doodle.line(tape, ends[0] + Vector2(0, y), ends[1] + Vector2(0, y), Doodle.RED_PEN, 2.5, 5 + int(y))
-	Doodle.text(tape, "RED TAPE   %d merge%s to go" % [merges_left, "" if merges_left == 1 else "s"], middle, 19, Doodle.INK)
+		Ink.line(tape, strip.position + Vector2(0, y), Vector2(strip.end.x, strip.position.y + y), Ink.RED, 3.6, 5 + int(y))
+	Ink.words(tape, "RED TAPE   %d merge%s to go" % [merges_left, "" if merges_left == 1 else "s"], middle, 25, Color("ffe2de"), 10)
+	Ink.words(tape, "RED TAPE   %d merge%s to go" % [merges_left, "" if merges_left == 1 else "s"], middle, 25, Ink.DARK, 2)

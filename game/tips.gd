@@ -91,7 +91,8 @@ func _draw_tip() -> void:
 		return
 	var alpha := clampf(minf(seconds, SECONDS - seconds) / FADE, 0.0, 1.0)
 	var words: String = TIPS[showing]
-	var size := Doodle.fitting_size(words, 25, WIDTH)
-	var half := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0 + 12
-	draw_line(SPOT - Vector2(half, 0), SPOT + Vector2(half, 0), Color(Doodle.HIGHLIGHTERS[1], 0.8 * alpha), 34.0)
-	Doodle.text(self, words, SPOT, size, Color(Doodle.INK, alpha))
+	var size := Doodle.fitting_size(words, 28, WIDTH)
+	var half := Ink.width(words, size) / 2.0 + 16
+	Ink.words(self, words, SPOT, size, Color(Ink.PAPER, alpha), 14)
+	Ink.swipe(self, SPOT - Vector2(half, 0), SPOT + Vector2(half, -1), Color(Ink.YELLOW, 0.9 * alpha), 38.0, 3)
+	Ink.words(self, words, SPOT, size, Color(Ink.DARK, alpha), 1)

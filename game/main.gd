@@ -57,7 +57,7 @@ const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a g
 const CHAIN_SECONDS := 3.0  # Long enough to land a throw and keep it going. Newton's Cradle makes it 5.
 # Clock Out: once the quota is met you can end the day early. Unthrown papers, up to this many, carry over to tomorrow.
 const MOST_CARRIED := 6
-const CLOCK_OUT := Rect2(512, 884, 188, 62)  # Below the bin's right side, above the throwing area.
+const CLOCK_OUT := Rect2(512, 876, 194, 76)  # Below the bin's right side, above the throwing area.
 
 # Layout on the 720 x 1280 screen, held upright in one hand.
 const THROW_SPOT := Vector2(360, 1110)
@@ -78,15 +78,16 @@ const MERGE_POP := 250.0  # A merged ball hops up this fast, jostling its neighb
 const OFF_THE_PAGE := 1400.0
 const DESK_SLOTS := 5  # Bigger Desk adds one more.
 const MEMO_SLOTS := 2  # Second Inbox adds one more.
+const WIDEST_SLOT := 88.0
 const SLOT_GAP := 12.0  # Space between sticky notes. The notes shrink to fit when an upgrade adds a slot.
-const DESK_ROW := Rect2(76, 196, 440, 80)  # Where the desk items stand.
-const MEMO_ROW := Rect2(542, 196, 168, 80)
-const BOSS_PREVIEW := Rect2(420, 26, 280, 56)  # Top right corner, naming this week's boss.
+const DESK_ROW := Rect2(76, 180, 440, 80)  # Where the desk items stand.
+const MEMO_ROW := Rect2(542, 184, 168, 80)
+const BOSS_PREVIEW := Rect2(546, 12, 160, 142)  # Top right corner, naming this week's boss.
 const EXTRA_PAPERS := 2  # Paper Supply Contract.
 const BOSS_REWARD_CHOICES := 2
 const DRAWER_TOP := 880.0  # The drawer slides up to here, so the bin stays visible while you choose.
 const DRAWER_SECONDS := 0.3
-const USE_BUTTON := Vector2(140, 46)  # The Use button on an open memo's description.
+const USE_BUTTON := Vector2(180, 56)  # The Use button on an open memo's description.
 const TEMP_QUOTA := 1.25  # Quota multiplier from Temp up, and from VP up.
 const VP_QUOTA := 1.5
 const NARROW_SQUEEZE := (BIN_TOP_RIGHT - BIN_TOP_LEFT) * 0.05  # Director's bin is 10% narrower: 5% off each side.
@@ -97,34 +98,37 @@ const TITLE_ROW := Vector2(460, 70)  # One title's row on the clipboard.
 const CLIPBOARD := Rect2(110, 110, 500, 800)
 const CLOCK_IN := Rect2(230, 1090, 260, 76)
 const DAILY_BUTTON := Rect2(110, 1182, 500, 82)  # Under Clock in, on the job postings clipboard.
-const NOTES_SIZE := 18
-const NOTES_WIDTH := 625.0
-const NOTES_LINE_Y := 354.0  # The pencil line under the desk listing Training and special paper.
-const NOTES_LINE_STEP := 20.0
-const ITEM_NAME_Y := 285.0  # Each desk item's name, on the shelf's front edge.
-const SHELF := Rect2(66, 254, 460, 20)  # The shelf's top, from its back edge to its front edge.
-const SHELF_EDGE := 22.0  # How thick the shelf's front edge is drawn.
-const SHELF_INSET := 12.0  # The shelf's back corners sit in this far, for a little perspective.
-const SHELF_BRACKETS := [112.0, 480.0]
-const BRACKET_SIZE := 26.0
-const CALENDAR := Rect2(70, 18, 108, 118)  # The desk calendar showing the day.
-const SCORE_LINE_WIDTH := 436.0
-const MESH_BAND := Color("dfe4ec")
-const MESH_BAND_HEIGHT := 12.0  # The metal band around the top of the mesh bin.
+const NOTES_SIZE := 26
+const NOTES_Y := 357.0  # The row between the shelf and the bin: pairs, Training and special paper.
+const NOTES_END := 560.0  # Just short of the paper clips.
+const NOTE_ICON := 34.0
+const PAIR_WIDTH := 200.0  # Three pairs share the row, so each gets less.
+const ITEM_NAME_Y := 290.0  # The top of each desk item's name, under the shelf.
+const NAME_SIZE := 20
+const SMALLEST_NAME := 15
+const TIGHTEST_NAME := 0.76  # How narrow a long name may be written.
+const NAMED_MEMOS := 2  # With more memos than this there is no room for names. Tap one to read it.
+const SHELF := Rect2(66, 240, 460, 44)
+const CALENDAR := Rect2(70, 24, 116, 124)  # The desk calendar showing the day.
+const SCORE_BAR := Rect2(206, 98, 312, 20)
+const CLIPS_SPOT := Vector2(606, 336)
+const MARGIN_DOODLES := {doodle_noughts = Vector2(108, 447), doodle_tally = Vector2(110, 575), doodle_spiral = Vector2(634, 508),
+	doodle_plane = Vector2(360, 994), doodle_box = Vector2(669, 903), doodle_star = Vector2(290, 1222), coffee_ring = Vector2(676, 1236)}
+const TRAY := Vector2(152, 1150)  # The middle of the in-tray's bottom edge.
+const NEXT_SPOT := Vector2(604, 1112)
+const FEW_PAPERS := 3  # The count turns red from here down.
+const CARD_WIDTH := 460.0  # The card saying what an item does.
+const CARD_SIZE := 28
 const HALLWAY_LINK := Rect2(220, 1138, 280, 50)  # On the end-of-run report, under its New run button.
 const HOME_SCENE := "res://game/home.tscn"
 
 # The way back to the hallway mid-run: peel up the page's bottom-left corner.
-const PEEL_SIZE := 100.0  # How far the peeled corner reaches along each edge.
-const PEEL_REACH := 0.82  # How far the flap's tip folds back onto the page, as a share of PEEL_SIZE.
+const PEEL_SIZE := 110.0  # How far the peeled corner reaches along each edge.
 const PEEL_TAP_REACH := 1.3  # Taps this far past the fold still count, since the corner is small for a thumb.
-const UNDER_PAGE := Color("e9e4d6")  # The desk showing under the peeled corner.
-const LEAVE_GO := Rect2(190, 670, 160, 56)
-const LEAVE_STAY := Rect2(370, 670, 160, 56)
+const LEAVE_NOTE := Rect2(140, 420, 440, 330)
+const LEAVE_GO := Rect2(166, 646, 130, 72)
+const LEAVE_STAY := Rect2(316, 646, 238, 72)
 const HALLWAY_LAYER := 10  # Above everything in the game.
-const WOOD := Color("f4e8d2")
-const WOOD_EDGE := Color("e6d2ae")
-const WOOD_GRAIN := Color(0.55, 0.4, 0.2, 0.18)
 
 
 var day := 0
@@ -622,7 +626,7 @@ func score(points: int, spot: Vector2) -> void:
 		if tally.frame == frame and tally.spot.distance_to(spot) < SAME_MOMENT_SPOT:
 			tally.parts.append(points)  # Like a merge's Stapler bonus: it joins the merge's count-up.
 			return
-	tallies.append({spot = spot, parts = [points], frame = frame, seconds = 0.0})
+	tallies.append({spot = spot, parts = [points], frame = frame, seconds = 0.0, lift = 0.0})
 
 
 ## The Clock Out button shows once today's quota is met and there's paper left to save.
@@ -973,6 +977,7 @@ func _process(delta: float) -> void:
 	for tally in tallies:
 		tally.seconds += delta
 	tallies = tallies.filter(func(tally): return tally.seconds < POP_STEP * tally.parts.size() + EFFECT_SECONDS)
+	_space_out_tallies()
 
 	if not flight.is_empty():
 		flight.seconds += delta
@@ -1268,38 +1273,32 @@ func item_at(spot: Vector2) -> Item:
 	return null
 
 
-## Training and special paper, written in pencil under the sticky notes: each name and where it sits.
+## The row under the shelf: working pairs on highlighter, then a small picture for each Training course and special
+## paper, with its level or how many. Tap one to read it. The pictures move closer together when there are many.
 func _pencil_notes() -> Array:
 	var notes := []
-	var listed := {}  # Title -> how many, so owning the same special paper twice is written once.
+	var counts := {}  # Title -> how many, so owning the same special paper twice is shown once.
 	for item in special_papers:
-		listed[item.title] = listed.get(item.title, 0) + 1
-	for item in working_pairs() + courses + special_papers:
-		var words: String = "%s lv %d" % [item.title, item.level] if item.kind == "Training" else item.title
-		if item.kind == "Special paper":
-			if listed[item.title] == 0:
-				continue
-			if listed[item.title] > 1:
-				words += " x%d" % listed[item.title]
-			listed[item.title] = 0
-		notes.append({item = item, words = words})
-	# A long list wraps onto a second line, and only shrinks if two aren't enough, so it stays readable on a phone.
-	var size := NOTES_SIZE
-	while true:
-		var x := 84.0
-		var line := 0
-		for note in notes:
-			var width := Doodle.font().get_string_size(note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-			if x > 84.0 and x + width > 84.0 + NOTES_WIDTH:
-				x = 84.0
-				line += 1
-			note.size = size
-			note.rect = Rect2(x, NOTES_LINE_Y - 18 + line * NOTES_LINE_STEP, width, 24)
-			x += width + 18
-		if line < 2 or size <= 12:
-			break
-		size -= 1
-	return notes
+		counts[item.title] = counts.get(item.title, 0) + 1
+	var x := SHELF.position.x + 2
+	var pair_width := minf(PAIR_WIDTH, 420.0 / maxi(1, working_pairs().size()) - 10)
+	for pair in working_pairs():
+		var width := minf(pair_width, Ink.width(pair.title, NOTES_SIZE) + 24)
+		notes.append({item = pair, words = pair.title, badge = "", rect = Rect2(x, NOTES_Y - 15, width, 30)})
+		x += width + 10
+	var small := []
+	for item in courses + special_papers:
+		if item.kind == "Training":
+			small.append({item = item, words = "%s lv %d" % [item.title, item.level], badge = str(item.level) if item.level > 1 else ""})
+		elif counts[item.title] > 0:
+			var many: int = counts[item.title]
+			small.append({item = item, words = item.title + (" x%d" % many if many > 1 else ""), badge = "x%d" % many if many > 1 else ""})
+			counts[item.title] = 0
+	var step := minf(NOTE_ICON + 8, (NOTES_END - x) / maxi(1, small.size()))
+	for note in small:
+		note.rect = Rect2(x, NOTES_Y - NOTE_ICON / 2, step, NOTE_ICON)
+		x += step
+	return notes + small
 
 
 func _slot_rect(center: Vector2, size: float) -> Rect2:
@@ -1308,12 +1307,12 @@ func _slot_rect(center: Vector2, size: float) -> Rect2:
 
 ## The middle of a sticky note slot in a row. The notes get closer together when a row has more of them.
 func _slot_in_row(row: Rect2, count: int, index: int) -> Vector2:
-	var spacing := minf(84.0, row.size.x / count)
+	var spacing := minf(WIDEST_SLOT, row.size.x / count)
 	return Vector2(row.position.x + spacing * (index + 0.5), row.get_center().y)
 
 
 func _note_size(row: Rect2, count: int) -> float:
-	return minf(84.0, row.size.x / count) - SLOT_GAP
+	return minf(WIDEST_SLOT, row.size.x / count) - SLOT_GAP
 
 
 func _desk_slot(index: int) -> Vector2:
@@ -1437,282 +1436,140 @@ func _draw() -> void:
 
 func _draw_page() -> void:
 	Doodle.notebook_page(self)
-	_draw_shelf()
-
-
-## The wooden shelf the desk items stand on, held up by two brackets on the wall.
-func _draw_shelf() -> void:
-	var face := Rect2(SHELF.position.x, SHELF.end.y, SHELF.size.x, SHELF_EDGE)
-	# A soft shadow on the wall under the shelf, so it looks like it sticks out from the page.
-	draw_rect(Rect2(face.position + Vector2(8, face.size.y), Vector2(face.size.x - 4, 12)), Color(Doodle.SHADOW, 0.08))
-	draw_rect(Rect2(face.position + Vector2(5, face.size.y), Vector2(face.size.x - 2, 6)), Doodle.SHADOW)
-	_draw_shelf_brackets(face)
-
-	# The top: inset at the back, so it reads as a flat surface seen from a little above.
-	var surface := PackedVector2Array([SHELF.position + Vector2(SHELF_INSET, 0), Vector2(SHELF.end.x - SHELF_INSET, SHELF.position.y),
-			face.position + Vector2(face.size.x, 0), face.position])
-	draw_colored_polygon(surface, WOOD)
-	draw_rect(face, WOOD_EDGE)
-	for i in 2:  # Grain along the front edge.
-		var grain := PackedVector2Array()
-		for x in range(int(face.position.x) + 8, int(face.end.x) - 6, 12):
-			grain.append(Vector2(x, face.position.y + 7 + i * 8 + sin(x / 40.0 + i * 3.0) * 2.0))
-		draw_polyline(grain, WOOD_GRAIN, 1.5, true)
-	for i in 4:
-		Doodle.line(self, surface[i], surface[(i + 1) % 4], Doodle.INK, 2.5, 100 + i)
-	Doodle.line(self, Vector2(face.position.x, face.end.y), face.end, Doodle.INK, 2.5, 105)
-	Doodle.line(self, face.position, Vector2(face.position.x, face.end.y), Doodle.INK, 2.5, 106)
-	Doodle.line(self, Vector2(face.end.x, face.position.y), face.end, Doodle.INK, 2.5, 107)
-
-
-## Two wooden brackets screwed to the wall under the shelf, each with a curved brace.
-func _draw_shelf_brackets(face: Rect2) -> void:
-	for x in SHELF_BRACKETS:
-		var top := Vector2(x, face.end.y)
-		var bracket := PackedVector2Array([top + Vector2(-BRACKET_SIZE / 2, 0), top + Vector2(BRACKET_SIZE / 2, 0)])
-		for i in 9:  # The brace curves in from the outer corner down to the wall strip.
-			var t := i / 8.0
-			bracket.append(top + Vector2(BRACKET_SIZE / 2 * (1.0 - t), BRACKET_SIZE * (1.0 - cos(t * PI / 2)) * 1.2))
-		bracket.append(top + Vector2(-BRACKET_SIZE / 2, BRACKET_SIZE * 1.2))
-		draw_colored_polygon(bracket, WOOD_EDGE)
-		for i in bracket.size():
-			Doodle.line(self, bracket[i], bracket[(i + 1) % bracket.size()], Doodle.INK, 2.5, 90 + i + int(x))
-		for y in [8.0, BRACKET_SIZE * 1.2 - 8]:  # Screws into the wall.
-			draw_circle(top + Vector2(-BRACKET_SIZE / 2 + 6, y), 3.0, Color.WHITE)
-			draw_arc(top + Vector2(-BRACKET_SIZE / 2 + 6, y), 3.0, 0, TAU, 10, Doodle.INK, 1.5, true)
-			draw_line(top + Vector2(-BRACKET_SIZE / 2 + 4, y), top + Vector2(-BRACKET_SIZE / 2 + 8, y), Doodle.INK, 1.5)
+	# What you drew in the margins on slower afternoons, and where the mug stood.
+	for doodle in MARGIN_DOODLES:
+		Ink.picture(self, doodle, MARGIN_DOODLES[doodle])
+	Ink.picture(self, "shelf", SHELF.position)
 
 
 func _draw_score() -> void:
-	var font := Doodle.font()
 	_draw_calendar()
-	var left := CALENDAR.end.x + 22
-	var baseline := 104.0
-	var target := day_quota()
-	var total := final_score()
-
-	# A pencil underline shows progress. The highlighter only goes on once the quota is met,
-	# so it never looks done before it is.
-	if total >= target:
-		draw_line(Vector2(left - 4, baseline - 10), Vector2(left + SCORE_LINE_WIDTH, baseline - 10), Color(Doodle.HIGHLIGHTERS[1], 0.85), 26.0)
-	else:
-		draw_line(Vector2(left, baseline + 8), Vector2(left + SCORE_LINE_WIDTH * total / target, baseline + 8), Doodle.PENCIL, 3.0)
-	# The "Score 12 / 50" line itself is drawn by Juice, which bumps it when it grows.
-	draw_string(font, Vector2(left, baseline + 30), "Output %s  x  Synergy %s" % [RunReport.short(output), String.num(synergy(), 2)],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Doodle.PENCIL)
-	Closet.draw_count(self, Vector2(640, 124), clips)
+	# The bar is ruled in pen and hatched in by hand as the score grows. Highlighter only goes over it once the quota is met.
+	var share := minf(1.0, float(final_score()) / day_quota())
+	draw_rect(SCORE_BAR, Color.WHITE)
+	if share >= 1.0:
+		Ink.color_in(self, SCORE_BAR, Ink.GREEN, 4)
+	Ink.hatch(self, Rect2(SCORE_BAR.position, Vector2(SCORE_BAR.size.x * share, SCORE_BAR.size.y)), Ink.BLUE, "cross")
+	Ink.box(self, SCORE_BAR, Ink.DARK, 2.8, 80)
+	# The big "231 / 285" itself is drawn by Juice, which bumps it when it grows.
+	var x := SCORE_BAR.position.x + 2
+	for part in [[RunReport.short(output), 28, Ink.BLUE, 2, 8], ["output", 22, Ink.BLUE, 0, 16], ["x", 24, Ink.BLUE, 1, 16],
+			[String.num(synergy(), 2), 28, Ink.RED, 2, 8], ["synergy", 22, Ink.RED, 0, 0]]:
+		x += Ink.write(self, part[0], Vector2(x, 150), part[1], part[2], part[3]) + part[4]
+	Closet.draw_count(self, CLIPS_SPOT, clips)
 
 	# This week's boss, in red pen in the top right, so you can plan for Friday all week.
 	var shown_boss: Item = boss if boss else friday_boss(day / DAYS.size())
-	var heading := "Today's boss" if boss else "Friday's boss"
-	if shown_boss is DoubleBoss:
-		_draw_double_preview(heading + "es", shown_boss)
+	var middle := BOSS_PREVIEW.get_center().x
+	Ink.words(self, "Today:" if boss else "Friday:", Vector2(middle, 26), 24, Ink.RED, 1)
+	if shown_boss is DoubleBoss:  # Two faces, with both names under them.
+		for i in 2:
+			var words: String = shown_boss.bosses[i].title
+			BossDoodles.face(self, words, Vector2(middle - 38 + 76 * i, 68), 19)
+			Ink.words(self, words, Vector2(middle, 112 + i * 25), Doodle.fitting_size(words, 23, BOSS_PREVIEW.size.x), Ink.RED, 2)
 		return
-	var boss_name: String = shown_boss.title
-	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 18), heading, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
-			16, Doodle.PENCIL)
-	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 46), boss_name, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
-			26, Doodle.RED_PEN)
-	var name_width := font.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	BossDoodles.face(self, boss_name, Vector2(BOSS_PREVIEW.end.x - name_width - 24, BOSS_PREVIEW.position.y + 34), 12)
+	BossDoodles.face(self, shown_boss.title, Vector2(middle, 76), 27)
+	Ink.words(self, shown_boss.title, Vector2(middle, 133), Doodle.fitting_size(shown_boss.title, 28, BOSS_PREVIEW.size.x), Ink.RED, 3)
+	Ink.line(self, Vector2(middle - 62, 152), Vector2(middle + 62, 149), Ink.RED, 2.6, 4)
 
 
-## Two names on two lines, with both faces beside them.
-func _draw_double_preview(heading: String, pair: DoubleBoss) -> void:
-	var font := Doodle.font()
-	draw_string(font, BOSS_PREVIEW.position + Vector2(0, 14), heading, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
-			16, Doodle.PENCIL)
-	for i in 2:
-		var words: String = pair.bosses[i].title
-		var y := 38.0 + i * 22
-		draw_string(font, BOSS_PREVIEW.position + Vector2(0, y), words, HORIZONTAL_ALIGNMENT_RIGHT, BOSS_PREVIEW.size.x,
-				21, Doodle.RED_PEN)
-		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
-		BossDoodles.face(self, words, Vector2(BOSS_PREVIEW.end.x - wide - 16, BOSS_PREVIEW.position.y + y - 7), 8)
-
-
-## A tear-off desk calendar: the week on a red band, and the day under it. Fridays are red.
+## A tear-off desk calendar: the week, the day under it, and your job title. Fridays are red.
 func _draw_calendar() -> void:
-	draw_rect(Rect2(CALENDAR.position + Vector2(4, 5), CALENDAR.size), Doodle.SHADOW)
-	draw_rect(CALENDAR, Color.WHITE)
-	var band := Rect2(CALENDAR.position, Vector2(CALENDAR.size.x, 30))
-	draw_rect(band, Doodle.RED_PEN)
-	Doodle.text(self, "Week %d" % (day / DAYS.size() + 1), band.get_center(), 18, Color.WHITE)
-	var weekday: String = DAYS[day % DAYS.size()]
-	Doodle.text(self, weekday.substr(0, 3), CALENDAR.get_center() + Vector2(0, 8), 44,
-			Doodle.RED_PEN if is_boss_day(day) else Doodle.INK)
-	Doodle.text(self, "day %d of 5" % (day % DAYS.size() + 1), CALENDAR.get_center() + Vector2(0, 44), 14, Doodle.PENCIL)
-	draw_string(Doodle.font(), Vector2(CALENDAR.position.x, CALENDAR.end.y + 24), "daily run" if Daily.on() else "as " + Career.TITLES[title],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)  # Your job title this run.
-	var corners := [CALENDAR.position, Vector2(CALENDAR.end.x, CALENDAR.position.y), CALENDAR.end, Vector2(CALENDAR.position.x, CALENDAR.end.y)]
-	for i in 4:
-		Doodle.line(self, corners[i], corners[(i + 1) % 4], Doodle.INK, 2.5, 60 + i)
-	for x in [CALENDAR.position.x + 26, CALENDAR.end.x - 26]:  # The binding rings.
-		draw_arc(Vector2(x, CALENDAR.position.y), 7, PI * 0.9, TAU * 1.05, 10, Doodle.INK, 2.5, true)
+	draw_calendar_sheet(self, CALENDAR.get_center(), day)
+	Ink.words(self, "Daily run" if Daily.on() else Career.TITLES[title], CALENDAR.get_center() + Vector2(0, 44),
+			Doodle.fitting_size("Daily run" if Daily.on() else Career.TITLES[title], 21, CALENDAR.size.x - 10), Ink.BLUE)
+
+
+## One day's sheet of the calendar, with its middle here. DayTurn tears one of these off.
+func draw_calendar_sheet(canvas: CanvasItem, center: Vector2, which: int) -> void:
+	Ink.picture(canvas, "calendar", center)
+	Ink.shout(canvas, "Week %d" % (which / DAYS.size() + 1), center + Vector2(0, -44), 24, Ink.RED, 2)
+	Ink.words(canvas, DAYS[which % DAYS.size()].substr(0, 3), center + Vector2(0, 6), 50, Ink.RED if is_boss_day(which) else Ink.DARK, 5)
 
 
 func _draw_upgrades() -> void:
-	var font := Doodle.font()
-	draw_string(font, Vector2(540, 192), "Memos (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Doodle.PENCIL)
 	for i in desk_slots():
-		var center := _desk_slot(i)
+		var center := _desk_slot(i) + Vector2(0, -4)
 		var size := _desk_note_size()
 		if i >= desk_items.size():
-			Doodle.sticky_note(self, center, size, "", i)  # An empty, dashed slot.
-		else:
-			DeskDoodles.desk_item(self, desk_items[i].title, center, size, i)
-			if i >= working_desk().size():
-				draw_rect(Rect2(center - Vector2.ONE * size / 2.0, Vector2.ONE * size), Color(Doodle.PAPER, 0.7))
-				Doodle.text(self, "off", center, 24, Doodle.RED_PEN)
-			_draw_item_name(desk_items[i].label(), center.x, size + SLOT_GAP)
+			DeskDoodles.slot(self, center + Vector2(0, -2), size - 8)
+			continue
+		var on := i < working_desk().size()
+		DeskDoodles.desk_item(self, desk_items[i].title, center, size + 6, i, 0.0, Color.WHITE if on else Color(1, 1, 1, 0.35))
+		if not on:
+			Ink.shout(self, "off", center, 32)
+		_draw_name(desk_items[i].label(), Vector2(center.x, ITEM_NAME_Y), size + SLOT_GAP - 6)
 	for i in memo_slots():
-		var title := memos[i].title if i < memos.size() else ""
-		DeskDoodles.memo(self, _memo_slot(i), _memo_note_size(), title, 10 + i)
+		var center := _memo_slot(i)
+		DeskDoodles.memo(self, center, _memo_note_size(), memos[i].title if i < memos.size() else "", 10 + i)
+		if i < memos.size() and memo_slots() <= NAMED_MEMOS:
+			_draw_name(memos[i].title, Vector2(center.x, MEMO_ROW.end.y + 6), _memo_note_size() + SLOT_GAP - 4)
 
-	var notes := [] if shredding else _pencil_notes()  # The shred prompt takes their place.
+	if shredding:  # The prompt takes the row's place.
+		Ink.swipe(self, Vector2(190, NOTES_Y), Vector2(530, NOTES_Y), Ink.YELLOW, 32, 4)
+		Ink.words(self, "Tap a ball to promote it" if promoting else "Tap a ball to shred it", Vector2(360, NOTES_Y), 28, Ink.RED, 2)
+		return
+	var notes := _pencil_notes()
 	for note in notes:
-		if chain >= 2 and note.rect.position.y > notes[0].rect.position.y:
-			break  # The chain banner covers the second line.
+		var center: Vector2 = note.rect.get_center()
 		if note.item is Pair:
-			var middle: float = note.rect.get_center().y + 1
-			draw_line(Vector2(note.rect.position.x - 4, middle), Vector2(note.rect.end.x + 4, middle), Color(Doodle.HIGHLIGHTERS[1], 0.9), 20.0)
-		draw_string(font, note.rect.position + Vector2(0, 18), note.words, HORIZONTAL_ALIGNMENT_LEFT, -1, note.size,
-				Doodle.INK if note.item is Pair else Doodle.PENCIL.darkened(0.35))
-	if shredding:
-		Doodle.text(self, "Tap a ball to promote it" if promoting else "Tap a ball to shred it", Vector2(360, 358), 26, Doodle.RED_PEN)
+			Ink.swipe(self, Vector2(note.rect.position.x, center.y), Vector2(note.rect.end.x, center.y - 1), Ink.YELLOW, 27, 6)
+			Ink.words(self, note.words, center, Doodle.fitting_size(note.words, NOTES_SIZE, note.rect.size.x - 16), Ink.DARK, 2)
+		else:
+			ItemArt.draw(self, note.item.kind, note.item.title, note.rect.position + Vector2.ONE * NOTE_ICON / 2.0, NOTE_ICON, 4)
+	for note in notes:  # After the pictures, so a neighbor never hides one.
+		if note.badge != "":
+			Ink.shout(self, note.badge, note.rect.position + Vector2(NOTE_ICON / 2.0 + 8, NOTE_ICON - 5), 19, Ink.RED, 2)
 
 
-## A desk item's name under it, on a little white label stuck to the shelf's edge.
-func _draw_item_name(words: String, x: float, width: float) -> void:
-	var size := Doodle.fitting_size(words, 15, width - 10)
-	var wide := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 8
-	var tag := Rect2(x - wide / 2.0, ITEM_NAME_Y - 9, wide, 18)
-	draw_rect(tag, Color.WHITE)
-	draw_rect(tag, Color(Doodle.INK, 0.6), false, 1.0)
-	Doodle.text(self, words, Vector2(x, ITEM_NAME_Y), size, Doodle.INK)
+## A name on one line, or two if it's long, both the same size and never wider than this.
+func _draw_name(words: String, top: Vector2, width: float) -> void:
+	var room := width / TIGHTEST_NAME
+	var size := Ink.fit_size(words, Vector2(room, NAME_SIZE * 2.4), NAME_SIZE, SMALLEST_NAME)
+	var lines := Ink.wrapped(words, room, size)
+	for i in lines.size():
+		var squeeze := minf(1.0, width / Ink.width(lines[i], size))  # Long words get written narrower, so they stay readable.
+		draw_set_transform(top + Vector2(0, 11 + i * (size - 1)), 0.0, Vector2(squeeze, 1.0))
+		Ink.words(self, lines[i], Vector2.ZERO, size, Ink.DARK, 1)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The back of the bin, drawn under the balls. The front rim is drawn over them, in _draw_bin_front.
 func _draw_bin() -> void:
-	if bin_look != "mesh":
-		Bins.back(self, bin_look)
-		return
-	var body := _bin_outline()
-	for i in range(-4, 17):  # See-through wire diamonds.
-		_bin_mesh_wire(i / 16.0, 0.25)
-		_bin_mesh_wire(i / 16.0, -0.25)
-	_bin_back_rim(6.0, MESH_BAND)
-	Doodle.line(self, body[0], body[25], Doodle.INK, 3.0, 1)  # Left side, rim to floor.
-	Doodle.line(self, body[12], body[13], Doodle.INK, 3.0, 2)
-	var floor_width := (_floor_point(1.0).x - _floor_point(0.0).x) / 2.0
-	Doodle.arc(self, Vector2(360, BIN_BOTTOM), Vector2(floor_width, FLOOR_DIP), 0, PI, Doodle.INK, 3.0, 3)
-	_bin_ring(0.96, Doodle.INK, 2.0)  # A solid band around the bottom.
+	Bins.back(self, bin_look)
 
 
 ## The front half of the rim, over the balls, so the bin looks round.
 func _draw_bin_front() -> void:
-	if bin_look != "mesh":
-		Bins.front(self, bin_front, bin_look)
-		return
-	var center := Vector2(360, BIN_TOP)
-	var band := _rim_points(0.0)  # A solid band of metal around the top of the mesh.
-	var lower := _rim_points(MESH_BAND_HEIGHT)
-	lower.reverse()
-	bin_front.draw_colored_polygon(band + lower, MESH_BAND)
-	Doodle.arc(bin_front, center, _mouth_radii(), 0, PI, Doodle.INK, 4.0, 5)
-	Doodle.arc(bin_front, center + Vector2(0, MESH_BAND_HEIGHT), _mouth_radii(), 0.04, PI - 0.04, Doodle.INK, 2.5, 6)
-
-
-## The bin's outline: the back of the rim from left to right, then the floor from right to left.
-func _bin_outline() -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 13:
-		points.append(Vector2(360, BIN_TOP) + Vector2.from_angle(PI + PI * i / 12.0) * _mouth_radii())
-	for i in 13:
-		points.append(_floor_point(1.0 - i / 12.0))
-	return points
-
-
-## A point on the front of the bin. Across goes 0 to 1 from the left side to the right; down goes 0 to 1 from rim to floor.
-func _bin_front(across: float, down: float) -> Vector2:
-	var rim := Vector2(360, BIN_TOP) + Vector2(-cos(PI * across), sin(PI * across)) * _mouth_radii()
-	return rim.lerp(_floor_point(across), down)
-
-
-## Points along the front of the rim, from right to left, moved down this far.
-func _rim_points(drop: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 25:
-		points.append(Vector2(360, BIN_TOP + drop) + Vector2.from_angle(PI * i / 24.0) * _mouth_radii())
-	return points
-
-
-## The back of the rim as a band: an ink line with a lighter stripe inside it.
-func _bin_back_rim(width: float, fill: Color) -> void:
-	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, Doodle.INK, width, 4)
-	Doodle.arc(self, Vector2(360, BIN_TOP), _mouth_radii(), PI, TAU, fill, width - 4.0, 4)
-
-
-## A line around the bin this far down, across its front.
-func _bin_ring(down: float, color: Color, width: float) -> void:
-	var points := PackedVector2Array()
-	for i in 17:
-		points.append(_bin_front(i / 16.0, down))
-	draw_polyline(points, color, width, true)
-
-
-## One diagonal wire of the mesh: starts this far across at the rim and slants by this much on the way down.
-## Only the part on the bin's front is drawn.
-func _bin_mesh_wire(start: float, slant: float) -> void:
-	var points := PackedVector2Array()
-	for i in 21:
-		var down := i / 20.0
-		var across := start + slant * down
-		if across >= 0.0 and across <= 1.0:
-			points.append(_bin_front(across, down))
-	if points.size() > 1:
-		draw_polyline(points, Color(Doodle.INK, 0.22), 1.5, true)
+	Bins.front(self, bin_front, bin_look)
 
 
 func _draw_hand() -> void:
-	# A pencil circle marks where you throw from.
-	Doodle.arc(self, THROW_SPOT + Vector2(0, 40), Vector2(70, 16), 0, TAU + 0.3, Color(Doodle.PENCIL, 0.6), 2.0, 70)
+	Ink.picture(self, "throw_spot", THROW_SPOT + Vector2(0, 40))
 	if paper_number != 0 and not day_over:
 		if swiping:
-			# Gray pencil aim line pointing where your finger is pulling.
+			# A dashed pencil line pointing where your finger is pulling.
 			var pull := swipe_now - swipe_start
 			if pull.length() > 10 and not (boss and boss.hides_aim()):
-				draw_dashed_line(THROW_SPOT, THROW_SPOT + pull.normalized() * 220, Doodle.PENCIL, 2.0, 10.0)
+				for i in range(2, 11):
+					Ink.line(self, THROW_SPOT + pull.normalized() * i * 22, THROW_SPOT + pull.normalized() * (i * 22 + 12), Ink.GRAPHITE, 3.0, i)
 		_draw_paper(self, THROW_SPOT, paper_number, paper_special, IN_HAND_SCALE, 99)
 	if wind() != 0.0:
-		Doodle.text(self, "wind  >>>" if wind() > 0 else "<<<  wind", Vector2(360, 990), 28, Doodle.RED_PEN)
+		Ink.words(self, "wind  >>>" if wind() > 0 else "<<<  wind", Vector2(360, 990), 34, Ink.RED, 3)
 
 	if can_clock_out():
 		_draw_clock_out()
 	if can_leave():
-		_draw_peeled_corner()
+		Ink.picture(self, "peel", Page.bottom_left())
+		Ink.words(self, "hallway", Page.bottom_left() + Vector2(43, -18), 24, Ink.DARK, 1)
 
 	_draw_inbox_tray()
 	if not stack.is_empty():
-		Doodle.text(self, "next", Vector2(590, 1060), 22, Doodle.PENCIL)
-		_draw_paper(self, Vector2(590, 1115), stack[-1].number, stack[-1].special, 0.9, 98)
+		Ink.words(self, "next", NEXT_SPOT + Vector2(0, -58), 28, Ink.DARK, 1)
+		Ink.line(self, NEXT_SPOT + Vector2(-29, -40), NEXT_SPOT + Vector2(30, -42), Ink.DARK, 2.2, 4)
+		_draw_paper(self, NEXT_SPOT, stack[-1].number, stack[-1].special, 1.0, 98)
 	if owns("Window Office") and stack.size() > 1:
-		_draw_paper(self, Vector2(670, 1120), stack[-2].number, stack[-2].special, 0.6, 97)
-
-
-## The bottom-left corner of the page, peeled up, with "hallway" written on the desk under it. Tap it to leave.
-func _draw_peeled_corner() -> void:
-	var corner := Page.bottom_left()
-	var along := corner + Vector2(PEEL_SIZE, 0)
-	var up := corner - Vector2(0, PEEL_SIZE)
-	draw_colored_polygon(PackedVector2Array([corner, along, up]), UNDER_PAGE)
-	Doodle.text(self, "hallway", corner + Vector2(32, -30), 18, Doodle.PENCIL)
-	# The flap is the corner folded over the line from `along` to `up`, so its tip lands on the page.
-	var flap := PackedVector2Array([along, up, corner + Vector2(PEEL_SIZE, -PEEL_SIZE) * PEEL_REACH])
-	draw_colored_polygon(DeskDoodles._moved(flap, Vector2(3, -3)), Doodle.SHADOW)
-	draw_colored_polygon(flap, Color.WHITE)
-	for i in 3:
-		Doodle.line(self, flap[i], flap[(i + 1) % 3], Doodle.INK, 2.0, 150 + i)
+		_draw_paper(self, NEXT_SPOT + Vector2(78, 6), stack[-2].number, stack[-2].special, 0.66, 97)
 
 
 ## Whether this spot is on the peeled corner. A little past the fold counts, so a thumb finds it.
@@ -1763,29 +1620,25 @@ func back_to_work() -> void:
 
 ## The note that asks before you leave. The run waits under it, paused, until you clock back in.
 func _draw_leave_note() -> void:
-	overlay.draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.6))
-	Doodle.sticky_note(overlay, Vector2(360, 620), 400, " ", 6)
-	Doodle.text(overlay, "Head to the hallway?", Vector2(360, 530), 34, Doodle.INK)
-	Doodle.text(overlay, "Your run waits right here", Vector2(360, 585), 22, Doodle.PENCIL)
-	Doodle.text(overlay, "until you clock back in.", Vector2(360, 615), 22, Doodle.PENCIL)
-	overlay.draw_rect(LEAVE_GO, Color.WHITE)
-	overlay.draw_rect(LEAVE_GO, Doodle.INK, false, 2.0)
-	Doodle.text(overlay, "go", LEAVE_GO.get_center(), 28, Doodle.INK)
-	overlay.draw_rect(LEAVE_STAY, Doodle.HIGHLIGHTERS[1])
-	overlay.draw_rect(LEAVE_STAY, Doodle.INK, false, 2.0)
-	Doodle.text(overlay, "keep working", LEAVE_STAY.get_center(), 22, Doodle.INK)
+	overlay.draw_rect(Page.BEYOND, Color(Doodle.PAPER, 0.7))
+	Doodle.sticky(overlay, LEAVE_NOTE)
+	var middle := LEAVE_NOTE.get_center().x
+	Ink.words(overlay, "Head to the hallway?", Vector2(middle, LEAVE_NOTE.position.y + 74), 42, Ink.DARK, 4)
+	Ink.words(overlay, "Your run waits right here", Vector2(middle, LEAVE_NOTE.position.y + 136), 29, Ink.BLUE, 1)
+	Ink.words(overlay, "until you clock back in.", Vector2(middle, LEAVE_NOTE.position.y + 170), 29, Ink.BLUE, 1)
+	Ink.button(overlay, LEAVE_GO, "Go", 32, Color.WHITE, 6)
+	Ink.button(overlay, LEAVE_STAY, "Keep working", 32, Ink.GREEN, 7)
 
 
 ## A time card: tap it to end the day and save the papers you haven't thrown.
 func _draw_clock_out() -> void:
-	var card := CLOCK_OUT
 	var saved := mini(MOST_CARRIED, papers_left)
-	draw_rect(Rect2(card.position + Vector2(4, 5), card.size), Doodle.SHADOW)
-	draw_rect(card, Color("fffdf5"))
-	draw_rect(Rect2(card.position, Vector2(card.size.x, 8)), Color(Doodle.HIGHLIGHTERS[3], 0.9))
-	draw_rect(card, Color(Doodle.INK, 0.8), false, 2.0)
-	Doodle.text(self, "Clock out", card.get_center() + Vector2(0, -6), 26, Doodle.INK)
-	Doodle.text(self, "save %d paper%s" % [saved, "" if saved == 1 else "s"], card.get_center() + Vector2(0, 19), 16, Doodle.PENCIL)
+	Ink.shadow(self, CLOCK_OUT, 9.0)
+	draw_rect(CLOCK_OUT, Color.WHITE)
+	Ink.color_in(self, CLOCK_OUT.grow(-2), Ink.GREEN, 5)
+	Ink.box(self, CLOCK_OUT, Ink.DARK, 3.4, 5)
+	Ink.words(self, "Clock out", CLOCK_OUT.get_center() + Vector2(0, -13), 33, Ink.DARK, 3)
+	Ink.words(self, "save %d paper%s" % [saved, "" if saved == 1 else "s"], CLOCK_OUT.get_center() + Vector2(0, 19), 24, Ink.DARK, 1)
 
 
 ## A paper before it lands: a paper airplane, a wild sticky note, or a plain numbered ball.
@@ -1801,70 +1654,61 @@ func _draw_paper(canvas: CanvasItem, spot: Vector2, number: int, special: String
 	elif special == "Envelope of 1s":
 		Doodle.envelope(canvas, spot, Ball.radius_for(4) * size * 2.2)
 	else:
+		if special == "Gear":
+			Doodle.gear_teeth(canvas, spot, radius, 0.0)
 		Doodle.paper_ball(canvas, spot, radius, number, seed, 0.0, special == "Wild Sticky Note", special == "Glitter Paper")
 		if special == "Blank":
 			Doodle.fade(canvas, spot, radius)
-		if special == "Gear":
-			Doodle.gear_teeth(canvas, spot, radius, 0.0)
 		Doodle.paper_mark(canvas, spot, radius, special)
 
 
 ## The wire in-tray on the left. It holds one sheet per paper left, so the stack shrinks as you throw.
 func _draw_inbox_tray() -> void:
-	var tray_bottom := 1150.0
-	# The tray's back and sides, behind the sheets, so it reads as a box and not a flat frame.
-	var back_left := Vector2(88, 1082)
-	var back_right := Vector2(216, 1082)
-	draw_colored_polygon(PackedVector2Array([Vector2(70, 1104), back_left, back_right, Vector2(234, 1104),
-			Vector2(224, tray_bottom), Vector2(80, tray_bottom)]), Color(Doodle.INK, 0.06))
-	Doodle.line(self, back_left, back_right, Color(Doodle.INK, 0.7), 2.0, 25)
-	Doodle.line(self, Vector2(70, 1104), back_left, Color(Doodle.INK, 0.7), 2.0, 26)
-	Doodle.line(self, Vector2(234, 1104), back_right, Color(Doodle.INK, 0.7), 2.0, 27)
+	Ink.picture(self, "tray_back", TRAY)
 	for i in mini(papers_left, 14):
 		# Each sheet sits a little off from the one below, like a real messy stack.
-		var sheet := Rect2(Vector2(84 + (i % 3) * 4, tray_bottom - 10 - i * 7), Vector2(128, 7))
+		var sheet := Rect2(TRAY + Vector2(-68 + (i % 3) * 4, -10 - i * 7), Vector2(128, 7))
 		draw_rect(sheet, Color.WHITE)
-		draw_rect(sheet, Color(Doodle.INK, 0.55), false, 1.5)
-
-	# The tray's wire front, drawn over the sheets: a slanted frame with a few slats.
-	var top_left := Vector2(70, 1104)
-	var top_right := Vector2(234, 1104)
-	var bottom_left := Vector2(80, tray_bottom)
-	var bottom_right := Vector2(224, tray_bottom)
-	for i in range(1, 6):
-		var t := i / 6.0
-		draw_line(top_left.lerp(top_right, t), bottom_left.lerp(bottom_right, t), Color(Doodle.INK, 0.2), 1.5)
-	Doodle.line(self, top_left, bottom_left, Doodle.INK, 3.0, 21)
-	Doodle.line(self, bottom_left, bottom_right, Doodle.INK, 3.0, 22)
-	Doodle.line(self, bottom_right, top_right, Doodle.INK, 3.0, 23)
-	Doodle.line(self, top_left, top_right, Doodle.INK, 2.0, 24)
-
-	# A paper tag hanging off the front with the count.
-	var tag := Rect2(Vector2(110, tray_bottom + 10), Vector2(84, 40))
-	draw_rect(tag, Color.WHITE)
-	draw_rect(tag, Doodle.INK, false, 2.0)
-	Doodle.text(self, "IN %d" % papers_left, tag.get_center(), 26, Doodle.INK)
+		Ink.line(self, sheet.position, sheet.position + Vector2(128, 0), Ink.BLUE, 1.8, i)
+		for x in [0.0, 128.0]:
+			Ink.line(self, sheet.position + Vector2(x, 0), sheet.position + Vector2(x, 7), Ink.BLUE, 1.6, i + int(x))
+	Ink.picture(self, "tray_front", TRAY)
+	Ink.words(self, "%d left" % papers_left, TRAY + Vector2(0, 36), 36, Ink.RED if papers_left <= FEW_PAPERS and not day_over else Ink.DARK, 3)
 
 
-func _mouth_radii() -> Vector2:
-	return Vector2((mouth_right() - mouth_left()) / 2.0, MOUTH_DEPTH)
-
-
-## Pops each part of a count-up into the next of the spots above the ball, one after another,
-## then shows their total once they're all in. A single part just floats up and fades.
-func _draw_tally(tally: Dictionary) -> void:
+## The red numbers a count-up shows right now, as {words, spot, size, alpha}: its parts pop up one after another, then
+## their total floats up and fades. A single part just floats up.
+func _tally_lines(tally: Dictionary) -> Array:
 	var parts: Array = tally.parts
 	var all_in_at := POP_STEP * parts.size()
 	if parts.size() == 1 or tally.seconds >= all_in_at:
 		var t: float = maxf(0.0, tally.seconds - all_in_at) / EFFECT_SECONDS if parts.size() > 1 else tally.seconds / EFFECT_SECONDS
 		var total: int = parts.reduce(func(sum, part): return sum + part, 0)
-		Doodle.text(overlay, "+%d" % total, tally.spot - Vector2(0, POP_RISE + 50 * t), 34 if parts.size() == 1 else 46,
-				Color(Doodle.RED_PEN, 1.0 - t))
-		return
+		return [{words = "+%d" % total, spot = tally.spot - Vector2(0, POP_RISE + 50 * t + tally.lift), size = 38 if parts.size() == 1 else 50,
+				alpha = minf(1.0, 2.0 - 2.0 * t)}]
 	var shown := mini(parts.size(), int(tally.seconds / POP_STEP) + 1)
-	for i in range(maxi(0, shown - POP_SPOTS), shown):
-		var spot: Vector2 = tally.spot - Vector2(0, POP_RISE + POP_GAP * (i % POP_SPOTS))
-		Doodle.text(overlay, "+%d" % parts[i], spot, 34, Doodle.RED_PEN)
+	return range(maxi(0, shown - POP_SPOTS), shown).map(func(i):
+		return {words = "+%d" % parts[i], spot = tally.spot - Vector2(0, POP_RISE + POP_GAP * (i % POP_SPOTS) + tally.lift), size = 38, alpha = 1.0})
+
+
+## The space a count-up's numbers take up right now.
+func _tally_box(tally: Dictionary) -> Rect2:
+	var box := Rect2()
+	for line in _tally_lines(tally):
+		var size := Vector2(Ink.width(line.words, line.size) + 12, line.size * 0.9)
+		var part := Rect2(line.spot - size / 2.0, size)
+		box = part if box.size == Vector2.ZERO else box.merge(part)
+	return box
+
+
+## Lifts a newer count-up over any older one it would print on. It never drops back, so numbers don't jump.
+func _space_out_tallies() -> void:
+	for i in tallies.size():
+		for older in tallies.slice(0, i):
+			var box := _tally_box(tallies[i])
+			var below := _tally_box(older)
+			if box.intersects(below):
+				tallies[i].lift += box.end.y - below.position.y
 
 
 ## A point along the paper's curved path: 0 is your hand, 1 is where it ends.
@@ -1876,16 +1720,17 @@ func _draw_overlay() -> void:
 	if not flight.is_empty():
 		var t: float = flight.seconds / FLIGHT_SECONDS
 		for i in 12:
-			overlay.draw_circle(_flight_point(t * i / 12.0), 2.0, Doodle.PENCIL)  # Pencil dots behind the paper.
+			Ink.dot(overlay, _flight_point(t * i / 12.0), 2.6, Color(Ink.GRAPHITE, 0.7))  # Pencil dots behind the paper.
 		overlay.draw_set_transform_matrix(Juice.flight_pose(_flight_point(t), t, flight.special, flight.aim.x))
 		_draw_paper(overlay, Vector2.ZERO, flight.number, flight.special, lerpf(IN_HAND_SCALE, 1.0, t), 99)
 		overlay.draw_set_transform(Vector2.ZERO)
 
 	for effect in effects:
 		var t: float = effect.seconds / EFFECT_SECONDS
-		Doodle.text(overlay, effect.words, effect.spot - Vector2(0, 50 * t), 34, Color(effect.color, 1.0 - t))
+		Ink.shout(overlay, effect.words, effect.spot - Vector2(0, 50 * t), 36, Color(effect.color, minf(1.0, 2.0 - 2.0 * t)))
 	for tally in tallies:
-		_draw_tally(tally)
+		for line in _tally_lines(tally):
+			Ink.shout(overlay, line.words, line.spot, line.size, Color(Ink.RED, line.alpha))
 	if chain >= 2 and not day_over:
 		_draw_chain()
 
@@ -1910,8 +1755,8 @@ func _draw_chain() -> void:
 
 ## The index card saying what an item does. An open memo's card has room for its Use button.
 func _description_rect(item: Item) -> Rect2:
-	var about_height := Doodle.font().get_multiline_string_size(item.about, HORIZONTAL_ALIGNMENT_CENTER, 380, 20).y
-	return Rect2(Vector2(150, 330), Vector2(420, 100 + about_height + (USE_BUTTON.y + 20 if item.kind == "Memo" else 0)))
+	var lines := Ink.wrapped(item.about, CARD_WIDTH - 48, CARD_SIZE).size()
+	return Rect2(Vector2(360 - CARD_WIDTH / 2, 330), Vector2(CARD_WIDTH, 118 + lines * CARD_SIZE * Ink.LINE_GAP + (USE_BUTTON.y + 26 if item.kind == "Memo" else 0.0)))
 
 
 func _use_rect(item: Item) -> Rect2:
@@ -1919,30 +1764,24 @@ func _use_rect(item: Item) -> Rect2:
 	return Rect2(Vector2(card.get_center().x - USE_BUTTON.x / 2, card.end.y - USE_BUTTON.y - 14), USE_BUTTON)
 
 
-## A small index card under the sticky notes saying what an item does.
+## A small index card under the shelf saying what an item does.
 func _draw_description(item: Item) -> void:
-	var font := Doodle.font()
-	var kind := item.kind
-	match item.kind:
-		"Training": kind = "Training  lv %d" % item.level
-		"Memo": kind = "Memo"
 	var card := _description_rect(item)
-	overlay.draw_rect(Rect2(card.position + Vector2(4, 5), card.size), Doodle.SHADOW)
-	overlay.draw_rect(card, Color.WHITE)
-	overlay.draw_rect(card, Doodle.INK, false, 2.0)
-	overlay.draw_line(card.position + Vector2(0, 70), card.position + Vector2(card.size.x, 70), Doodle.MARGIN_LINE, 2.0)
-	Doodle.text(overlay, item.title, card.position + Vector2(card.size.x / 2, 22),
-			Doodle.fitting_size(item.title, 26, card.size.x - 20), Doodle.INK)
-	Doodle.text(overlay, kind, card.position + Vector2(card.size.x / 2, 54), 16, Doodle.PENCIL)
-	overlay.draw_multiline_string(font, card.position + Vector2(20, 98), item.about, HORIZONTAL_ALIGNMENT_CENTER,
-			380, 20, -1, Doodle.INK)
+	var middle := card.get_center().x
+	Ink.sheet(overlay, card, Color.WHITE, 21, Ink.DARK, 3.2, 12)
+	Ink.line(overlay, card.position + Vector2(4, 78), card.position + Vector2(card.size.x - 4, 78), Color(Ink.RED, 0.7), 2.2, 5)
+	for y in range(int(card.position.y) + 110, int(card.end.y) - 8, 32):
+		Ink.line(overlay, Vector2(card.position.x + 5, y), Vector2(card.end.x - 5, y), Doodle.RULED_LINE, 1.6, y)
+	Ink.words(overlay, item.title, Vector2(middle, card.position.y + 28), Doodle.fitting_size(item.title, 36, card.size.x - 30), Ink.DARK, 3)
+	Ink.words(overlay, "Training  lv %d" % item.level if item.kind == "Training" else item.kind, Vector2(middle, card.position.y + 60), 21, Ink.BLUE)
+	var lines := Ink.wrapped(item.about, card.size.x - 48, CARD_SIZE)
+	for i in lines.size():
+		Ink.words(overlay, lines[i], Vector2(middle, card.position.y + 102 + i * CARD_SIZE * Ink.LINE_GAP), CARD_SIZE, Ink.DARK, 1)
 	if item.kind == "Memo":
 		if item == pinned:
-			overlay.draw_rect(_use_rect(item), Doodle.HIGHLIGHTERS[1])
-			overlay.draw_rect(_use_rect(item), Doodle.INK, false, 2.0)
-			Doodle.text(overlay, "Use", _use_rect(item).get_center(), 26, Doodle.INK)
+			Ink.button(overlay, _use_rect(item), "Use it", 32, Ink.GREEN, 8)
 		else:
-			Doodle.text(overlay, "tap to open", _use_rect(item).get_center(), 20, Doodle.PENCIL)
+			Ink.words(overlay, "tap to open", _use_rect(item).get_center(), 24, Ink.BLUE)
 
 
 ## The clipboard of job titles: CEO at the top, Intern at the bottom. Beaten titles are checked,

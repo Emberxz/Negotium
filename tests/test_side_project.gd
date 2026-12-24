@@ -46,3 +46,5 @@ func run_tests() -> void:
 			and SideProject.NOTE.end.y < Game.THROW_ZONE_TOP, "the note stays off the bin and the throwing area")
 	game.start_run()
 	check(side.completed == 0, "a new run starts over")
+	check(SideProject.GOALS.keys().all(func(id): return SideProject.goal_lines(id).size() <= SideProject.MOST_LINES),
+			"every goal fits on the note")

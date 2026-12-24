@@ -16,8 +16,9 @@ const NUDGE_SECONDS := 0.18
 const NUDGE_PIXELS := 4.0
 const BUMP_SECONDS := 0.25
 const BUMP_SCALE := 0.16
-const SCORE_SPOT := Vector2(200, 104)  # The score line's baseline, right of the calendar.
-const STAMP_SPOT := Vector2(505, 158)  # Under the score, clear of its words, the paper clips and the bin.
+const SCORE_SPOT := Vector2(210, 62)  # The left end of the big score, right of the calendar.
+const SCORE_WIDTH := 316.0  # It stops short of the boss.
+const STAMP_SPOT := Vector2(330, 212)  # Over the shelf, clear of the score.
 const STAMP_SECONDS := 1.3
 const STAMP_DROP := 0.12  # How long the stamp takes to come down.
 const BEST_FROM := 64  # A new biggest number is only news from here up.
@@ -25,7 +26,7 @@ const BEST_SPOT := Vector2(360, 486)  # High in the bin, where balls rarely sit.
 const SHOUT_SECONDS := 1.6
 const TOTAL_FROM := 5  # A chain this long says what it was worth when it ends.
 
-var scraps := []  # Torn bits in the air, as {spot, speed, angle, spin, age, life, color, shape}.
+var scraps := []  # Torn bits in the air, as {spot, speed, angle, spin, age, life, color, shape, size}.
 var puffs := []  # Pencil bursts where paper came down, as {spot, age, size}.
 var pops := []  # Balls still springing back, as {ball, age}.
 var nudge_left := 0.0
@@ -35,7 +36,7 @@ var shouts := []  # Short bits of good news, as {words, spot, age}.
 var best := 1  # The biggest number made this run, not counting dots.
 var last_output := 0  # Output as of the last frame, so a chain knows where it started.
 var chain_start := 0  # Output when the current chain began.
-var score_line := Node2D.new()  # Draws "Score 12 / 50", so a bump doesn't redraw the whole page.
+var score_line := Node2D.new()  # Draws the big "12 / 50", so a bump doesn't redraw the whole page.
 var score_shown := 0
 var score_words := ""
 var game: Game
@@ -109,14 +110,10 @@ func shout(words: String, spot: Vector2) -> void:
 ## Throws this many torn bits of paper out from a spot. The oldest make room once there are too many.
 func _burst(spot: Vector2, count: int, color: Color, reach := 14.0) -> void:
 	for i in mini(count, SCRAPS_PER_MERGE):
-		var shape := PackedVector2Array()
-		var size := randf_range(6.0, 10.0)
-		for corner in 4:  # A ragged little four-sided bit.
-			shape.append(Vector2.from_angle(TAU * corner / 4.0 + randf_range(-0.5, 0.5)) * size * randf_range(0.5, 1.2))
 		var way := Vector2.from_angle(randf() * TAU)
 		scraps.append({spot = spot + way * reach, speed = way * randf_range(120.0, 300.0) + Vector2(0, -180),
 				angle = randf() * TAU, spin = randf_range(-12.0, 12.0), age = 0.0, life = randf_range(0.45, 0.75),
-				color = color, shape = shape})
+				color = color, shape = "scrap_%d" % randi_range(0, 2), size = randf_range(0.7, 1.1)})
 	while scraps.size() > MOST_SCRAPS:
 		scraps.pop_front()
 
@@ -173,7 +170,7 @@ func _nudge(delta: float) -> void:
 
 func _bump_score(delta: float) -> void:
 	var total := game.final_score()
-	var words := "Score  %s / %s" % [RunReport.short(total), RunReport.short(game.day_quota())]
+	var words := "%s / %s" % [RunReport.short(total), RunReport.short(game.day_quota())]
 	if total > score_shown:
 		bump_left = BUMP_SECONDS
 	score_shown = total
@@ -185,40 +182,44 @@ func _bump_score(delta: float) -> void:
 
 func _draw_score_line() -> void:
 	var grow := 1.0 + BUMP_SCALE * sin(PI * bump_left / BUMP_SECONDS)
-	var pivot := Vector2(0, -10)  # The middle of the letters, so they swell in place.
-	score_line.draw_set_transform(SCORE_SPOT + pivot, 0.0, Vector2.ONE * grow)
-	score_line.draw_string(Doodle.font(), -pivot, score_words, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Doodle.INK)
+	var parts := score_words.split(" / ")
+	if parts.size() < 2:
+		return  # Nothing to show before the first frame.
+	var size := 62
+	while size > 34 and Ink.width(parts[0], size) + Ink.width("/ " + parts[1], size * 0.6) + 14 > SCORE_WIDTH:
+		size -= 2
+	score_line.draw_set_transform(SCORE_SPOT, 0.0, Vector2.ONE * grow)  # Swells from its left end, in the middle of the letters.
+	var baseline := Vector2(0, size * 0.36)
+	var wide := Ink.write(score_line, parts[0], baseline, size, Ink.DARK, 6)
+	Ink.write(score_line, "/ " + parts[1], baseline + Vector2(wide + 14, 0), int(size * 0.6), Ink.BLUE, 2)
 
 
 func _draw() -> void:
-	for puff in puffs:
+	for puff in puffs:  # Quick pen marks where paper came down.
 		var t: float = puff.age / 0.3
 		for i in 9:
 			var way := Vector2.from_angle(TAU * i / 9.0 + 0.3)
 			var reach: float = (16.0 + 26.0 * t) * puff.size
-			draw_line(puff.spot + way * reach, puff.spot + way * (reach + 11.0 * (1.0 - t)), Color(Doodle.INK, 0.55 * (1.0 - t)), 2.0, true)
+			Ink.stroke(self, PackedVector2Array([puff.spot + way * reach, puff.spot + way * (reach + 13.0 * (1.0 - t) + 1.0)]),
+					Color(Ink.BLUE, 0.8 * (1.0 - t)), 2.8, i)
 	for scrap in scraps:
 		var fade := clampf((scrap.life - scrap.age) / 0.25, 0.0, 1.0)
-		draw_set_transform(scrap.spot, scrap.angle)
-		draw_colored_polygon(scrap.shape, Color(scrap.color, fade))
-		var edge: PackedVector2Array = scrap.shape.duplicate()
-		edge.append(edge[0])
-		draw_polyline(edge, Color(Doodle.INK, 0.75 * fade), 1.5, true)
-	draw_set_transform(Vector2.ZERO)
+		Ink.picture(self, scrap.shape, scrap.spot, scrap.size, scrap.angle, Color(scrap.color, fade))
 	for news in shouts:
 		_draw_shout(news)
 	if stamp_age >= 0.0:
 		_draw_stamp()
 
 
-## A shout springs up, drifts a little and fades.
+## A shout springs up on a stroke of highlighter, drifts a little and fades.
 func _draw_shout(news: Dictionary) -> void:
 	var grow: float = 1.0 + 0.4 * maxf(0.0, 1.0 - news.age / 0.18)
 	var alpha := clampf((SHOUT_SECONDS - news.age) / 0.4, 0.0, 1.0)
-	var wide := Doodle.font().get_string_size(news.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+	var wide := Ink.width(news.words, 40)
 	draw_set_transform(news.spot - Vector2(0, 14.0 * news.age), -0.04, Vector2.ONE * grow)
-	draw_line(Vector2(-wide / 2.0 - 12, 8), Vector2(wide / 2.0 + 12, 8), Color(Doodle.HIGHLIGHTERS[1], alpha), 30.0)
-	Doodle.text(self, news.words, Vector2.ZERO, 34, Color(Doodle.RED_PEN, alpha))
+	Ink.words(self, news.words, Vector2.ZERO, 40, Color(Ink.PAPER, alpha), 16)
+	Ink.swipe(self, Vector2(-wide / 2.0 - 16, 6), Vector2(wide / 2.0 + 16, 4), Color(Ink.YELLOW, alpha), 34.0, 2)
+	Ink.words(self, news.words, Vector2.ZERO, 40, Color(Ink.RED, alpha), 4)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -232,19 +233,19 @@ func _draw_stamp() -> void:
 
 ## Red stamp lettering in a double box, with flecks where the ink didn't take.
 static func stamp(canvas: CanvasItem, words: String, spot: Vector2, angle: float, grow: float, alpha: float) -> void:
-	var wide := Doodle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 30
-	var box := Rect2(-wide / 2.0, -26, wide, 52)
-	var red := Color(Doodle.RED_PEN, alpha)
+	var wide := Ink.width(words, 38) + 40
+	var box := Rect2(-wide / 2.0, -31, wide, 62)
+	var red := Color(Ink.RED, alpha)
 	canvas.draw_set_transform(spot, angle, Vector2.ONE * grow)
-	canvas.draw_rect(box, Color(Doodle.PAPER, 0.85 * alpha))
-	canvas.draw_rect(box, red, false, 4.0)
-	canvas.draw_rect(box.grow(-6), red, false, 1.5)
-	Doodle.text(canvas, words, Vector2.ZERO, 30, red)
+	canvas.draw_rect(box, Color(Ink.PAPER, 0.88 * alpha))
+	Ink.box(canvas, box, red, 5.5, 3)
+	Ink.box(canvas, box.grow(-7), red, 2.2, 8)
+	Ink.words(canvas, words, Vector2.ZERO, 38, red, 5)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for i in 40:
 		var fleck := Vector2(rng.randf_range(box.position.x, box.end.x), rng.randf_range(box.position.y, box.end.y))
-		canvas.draw_circle(fleck, rng.randf_range(0.8, 1.8), Color(Doodle.PAPER, alpha))
+		Ink.dot(canvas, fleck, rng.randf_range(0.8, 2.0), Color(Ink.PAPER, alpha))
 	canvas.draw_set_transform(Vector2.ZERO)
 
 

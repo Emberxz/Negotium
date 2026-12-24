@@ -4,13 +4,12 @@ extends Node2D
 ## and a tear, and it gets stamped. It only draws, so taps go straight through to the drawer behind it.
 
 const SPOT := Vector2(360, 560)  # Over the bin, above the drawer.
-const SHEET := Rect2(-175, -200, 350, 400)
+const SHEET := Rect2(-190, -215, 380, 430)
 const SECONDS := 2.4
 const DROP_SECONDS := 0.25
 const STAMP_AT := 0.55
 const FADE_SECONDS := 0.4
 const SULKS := ["this isn't over.", "fine.", "hmph.", "noted.", "see you Monday."]
-const TEAR := Color("8fc8f5")
 
 var game: Game
 var age := 0.0
@@ -77,31 +76,21 @@ func _move() -> void:
 
 
 func _draw_card(canvas: Node2D, boss: String, sulk: String) -> void:
-	canvas.draw_rect(Rect2(SHEET.position + Vector2(6, 8), SHEET.size), Doodle.SHADOW)
-	canvas.draw_rect(SHEET, Color.WHITE)
-	canvas.draw_rect(SHEET.grow(-10), Doodle.RED_PEN, false, 3.0)
-	Doodle.text(canvas, boss, Vector2(0, -160), Doodle.fitting_size(boss, 34, 310), Doodle.RED_PEN)
+	Ink.sheet(canvas, SHEET, Color.WHITE, 4, Ink.DARK, 3.0, 13.0)
+	Ink.box(canvas, SHEET.grow(-11), Ink.RED, 3.6, 9)
+	Ink.words(canvas, boss, Vector2(0, -170), Doodle.fitting_size(boss, 42, 320), Ink.RED, 4)
 
 	# The portrait, sagging to one side.
-	var head := Vector2(-14, -20)
-	canvas.draw_set_transform(head, 0.3)
-	BossDoodles.face(canvas, boss, Vector2.ZERO, 58)
-	canvas.draw_set_transform(Vector2.ZERO)
+	var head := Vector2(-6, -20)
+	BossDoodles.face(canvas, boss, head, 62, 0.3)
 	for i in 5:  # A cloud of gloom over them.
-		var x := head.x - 44 + i * 16.0
-		canvas.draw_line(Vector2(x, -124), Vector2(x, -96 - (i % 2) * 10.0), Color(Doodle.INK, 0.6), 2.5, true)
-	var tear := head + Vector2(-40, 8)
-	var drop := PackedVector2Array([tear + Vector2(0, -14)])
-	for i in 9:
-		drop.append(tear + Vector2.from_angle(PI * i / 8.0) * 8.0)
-	canvas.draw_colored_polygon(drop, TEAR)
-	drop.append(drop[0])
-	canvas.draw_polyline(drop, Doodle.INK, 1.5, true)
+		var x := head.x - 44 + i * 18.0
+		Ink.line(canvas, Vector2(x, -138), Vector2(x, -106 - (i % 2) * 10.0), Ink.BLUE, 3.0, i)
+	Ink.picture(canvas, "sweat", head + Vector2(-44, 12), 1.5)  # A tear.
 	# A white flag.
-	Doodle.line(canvas, Vector2(-138, 80), Vector2(-112, -74), Doodle.INK, 3.5, 4)
-	var flag := PackedVector2Array([Vector2(-112, -74), Vector2(-84, -84), Vector2(-68, -68), Vector2(-92, -52), Vector2(-117, -42)])
-	canvas.draw_colored_polygon(flag, Color.WHITE)
-	flag.append(flag[0])
-	canvas.draw_polyline(flag, Doodle.INK, 2.5, true)
+	Ink.line(canvas, Vector2(-150, 84), Vector2(-122, -78), Ink.DARK, 4.6, 4)
+	var flag := PackedVector2Array([Vector2(-122, -78), Vector2(-92, -90), Vector2(-74, -72), Vector2(-100, -54), Vector2(-127, -42), Vector2(-122, -78)])
+	canvas.draw_colored_polygon(flag.slice(0, 5), Color.WHITE)
+	Ink.stroke(canvas, flag, Ink.BLUE, 3.0, 5)
 
-	Doodle.text(canvas, sulk, Vector2(0, 150), 30, Doodle.INK)
+	Ink.words(canvas, sulk, Vector2(0, 164), 38, Ink.DARK, 2)

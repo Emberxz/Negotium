@@ -64,9 +64,9 @@ func _draw() -> void:
 	if junk:
 		Doodle.junk_ball(self, Vector2.ZERO, radius(), get_instance_id(), rotation)
 		return
+	if gear:
+		Doodle.gear_teeth(self, Vector2.ZERO, radius(), gear_spin)
 	Doodle.paper_ball(self, Vector2.ZERO, radius(), number, get_instance_id(), rotation, wild, glitter)
 	if blank:
 		Doodle.fade(self, Vector2.ZERO, radius())
 	Doodle.paper_mark(self, Vector2.ZERO, radius(), special)
-	if gear:
-		Doodle.gear_teeth(self, Vector2.ZERO, radius(), gear_spin)
