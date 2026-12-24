@@ -1,7 +1,8 @@
 class_name SideProject
 extends Node2D
 ## Side projects: every Monday the week gets one optional goal, on a small note beside the bin. Finishing it
-## pays paper clips and shows a slip. Failing costs nothing. It only listens to Game.happened.
+## pays paper clips and shows a slip, and the note comes off the next morning. Failing costs nothing. It only listens to
+## Game.happened.
 ##
 ## A saved run needs: goal, progress, done, misses, completed.
 
@@ -22,14 +23,19 @@ const GOALS := {
 const DOT_MAKERS := ["Hole Punch", "Paper Shredder", "Confetti"]
 const TIDY_BALLS := 4
 const NOTE := Rect2(605, 574, 110, 200)  # Low enough that the narrowing bin leaves a gap, even a Bigger Bin.
+const TILT := 0.03
 const WORDS_SIZE := 22
 const MOST_LINES := 4
+const PEEL_SECONDS := 0.6  # How long a finished note takes to come off the page.
+const LIFT := 0.45  # The part of that spent lifting its foot, before it flies off.
 
 var game: Game
 var offering := true  # Tests turn this off, so a goal never pays clips in the middle of another check.
 var goal := ""  # This week's goal, a key of GOALS.
 var progress := 0
 var done := false
+var done_today := false  # A finished note stays up for the rest of its day. A saved one was finished before that morning.
+var peeling := PEEL_SECONDS  # Seconds since a finished note started to come off.
 var misses := 0  # Today's misses.
 var completed := 0  # Side projects finished this run.
 
@@ -37,17 +43,33 @@ var completed := 0  # Side projects finished this run.
 func _init(owner_game: Game) -> void:
 	game = owner_game
 	game.happened.connect(_on_happened)
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	peeling += delta
+	set_process(peeling < PEEL_SECONDS)
+	queue_redraw()
+
+
+## Whether the note is up. A finished one's spot is empty from the next day until Monday.
+func on_page() -> bool:
+	return goal != "" and (not done or done_today)
 
 
 func _on_happened(what: String, info: Dictionary) -> void:
 	match what:
 		"day_start":
 			misses = 0
+			peeling = 0.0 if done_today else PEEL_SECONDS
+			done_today = false
 			if info.day == 0:
 				completed = 0
 				goal = ""
 			if info.day % Game.DAYS.size() == 0:
 				new_week(info.day / Game.DAYS.size() + 1)
+				peeling = PEEL_SECONDS  # The new note goes over the old one.
+			set_process(peeling < PEEL_SECONDS)
 			queue_redraw()
 		"miss":
 			misses += 1
@@ -110,6 +132,7 @@ func _count(id: String) -> void:
 	progress += 1
 	if progress >= GOALS[id].need:
 		done = true
+		done_today = true
 		completed += 1
 		game.clips += GOALS[id].clips
 		game.awards.show_slip("Side project done!", "+%d paper clips" % GOALS[id].clips)
@@ -121,12 +144,25 @@ static func goal_lines(id: String) -> PackedStringArray:
 	return Ink.wrapped(GOALS[id].words, NOTE.size.x - 10, WORDS_SIZE)
 
 
+## Where the note is. Coming off, its foot lifts first, then it flies off the right side of the page, away from the bin and
+## the throw.
+func _pose() -> Transform2D:
+	var t := peeling / PEEL_SECONDS if not on_page() else 0.0
+	var lift := smoothstep(0.0, LIFT, t)
+	var fly := pow(clampf((t - LIFT) / (1.0 - LIFT), 0.0, 1.0), 2.0)
+	var top := Vector2(0, -NOTE.size.y / 2.0)  # The glue is along the top, so that edge stays put while the foot lifts.
+	var away := Vector2(NOTE.size.x * 1.8 + Page.origin.x, -90) * fly
+	return Transform2D(TILT + 0.5 * fly, NOTE.get_center() + top.rotated(TILT) + away) \
+			* Transform2D(-0.2 * lift, Vector2(1.0 + 0.08 * lift, 1.0 - 0.4 * lift), -0.25 * lift, Vector2.ZERO) \
+			* Transform2D(0.0, -top)
+
+
 ## A sticky note: the goal, how far along you are, and what it pays.
 func _draw() -> void:
-	if goal == "":
+	if not on_page() and peeling >= PEEL_SECONDS:
 		return
 	var about: Dictionary = GOALS[goal]
-	draw_set_transform(NOTE.get_center(), 0.03)
+	draw_set_transform_matrix(_pose())
 	var top := -NOTE.size.y / 2.0
 	Doodle.sticky(self, Rect2(-NOTE.size / 2.0, NOTE.size))
 	Ink.words(self, "Side project", Vector2(0, top + 18), Doodle.fitting_size("Side project", 24, NOTE.size.x - 10), Ink.RED, 2)

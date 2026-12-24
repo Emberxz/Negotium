@@ -602,7 +602,7 @@ Proposed on the `claude/notepad-look` branch, which starts from the expansion br
 
 ### Side projects
 
-Every Monday a small note by the bin gives you one optional goal for the week, like "Make a 16" or "Clock out early twice". Finishing it pays 4 to 8 paper clips. Failing costs nothing. The harder goals start in week 3, and a goal only turns up if you can do it.
+Every Monday a small note by the bin gives you one optional goal for the week, like "Make a 16" or "Clock out early twice". Finishing it pays 4 to 8 paper clips. Failing costs nothing. A finished note stays up for the rest of the day, comes off the page the next morning, and leaves its spot empty until Monday. The harder goals start in week 3, and a goal only turns up if you can do it.
 
 ### Daily assignment
 
