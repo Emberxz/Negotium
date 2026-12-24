@@ -9,7 +9,6 @@ const TALL_WIDTH := 222.0
 const WIDE := Vector2(334, 135)
 const SMALLEST := 18  # No writing on a note gets smaller than this.
 const BIGGEST := 26
-const HINT_SIZE := 20
 
 
 ## Where offer number index sits, out of this many.
@@ -23,10 +22,10 @@ static func rect(index: int, count: int) -> Rect2:
 
 
 ## The box the description has to fit in.
-static func about_box(note: Rect2, hint: bool) -> Rect2:
+static func about_box(note: Rect2) -> Rect2:
 	if note.size.x > TALL_WIDTH:
-		return Rect2(note.position + Vector2(98, 42), Vector2(note.size.x - 106, note.size.y - (66 if hint else 46)))
-	return Rect2(note.position + Vector2(8, 141), Vector2(note.size.x - 16, note.size.y - (191 if hint else 149)))
+		return Rect2(note.position + Vector2(98, 42), Vector2(note.size.x - 106, note.size.y - 46))
+	return Rect2(note.position + Vector2(8, 141), Vector2(note.size.x - 16, note.size.y - 149))
 
 
 ## The biggest writing, no smaller than SMALLEST, that fits the description in this box.
@@ -35,11 +34,11 @@ static func about_size(about: String, box: Rect2) -> int:
 
 
 ## Draws one offer: its picture, its name pressed hardest, then what it does in lighter writing.
-static func draw(canvas: CanvasItem, note: Rect2, item: Item, kind: String, hint: String, seed: int) -> void:
+static func draw(canvas: CanvasItem, note: Rect2, item: Item, kind: String, seed: int) -> void:
 	Doodle.sticky(canvas, note)
 	var wide := note.size.x > TALL_WIDTH
-	var middle := about_box(note, hint != "").get_center().x
-	var text_width := about_box(note, false).size.x
+	var middle := about_box(note).get_center().x
+	var text_width := about_box(note).size.x
 	if wide:
 		var side := note.position.x + 49
 		ItemArt.draw(canvas, item.kind, item.title, Vector2(side, note.position.y + 46), 78.0, seed)
@@ -51,22 +50,7 @@ static func draw(canvas: CanvasItem, note: Rect2, item: Item, kind: String, hint
 		ItemArt.draw(canvas, item.kind, item.title, Vector2(middle, note.position.y + 45), 80.0, seed)
 		Ink.words(canvas, item.title, Vector2(middle, note.position.y + 101), Doodle.fitting_size(item.title, 29, text_width), Ink.DARK, 3)
 		Ink.words(canvas, kind, Vector2(middle, note.position.y + 129), 18, Ink.BLUE)
-	Ink.fit_words(canvas, item.about, about_box(note, hint != ""), BIGGEST, SMALLEST, Ink.DARK)
-	if hint == "":
-		return
-	# The hint along the bottom of the note, on two lines if the note is too narrow for it.
-	var start := Pair.HINT if hint.begins_with(Pair.HINT) else "goes with "
-	var lines := [hint]
-	if not wide and Ink.width(hint, HINT_SIZE) > text_width:
-		lines = [start.strip_edges(), hint.trim_prefix(start)]
-	for i in lines.size():
-		var spot := Vector2(middle, note.end.y - 15 - 20 * (lines.size() - 1 - i))
-		Ink.words(canvas, lines[i], spot, Doodle.fitting_size(lines[i], HINT_SIZE, text_width), hint_color(hint), 1)
-
-
-## A perfect pair is in red pen, anything else in pencil.
-static func hint_color(hint: String) -> Color:
-	return Ink.RED if hint.begins_with(Pair.HINT) else Ink.GRAPHITE
+	Ink.fit_words(canvas, item.about, about_box(note), BIGGEST, SMALLEST, Ink.DARK)
 
 
 ## The little pop when you take something: its picture swells and fades over the next screen.

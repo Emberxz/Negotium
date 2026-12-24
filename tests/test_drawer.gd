@@ -14,7 +14,7 @@ func run_tests() -> void:
 		check(fits, "%d notes sit side by side inside the drawer" % count)
 		var cramped := []
 		for each in Catalog.new_items() + Catalog.new_items(Catalog.UPGRADES):
-			var box := DrawerCards.about_box(notes[0], not each.tags.is_empty())
+			var box := DrawerCards.about_box(notes[0])
 			var size := DrawerCards.about_size(each.about, box)
 			if not Ink.fits(each.about, box.size, size):
 				cramped.append(each.title)

@@ -4,6 +4,5 @@ extends Item
 
 func _init() -> void:
 	title = "Envelope of 1s"
-	tags = ["small"]
 	kind = "Special paper"
 	about = "One paper a day spills three 1s across the bin"

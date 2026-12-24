@@ -99,11 +99,9 @@ const TITLE_ROW := Vector2(460, 70)  # One title's row on the clipboard.
 const CLIPBOARD := Rect2(110, 110, 500, 800)
 const CLOCK_IN := Rect2(230, 1090, 260, 76)
 const DAILY_BUTTON := Rect2(110, 1182, 500, 82)  # Under Clock in, on the job postings clipboard.
-const NOTES_SIZE := 26
-const NOTES_Y := 357.0  # The row between the shelf and the bin: pairs, Training and special paper.
+const NOTES_Y := 357.0  # The row between the shelf and the bin: Training and special paper.
 const NOTES_END := 560.0  # Just short of the paper clips.
 const NOTE_ICON := 34.0
-const PAIR_WIDTH := 200.0  # Three pairs share the row, so each gets less.
 const ITEM_NAME_Y := 290.0  # The top of each desk item's name, under the shelf.
 const NAME_SIZE := 20
 const SMALLEST_NAME := 15
@@ -755,19 +753,15 @@ func _weighted_pick(items: Array) -> Item:
 	return items[-1]
 
 
-## Everything you've picked up this run that an offer could go with.
-func owned_items() -> Array[Item]:
-	return desk_items + memos + special_papers + courses
-
-
 ## Puts an item where it belongs: on your desk, with your memos, into your paper, or into Training.
 func take(item: Item) -> void:
 	match item.kind:
 		"Desk item":
 			desk_items.append(item)
 			for pair in pairs:
-				if item.title in pair.needs and pair.complete(desk_items):
-					Collection.unlock(Pair.PREFIX + pair.title)
+				var id := Pair.PREFIX + pair.title
+				if item.title in pair.needs and pair.complete(desk_items) and not Collection.found(id):  # News only the first time.
+					Collection.unlock(id)
 					awards.show_slip("Perfect pair!", pair.title)
 		"Memo": memos.append(item)
 		"Special paper": special_papers.append(item)
@@ -1273,32 +1267,26 @@ func item_at(spot: Vector2) -> Item:
 	return null
 
 
-## The row under the shelf: working pairs on highlighter, then a small picture for each Training course and special
-## paper, with its level or how many. Tap one to read it. The pictures move closer together when there are many.
+## The row under the shelf: a small picture for each Training course and special paper, with its level or how many.
+## Tap one to read it. The pictures move closer together when there are many.
 func _pencil_notes() -> Array:
-	var notes := []
 	var counts := {}  # Title -> how many, so owning the same special paper twice is shown once.
 	for item in special_papers:
 		counts[item.title] = counts.get(item.title, 0) + 1
 	var x := SHELF.position.x + 2
-	var pair_width := minf(PAIR_WIDTH, 420.0 / maxi(1, working_pairs().size()) - 10)
-	for pair in working_pairs():
-		var width := minf(pair_width, Ink.width(pair.title, NOTES_SIZE) + 24)
-		notes.append({item = pair, words = pair.title, badge = "", rect = Rect2(x, NOTES_Y - 15, width, 30)})
-		x += width + 10
-	var small := []
+	var notes := []
 	for item in courses + special_papers:
 		if item.kind == "Training":
-			small.append({item = item, words = "%s lv %d" % [item.title, item.level], badge = str(item.level) if item.level > 1 else ""})
+			notes.append({item = item, words = "%s lv %d" % [item.title, item.level], badge = str(item.level) if item.level > 1 else ""})
 		elif counts[item.title] > 0:
 			var many: int = counts[item.title]
-			small.append({item = item, words = item.title + (" x%d" % many if many > 1 else ""), badge = "x%d" % many if many > 1 else ""})
+			notes.append({item = item, words = item.title + (" x%d" % many if many > 1 else ""), badge = "x%d" % many if many > 1 else ""})
 			counts[item.title] = 0
-	var step := minf(NOTE_ICON + 8, (NOTES_END - x) / maxi(1, small.size()))
-	for note in small:
+	var step := minf(NOTE_ICON + 8, (NOTES_END - x) / maxi(1, notes.size()))
+	for note in notes:
 		note.rect = Rect2(x, NOTES_Y - NOTE_ICON / 2, step, NOTE_ICON)
 		x += step
-	return notes + small
+	return notes
 
 
 func _slot_rect(center: Vector2, size: float) -> Rect2:
@@ -1514,12 +1502,7 @@ func _draw_upgrades() -> void:
 		return
 	var notes := _pencil_notes()
 	for note in notes:
-		var center: Vector2 = note.rect.get_center()
-		if note.item is Pair:
-			Ink.swipe(self, Vector2(note.rect.position.x, center.y), Vector2(note.rect.end.x, center.y - 1), Ink.YELLOW, 27, 6)
-			Ink.words(self, note.words, center, Doodle.fitting_size(note.words, NOTES_SIZE, note.rect.size.x - 16), Ink.DARK, 2)
-		else:
-			ItemArt.draw(self, note.item.kind, note.item.title, note.rect.position + Vector2.ONE * NOTE_ICON / 2.0, NOTE_ICON, 4)
+		ItemArt.draw(self, note.item.kind, note.item.title, note.rect.position + Vector2.ONE * NOTE_ICON / 2.0, NOTE_ICON, 4)
 	for note in notes:  # After the pictures, so a neighbor never hides one.
 		if note.badge != "":
 			Ink.shout(self, note.badge, note.rect.position + Vector2(NOTE_ICON / 2.0 + 8, NOTE_ICON - 5), 19, Ink.RED, 2)
@@ -1868,7 +1851,7 @@ func _draw_drawer() -> void:
 		var kind := item.kind
 		if item.kind == "Training":
 			kind = "Training lv %d" % (item.level + 1 if item in courses else 1)
-		DrawerCards.draw(overlay, _offer_rect(i), item, kind, item.goes_with(owned_items()), 40 + i)
+		DrawerCards.draw(overlay, _offer_rect(i), item, kind, 40 + i)
 
 	Ink.button(overlay, _skip_rect(), "skip", 28, Color.WHITE, 5)
 	if _can_reroll():

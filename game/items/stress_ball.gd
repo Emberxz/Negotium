@@ -7,7 +7,6 @@ const BONUS := 0.3
 
 func _init() -> void:
 	title = "Stress Ball"
-	tags = ["chains"]
 	kind = "Desk item"
 	about = "A chain of %d merges: +%s Synergy today" % [LINKS, BONUS]
 

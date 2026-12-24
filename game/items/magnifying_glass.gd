@@ -6,7 +6,6 @@ const BONUS := 10
 
 func _init() -> void:
 	title = "Magnifying Glass"
-	tags = ["dots"]
 	kind = "Desk item"
 	about = "Dot merges score their full number +%d" % BONUS
 

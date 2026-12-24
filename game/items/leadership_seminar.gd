@@ -7,7 +7,6 @@ const SYNERGY_BONUS := 0.5
 
 func _init() -> void:
 	title = "Leadership Seminar"
-	tags = ["big"]
 	kind = "Training"
 	about = "+10 Output and +0.5 Synergy on merges into 32 or more. Doubles every level"
 

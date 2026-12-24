@@ -9,11 +9,13 @@ func run_tests() -> void:
 
 	_desk(["Coffee Mug"])
 	check(game.working_pairs().is_empty() and game.papers_left == Game.PAPERS_PER_DAY, "half a pair does nothing")
-	check(item("Water Cooler").goes_with(game.owned_items()) == "perfect pair: Coffee Mug", "the drawer says which half you have")
 	_desk(["Coffee Mug", "Water Cooler"])
 	check(game.papers_left == Game.PAPERS_PER_DAY + 2, "Break Room gives 2 more papers")
 	check(Pair.PREFIX + "Break Room" in Collection.unlocked(), "a pair you've had is in the Hall of fame")
-	check(game.item_at(game._pencil_notes()[0].rect.get_center()).title == "Break Room", "its name can be tapped under the shelf")
+	check(game.awards.waiting.any(func(slip): return slip.name == "Break Room"), "and it's announced the first time")
+	game.awards.waiting.clear()
+	_desk(["Coffee Mug", "Water Cooler"])
+	check(game.awards.waiting.is_empty() and game._pencil_notes().is_empty(), "but not again, and nothing on the page says so")
 
 	_desk(["Magnet", "Stapler"])
 	spawn_twins(1)

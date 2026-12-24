@@ -7,7 +7,6 @@ const PULL := 900.0  # How hard they pull, scaled by each ball's weight.
 
 func _init() -> void:
 	title = "Magnet"
-	tags = ["chains"]
 	kind = "Desk item"
 	about = "Matching numbers pull toward each other"
 

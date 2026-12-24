@@ -399,12 +399,9 @@ func _draw_frame(entry: Dictionary, cell: Rect2, seed: int) -> void:
 	Ink.picture(self, "found_frame" if found else "missing_frame", center, FRAME * k / 74.0)
 	if found:
 		_draw_entry_picture(entry, center, k, seed)
-	elif entry.kind == "Perfect pair":  # One half drawn, to give you an idea.
-		Ink.picture(self, "item " + entry.item.needs[0], center - Vector2(15, 0) * k, 0.4 * k, 0.0, Color(1, 1, 1, 0.55))
-		Ink.words(self, "?", center + Vector2(21, 0) * k, int(40 * k), Ink.GRAPHITE, 2)
 	elif entry.kind == "Award":
 		Awards.ribbon(self, center, 21 * k, Color(1, 1, 1, 0.35))  # Faded until you earn it.
-	elif entry.kind == "Secret award":
+	elif entry.kind in ["Secret award", "Perfect pair"]:
 		Ink.words(self, "?", center, int(48 * k), Ink.GRAPHITE, 2)
 	else:
 		Doodle.padlock(self, center, 0.65 * k)

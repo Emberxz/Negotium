@@ -291,4 +291,9 @@ func _summary() -> void:
 
 ## How much the bot wants this item. The other half of a perfect pair is worth more.
 func _worth(item: Item) -> int:
-	return PICKS.get(item.title, 5) + (3 if item.goes_with(game.owned_items()).begins_with("perfect pair") else 0)
+	return PICKS.get(item.title, 5) + (3 if _completes_pair(item) else 0)
+
+
+## Whether taking this gives the bot both halves of a pair.
+func _completes_pair(item: Item) -> bool:
+	return game.pairs.any(func(pair): return item.title in pair.needs and pair.complete(game.desk_items + ([item] as Array[Item])))

@@ -294,7 +294,6 @@ func _draw_ware(index: int) -> void:
 	if stock[index].sold:
 		Juice.stamp(self, "SOLD", spot + Vector2(0, 16), -0.12, 0.8, 0.85)
 		return
-	var hint := item.goes_with(game.owned_items())
 	ItemArt.draw(self, item.kind, item.title, spot + Vector2(0, 1), OBJECT_SIZE, index)
 	var name := item.title if item.kind != "Training" else "%s lv %d" % [item.title, item.level + (1 if item in game.courses else 0)]
 	Ink.words(self, name, spot + Vector2(0, 64), Doodle.fitting_size(name, 26, 284), Ink.DARK, 2)
@@ -303,8 +302,6 @@ func _draw_ware(index: int) -> void:
 	draw_clip(self, tag.position + Vector2(22, 18), 0.75)
 	var price := price_of(item)
 	Ink.words(self, str(price), tag.position + Vector2(56, 18), 28, Ink.DARK if game.clips >= price else Ink.RED, 2)
-	if hint != "":
-		Ink.words(self, hint, spot + Vector2(0, -56), Doodle.fitting_size(hint, 21, 290), DrawerCards.hint_color(hint), 1)
 
 
 ## The index card for a tapped item: what it does, then the button to buy or sell it.

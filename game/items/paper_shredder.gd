@@ -7,7 +7,6 @@ const DOTS := 2
 
 func _init() -> void:
 	title = "Paper Shredder"
-	tags = ["dots"]
 	kind = "Desk item"
 	about = "Making %d or more drops %d tiny dots" % [AT_LEAST, DOTS]
 

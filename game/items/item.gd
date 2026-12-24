@@ -6,24 +6,8 @@ extends RefCounted
 var title := ""
 var kind := ""  # "Desk item", "Memo", "Special paper", "Training", "Office upgrade", or "Boss".
 var about := ""  # One short line saying what it does, shown in the drawer.
-## Which builds this is part of: "dots", "chains", "clips", "big" or "small". Items that share one get a
-## "goes with" hint in the drawer and the supply closet, so a new item joins in just by naming a tag.
-var tags: Array[String] = []
 var level := 1  # Only Training uses this. Taking a course again raises its level.
 var today := {}  # Counts for "every Nth" effects. The game clears them every morning, so they never carry over.
-
-
-## "perfect pair: Stapler" if you own this item's other half, "goes with Hole Punch" if something you own is
-## part of the same build, or "".
-func goes_with(owned: Array) -> String:
-	for pair in Catalog.new_items(Catalog.PAIRS):
-		for other in owned:
-			if other.title != title and other.title == pair.partner(title):
-				return Pair.HINT + other.title
-	for other in owned:
-		if other.title != title and tags.any(func(tag): return tag in other.tags):
-			return "goes with " + other.title
-	return ""
 
 
 ## Adds one to today's count for this key and returns the new count. Starts over every day.

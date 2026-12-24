@@ -344,7 +344,7 @@ func _draw() -> void:
 		Ink.words(self, "Pick one for your new desk", Vector2(360, PICK_TOP - 26), 28, Ink.BLUE, 1)
 		for i in choices.size():
 			var item := _desk_item(choices[i])
-			DrawerCards.draw(self, _pick_rect(i), item, item.kind, item.goes_with(game.owned_items()), i)
+			DrawerCards.draw(self, _pick_rect(i), item, item.kind, i)
 		return
 	Closet.draw_clip(self, Vector2(272, 782), 1.0)
 	Ink.write(self, "you have %d" % game.clips, Vector2(296, 792), 28, Ink.BLUE, 1)

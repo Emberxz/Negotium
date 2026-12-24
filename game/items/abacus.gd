@@ -7,7 +7,6 @@ const BIGGEST := 2
 
 func _init() -> void:
 	title = "Abacus"
-	tags = ["small"]
 	kind = "Desk item"
 	about = "+%s Synergy for each 1 and 2 in the bin" % PER_BALL
 

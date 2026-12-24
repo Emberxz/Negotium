@@ -7,7 +7,6 @@ const MOST_CLIPS := 30  # +1.5 at most. Without it a hoarder had +3.7 by week 3,
 
 func _init() -> void:
 	title = "Penny Jar"
-	tags = ["clips"]
 	kind = "Desk item"
 	about = "+%s Synergy per saved paper clip, up to %d clips" % [PER_CLIP, MOST_CLIPS]
 

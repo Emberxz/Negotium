@@ -7,7 +7,6 @@ const TIMES := 1.75  # About x1.4 on average, since a 16 comes on roughly half t
 
 func _init() -> void:
 	title = "Trophy"
-	tags = ["big"]
 	kind = "Desk item"
 	about = "Make a %d or more: x%s Synergy for the rest of the day" % [AT_LEAST, TIMES]
 

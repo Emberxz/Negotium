@@ -5,7 +5,6 @@ extends Item
 
 func _init() -> void:
 	title = "Hole Punch"
-	tags = ["dots"]
 	kind = "Desk item"
 	about = "Making a 16 drops a tiny dot. Dots merge only with dots"
 
