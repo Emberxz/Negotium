@@ -19,7 +19,7 @@ const HALL_NAMES := {wall_clock = 1.6, wall_frame = 1.6, fuse_box = 1.6, doormat
 const STICKER := preload("res://tools/draw_sticker.gd")
 const PROPS := preload("res://tools/draw_props.gd")
 const PROP_NAMES := {shelf = 1.6, tray_back = 1.6, tray_front = 1.6, throw_spot = 1.4, doodle_plane = 1.3, doodle_box = 1.3,
-	doodle_noughts = 1.3, doodle_star = 1.3, coffee_ring = 1.0, hole = 1.6, peel = 1.6,
+	doodle_noughts = 1.3, doodle_star = 1.3, coffee_ring = 1.0, hole = 1.6, peel = 1.6, peel_new = 1.6,
 	memo = 1.6, slot = 1.4, clip = 2.0, calendar = 1.6, ribbon = 1.6, padlock = 1.2, check = 1.2, arrow_left = 1.4, certificate = 1.8,
 	airplane = 1.6, envelope = 1.6, mark_receipt = 2.0, mark_stamp = 2.0, mark_bubble = 2.0, sparkle = 1.6, star = 1.6, crown = 1.2,
 	bow = 1.2, dot = 2.0, scrap_0 = 2.0, scrap_1 = 2.0, scrap_2 = 2.0, sweat = 2.0,

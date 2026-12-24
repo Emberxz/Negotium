@@ -208,6 +208,11 @@ func _act_at_work() -> void:
 	elif roll < 0.72:
 		_note("peel")
 		_tap(Vector2(20, 1260))
+	elif roll < 0.725:
+		_note("tear the page off")
+		if game.page_tear.grab(Vector2(670, 1225)):
+			game.page_tear.pull(Vector2(200, 700) if randf() < 0.5 else Vector2(600, 1100))
+			game.page_tear.let_go()
 	elif roll < 0.82:
 		_grant()
 	elif roll < 0.84:

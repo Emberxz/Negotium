@@ -6,7 +6,7 @@ extends Node
 
 const FOLDER := "res://game/sounds/"
 const NAMES := ["whoosh", "crumple", "miss", "pop", "thump", "stamp", "drawer", "tick", "tap", "rustle", "sting", "win",
-		"lose", "clunk"]
+		"lose", "clunk", "rip"]
 const VOICES := 8  # How many sounds can ring at once.
 const CHAIN_NOTES := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]  # Semitones up a five-note scale, one per chain step.
 const THUMP_NUMBER := 32  # Merges this big also thud.

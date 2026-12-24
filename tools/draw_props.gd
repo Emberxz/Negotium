@@ -118,6 +118,19 @@ static func hole(canvas: CanvasItem) -> void:
 
 
 ## The page's bottom-left corner folded over, showing the desk. 0, 0 is the corner of the page.
+## The smaller corner on the right, with a clean sheet under it.
+static func peel_new(canvas: CanvasItem) -> void:
+	var reach := PageTear.SIZE
+	var along := Vector2(-reach, 0)
+	var up := Vector2(0, -reach)
+	var flap := PackedVector2Array([along, up, Vector2(-reach, -reach) * 0.82])
+	canvas.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, along, up]), Ink.PAPER)
+	canvas.draw_colored_polygon(flap, PageTear.UNDERSIDE)
+	Brush.shade(canvas, flap, 26, 6)
+	for i in 3:
+		Brush.line(canvas, flap[i], flap[(i + 1) % 3], Ink.BLUE, 2.8, 160 + i)
+
+
 static func peel(canvas: CanvasItem) -> void:
 	var reach := 114.0
 	var along := Vector2(reach, 0)

@@ -19,6 +19,7 @@ func _initialize() -> void:
 		"pop": [_pop(), 0.5], "thump": [_thump(), 0.7], "stamp": [_stamp(), 0.8], "drawer": [_drawer(), 0.4],
 		"tick": [_click(1500.0, 0.06), 0.3], "tap": [_click(820.0, 0.07), 0.3], "rustle": [_crumple(0.42, 18), 0.25],
 		"sting": [_sting(), 0.6], "win": [_win(), 0.5], "lose": [_lose(), 0.45], "clunk": [_clunk(), 0.6],
+		"rip": [_rip(), 0.55],
 	}
 	for label in sounds:
 		rng.seed = label.hash()
@@ -222,6 +223,22 @@ func _lose() -> PackedFloat32Array:
 	_key(out, 0, 329.63, 0.5, 0.7)
 	_key(out, int(0.36 * RATE), 261.63, 0.74, 0.7)
 	_key(out, int(0.36 * RATE), 207.65, 0.74, 0.4)
+	return out
+
+
+## A page torn off a pad: fibers snapping faster and faster along the top, then the last bit gives.
+func _rip() -> PackedFloat32Array:
+	var out := _silence(0.5)
+	var low := 0.0
+	var snap := 0.0
+	for i in out.size():
+		var t := float(i) / out.size()
+		if rng.randf() < lerpf(0.006, 0.03, t):
+			snap = rng.randf_range(0.5, 1.0)
+		snap *= 0.985
+		var noise := rng.randf_range(-1, 1)
+		low += 0.35 * (noise - low)
+		out[i] = (noise - low) * (0.25 + snap) * minf(1.0, t / 0.08) * (1.0 if t < 0.86 else pow((1.0 - t) / 0.14, 2.0))
 	return out
 
 

@@ -593,6 +593,8 @@ Proposed on the `claude/notepad-look` branch, which starts from the expansion br
 - Shading is hatching, and color is highlighter or colored pen. There are no painted rooms or shiny balls.
 - The bin and the balls have the heaviest outlines, and the mesh behind them is pale, so the numbers read at once.
 - Each ball keeps its highlighter color, and the gold title stays as it is.
+- The bottom right corner of the page, smaller than the hallway's, says "new run". Pull it up and the page curls after your finger, with the run paused. Let go early and it falls back. Pull it far enough and the page tears off to a clean sheet and a new run with the same job title, which replaces the saved run. It never opens from a throw, or while a note, a memo or the drawer is up.
+- Tearing off a daily assignment counts it as played up to yesterday and starts a normal run at your last job title, so it can't be used to deal the same day again.
 - The pointed "cool S" from school notebooks is on the hallway wall, under the settings gear.
 - Drawings are made in code once and saved as pictures, which made the web version faster. A new item needs a drawing in `tools/` and a run of `tools/bake_ink.gd`.
 

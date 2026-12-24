@@ -191,6 +191,8 @@ var message_lost := false  # The run ended in a loss, so the heading is in red.
 var stats := RunStats.new()  # What you did this run.
 var awards := Awards.new()  # Watches for awards you earn.
 var report := RunReport.new()  # The sheet shown when the run ends.
+var day_turn := DayTurn.new()
+var page_tear := PageTear.new()  # The bottom right corner, which tears the page off for a new run.
 var leaving := false  # The "Head to the hallway?" note is up and the run is paused.
 var hallway: CanvasLayer  # The hallway, open over the paused run. Null when you're at work.
 var leave_input := Node.new()  # Takes taps on the note while the rest of the game is paused.
@@ -213,7 +215,7 @@ func _ready() -> void:
 	add_child(bin_front)
 	add_child(Juice.new())  # Squashes, scraps, the score bump and the quota stamp.
 	add_child(FullWarning.new())
-	add_child(DayTurn.new())  # Tears off the calendar and sweeps the bin when a day starts.
+	add_child(day_turn)  # Tears off the calendar and sweeps the bin when a day starts.
 	add_child(BossBeaten.new())  # The beaten boss's sulk after a Friday.
 	Sounds.attach(self)
 	overlay.z_index = 1
@@ -235,6 +237,7 @@ func _ready() -> void:
 	add_child(side)
 	Daily.end()  # A daily left behind for the hallway is over.
 	add_child(run_save)
+	add_child(page_tear)
 	title = Career.highest()
 	bin_look = Bins.chosen()
 	start_run()
@@ -245,9 +248,26 @@ func _ready() -> void:
 ## A finished daily run goes in the save. Connected after RunStats, so the last day is already logged.
 func _record_daily(what: String, info: Dictionary) -> void:
 	if what == "run_over" and Daily.on():
-		var finished := stats.days if info.won else stats.days.slice(0, -1)  # The day you lost doesn't count, even if it overflowed late.
-		var cleared := finished.filter(func(each): return each.score >= each.quota).size()
-		Daily.record(cleared, stats.days.reduce(func(sum, each): return sum + each.score, 0))
+		_finish_daily(stats.days if info.won else stats.days.slice(0, -1))  # The day you lost doesn't count, even if it overflowed late.
+
+
+func _finish_daily(finished: Array) -> void:
+	var cleared := finished.filter(func(each): return each.score >= each.quota).size()
+	Daily.record(cleared, stats.days.reduce(func(sum, each): return sum + each.score, 0))
+
+
+## Throws this run away for a new one with the same job title. The new one's first morning replaces the saved run.
+## A daily assignment counts as played up to yesterday, and what comes next is a normal run, so tearing the page off
+## never deals the same day again.
+func start_over() -> void:
+	if Daily.on():
+		_finish_daily(stats.days)
+		Daily.end()
+		title = Career.last_title()
+	elif day >= WEEKS * DAYS.size():
+		Career.record_overtime(overtime_weeks())
+	start_run()
+	day_turn.clear()  # The whole page is coming off, so the calendar and the old balls go with it.
 
 
 ## Shows the clipboard of job titles, with the one you last played picked.
@@ -1184,6 +1204,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		swipe_points.append(spot)
 		var seconds := maxf(now - swipe_start_time, 0.05)
 		throw((spot - swipe_start) / seconds, bend_of(swipe_points))
+	elif event.pressed and page_tear.grab(spot):
+		pass  # The corner has the finger now.
 	elif event.pressed and can_leave() and on_peeled_corner(spot):
 		open_leave_note()
 	elif event.pressed and can_clock_out() and CLOCK_OUT.has_point(spot):
@@ -1536,6 +1558,8 @@ func _draw_hand() -> void:
 	if can_leave():
 		Ink.picture(self, "peel", Page.bottom_left())
 		Ink.words(self, "hallway", Page.bottom_left() + Vector2(43, -18), 24, Ink.DARK, 1)
+		Ink.picture(self, "peel_new", PageTear.screen().end)
+		Ink.words(self, "new run", PageTear.screen().end + Vector2(-31, -13), 18, Ink.DARK, 1)
 
 	_draw_inbox_tray()
 	if not stack.is_empty():
