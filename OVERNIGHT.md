@@ -2,7 +2,7 @@
 
 Everything here is on the branch `overnight-unlocks`. Nothing has been pushed or put live. The pictures are in `test_screenshots/overnight/`, with a one minute clip, `gameplay.mp4`.
 
-After you looked at it I made four changes: box 3 is the Archive box, the cat is gone, the locked contracts show from the start, and the drawer shows ??? until the mail is opened. The pictures of those start with `final_`. The clip and pictures 03, 11, 12, 14, 19 and 20 are from before that.
+After you looked at it I made five changes: box 3 is the Archive box, the cat is gone, a computer mouse replaced the real one, the locked contracts show from the start, and the drawer shows ??? until the mail is opened. The pictures of those start with `final_`. The clip and pictures 03, 11, 12, 14, 19 and 20 are from before that.
 
 Ratings are my own opinion of how much each idea adds, out of 10.
 
@@ -55,9 +55,13 @@ Four other ways to play a whole run, picked from a note beside Clock in. All fou
 The note is there from the first run, so the locked cards and their goals can be seen. An unlocked card names the award that earned it. There's no progress bar on the locked ones, because all four goals happen in one go and the game has nothing to count.
 
 ### Hallway keepsakes
-Commits: `db1dae5`, `da6a9ca`. Rating: 7. Picture `final_hallway`.
+Commits: `db1dae5`, `da6a9ca`, `81d0194`. Rating: 7. Pictures `final_hallway` and `final_mouse_1` to `final_mouse_3`, and the clip `final_mouse.mp4`.
 
-Four awards that had no prize now put something in the hallway: a mouse, a paper crane, a paper planet and a team photo of the bosses. The mouse answers when you tap it. The cat and its sayings are gone, and its spot on the floor is empty. Its award, Spotless, is still there without a prize.
+Four awards that had no prize now put something in the hallway: a computer mouse, a paper crane, a paper planet and a team photo of the bosses.
+
+The computer mouse gets dragged across the floor like a small mouse, with its cord for a tail. It dashes, stops twice, and is gone in under 3 seconds. It crosses once soon after the hallway opens, then every 40 seconds. The end of its cord stays in view at the edge, and tapping that sends it back the other way. It stops when you open a page, and nothing is drawn between runs. It took the place of the mouse hole, and the same secret award brings it.
+
+The cat and its sayings are gone, and its spot on the floor is empty. Its award, Spotless, is still there without a prize.
 
 ### An ending for the CEO
 Commit: `6955b4c`. Rating: 6. Pictures 15 and 16.
@@ -116,7 +120,7 @@ I first thought Lucky Dice and Long Lunch were weak. So I gave the bot one item 
 
 Overtime can go further than before. Three of 120 bot runs reached weeks 14 to 26, with a few days thousands of times over the quota. The longest of 80 runs on the live version ended in week 14. All of them still lost in the end, so I left it alone.
 
-The fuzzer, which taps and throws at random, played 24 runs of 80 days on every title and contract and found nothing. After the last four changes it played 60 more with the mail switched on, closing and reopening the app on mail nights. It found nothing there either, and no ??? was ever left behind.
+The fuzzer, which taps and throws at random, played 24 runs of 80 days on every title and contract and found nothing. After the box, cat, contract and drawer changes it played 60 more with the mail switched on, closing and reopening the app on mail nights. It found nothing there either, and no ??? was ever left behind.
 
 ## Speed
 
@@ -144,11 +148,11 @@ I tried each revert, but didn't run the tests on what was left, so run `tests/ru
 | The ??? in the drawer | `b838bc3` |
 | The slower mail | `b838bc3`, `46696a6` |
 | Mail waiting for the party | `b838bc3`, `46696a6`, `40212d9` |
-| Keepsakes, with the ending | `b838bc3`, `da6a9ca`, `6955b4c`, `46696a6`, `40212d9`, `db1dae5` |
-| Contracts, with all of the above | `b838bc3`, `4e62405`, `da6a9ca`, `6955b4c`, `46696a6`, `40212d9`, `db1dae5`, `4b63e91`, `4af79f0` |
+| Keepsakes, with the ending | `81d0194`, `b838bc3`, `da6a9ca`, `6955b4c`, `46696a6`, `40212d9`, `db1dae5` |
+| Contracts, with all of the above | `81d0194`, `b838bc3`, `4e62405`, `da6a9ca`, `6955b4c`, `46696a6`, `40212d9`, `db1dae5`, `4b63e91`, `4af79f0` |
 | The new box | `b2e1f56`, `21b4a3c`, `471c12a`, `0fc4d48` |
 
-For the ending, keepsakes, contracts and box, the only conflict is the shared picture sheet, `game/art/ink.png` and `game/ink_map.gd`. Keep either side, then run `tools/bake_ink.gd -- sheet`.
+For the ending, keepsakes, contracts and box, the only conflict is the shared picture sheet, `game/art/ink.png` and `game/ink_map.gd`. Keep either side, then run `tools/bake_ink.gd -- sheet`. `DESIGN.md` can conflict too, which only affects the text.
 
 The items themselves (`942c6cb`) can't come out alone, because contracts, keepsakes and the ending are built on them.
 
