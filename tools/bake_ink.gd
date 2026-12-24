@@ -13,13 +13,16 @@ const BOSSES := preload("res://tools/draw_bosses.gd")
 const BINS := preload("res://tools/draw_bins.gd")
 const BALLS := preload("res://tools/draw_balls.gd")
 const EVENTS := preload("res://tools/draw_events.gd")
+const HALL := preload("res://tools/draw_hall.gd")
+const HALL_NAMES := {time_card = 2.0, wall_clock = 1.6, wall_frame = 1.6, fuse_box = 1.6, doormat = 1.5, floor_sign = 1.5,
+	ceiling_lamp = 1.6, switch_on = 1.6, switch_off = 1.6, fire_alarm = 1.5, found_frame = 1.6, missing_frame = 1.6}
 const PROPS := preload("res://tools/draw_props.gd")
 const PROP_NAMES := {shelf = 1.6, tray_back = 1.6, tray_front = 1.6, throw_spot = 1.4, doodle_plane = 1.3, doodle_box = 1.3,
 	doodle_noughts = 1.3, doodle_tally = 1.3, doodle_spiral = 1.3, doodle_star = 1.3, coffee_ring = 1.0, hole = 1.6, peel = 1.6,
 	memo = 1.6, slot = 1.4, clip = 2.0, calendar = 1.6, ribbon = 1.6, padlock = 1.2, check = 1.2, arrow_left = 1.4, certificate = 1.8,
 	airplane = 1.6, envelope = 1.6, mark_receipt = 2.0, mark_stamp = 2.0, mark_bubble = 2.0, sparkle = 1.6, star = 1.6, crown = 1.2,
 	bow = 1.2, dot = 2.0, scrap_0 = 2.0, scrap_1 = 2.0, scrap_2 = 2.0, head = 2.0, foot_shadow = 1.6, cup = 2.0, sweat = 2.0,
-	bubble = 1.6, lid = 1.5, board_clip = 1.6}
+	bubble = 1.6, lid = 1.5, board_clip = 1.6, packing_box = 1.6}
 
 var pictures := []  # Everything going on the sheet, as [name, image, where its middle is, pixels per page pixel].
 
@@ -33,6 +36,8 @@ func _run() -> void:
 	var only := OS.get_cmdline_user_args()
 	if only.is_empty() or "sheet" in only:
 		await _sheet()
+	if only.is_empty() or "door" in only:
+		await _scene("door", HALL.DOOR_BOX, 1.5, HALL.door)
 	if only.is_empty() or "bins" in only:
 		for bin in Bins.LIST:
 			await _scene("bin_%s_back" % bin.id, BINS.BOX, 1.4, BINS.back.bind(bin.id))
@@ -56,6 +61,8 @@ func _sheet() -> void:
 	await _add("gear", 1.4, BALLS.gear)
 	for label in PROP_NAMES:
 		await _add(label, PROP_NAMES[label], Callable(PROPS, label))
+	for label in HALL_NAMES:
+		await _add(label, HALL_NAMES[label], Callable(HALL, label))
 	for item in Catalog.new_items():
 		if item.kind == "Desk item":
 			await _add("item " + item.title, 1.8, DESK.item.bind(item.title, 3))

@@ -12,7 +12,6 @@ const PENCIL := Color("8c8c8c")
 const PAPER := Color("fbfaf4")
 const RULED_LINE := Color("c9dbf0")
 const MARGIN_LINE := Color("eba3a3")
-const SHADOW := Color(0, 0, 0, 0.12)
 const STICKY_NOTE := Color("ffe873")
 # One highlighter color per number: 1 is plain paper, 2 is yellow, 4 is pink, and so on.
 const HIGHLIGHTERS := [Color("ffffff"), Color("ffee58"), Color("ffa3ca"), Color("a2ee8e"),

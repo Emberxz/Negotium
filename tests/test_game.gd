@@ -714,7 +714,7 @@ func _run() -> void:
 	# The hallway: tap the thermostat for settings, pull the fire alarm, and confirm before the save is wiped.
 	var home: Home = load("res://game/home.tscn").instantiate()
 	root.add_child(home)
-	home.tap(home.THERMOSTAT)
+	home.tap(home.FUSE_BOX)
 	_check(home.screen == "settings", "the thermostat opens settings")
 	home.tap(home.FIRE_ALARM.get_center())
 	_check(home.confirming_reset and Career.highest() == 5, "pulling the fire alarm asks first and keeps the save")

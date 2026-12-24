@@ -399,3 +399,14 @@ static func board_clip(canvas: CanvasItem) -> void:
 	Brush.shape(canvas, plate, Color("e4e8ef"), 5, 3.6, Ink.DARK)
 	Brush.disc(canvas, Vector2(0, -18), Vector2(24, 20), Color("e4e8ef"), 6, 3.4, Ink.DARK)
 	Brush.disc(canvas, Vector2(0, -20), Vector2(8, 8), Ink.PAPER, 7, 2.6)
+
+
+## The box you pack your desk into, 100 wide. Things in it are drawn first.
+static func packing_box(canvas: CanvasItem) -> void:
+	var front := PackedVector2Array([Vector2(-52, -12), Vector2(52, -12), Vector2(46, 40), Vector2(-46, 40)])
+	Brush.shade(canvas, Brush.moved(front, Vector2(7, 7)), 50, 3)
+	for side in [-1.0, 1.0]:
+		Brush.shape(canvas, PackedVector2Array([Vector2(52 * side, -12), Vector2(74 * side, -28), Vector2(70 * side, -16), Vector2(52 * side, -2)]),
+				Ink.ORANGE.lightened(0.35), 5 + int(side), 2.6)
+	Brush.shape(canvas, front, Ink.ORANGE.lightened(0.35), 6, 3.6, Ink.DARK)
+	Brush.line(canvas, Vector2(-12, 12), Vector2(12, 12), Ink.DARK, 6, 7)
