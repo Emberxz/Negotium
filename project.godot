@@ -6,6 +6,9 @@ config_version=5
 
 config/name="Negotium"
 config/icon="res://icon.png"
+run/low_processor_mode=true
+run/low_processor_mode_sleep_usec.mobile=0
+run/low_processor_mode_sleep_usec.web=0
 run/main_scene="res://game/home.tscn"
 config/features=PackedStringArray("4.8")
 

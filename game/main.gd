@@ -1066,7 +1066,7 @@ func _physics_process(delta: float) -> void:
 	for item in _working_items() + special_papers:
 		item.on_physics(self, delta)
 	_spin_gears(delta)
-	if sides.size() == 2:
+	if sides.size() == 2 and sides[0].position.x != squeeze:  # Moving them, even nowhere, makes the whole screen draw again.
 		sides[0].position.x = squeeze
 		sides[1].position.x = -squeeze
 	_merge_touching_twins()
