@@ -62,6 +62,7 @@ func _freelance() -> void:
 	game.output = game.day_quota()
 	game.end_day()
 	check(game.offers.is_empty() and game.clips == Closet.EARNED + 2, "Freelance has no drawer, and pays 2 more clips")
+	check(not game.office.possible("overtime"), "nobody offers extra drawer picks either")
 	await wait_for(func(): return game.closet.visible)
 	check(game.closet.visible, "the supply closet opens instead")
 	game.closet.leave()

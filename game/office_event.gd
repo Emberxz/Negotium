@@ -181,6 +181,7 @@ func possible(id: String) -> bool:
 		"lottery": return game.clips >= LOTTERY_PRICE
 		"coffee": return game.clips >= COFFEE_PRICE
 		"bet": return game.clips >= BET_LOSS
+		"overtime": return not game.on_contract("Freelance")  # It pays with the drawer, which Freelance doesn't have.
 		"swap": return not game.desk_items.is_empty()
 		"intern": return not game.memos.is_empty()
 	return true
