@@ -449,7 +449,7 @@ Locked Dec 18, 2026: the game opens in a hallway outside your office door, drawn
 
 - The door has a frosted glass window with "NEGOTIUM" lettered in gold, kept inside the glass, and nothing under it for now. The user cut the "suite 2048" and "toss it · merge it · get promoted" lines. A brass nameplate says "You," with the title you picked last on a line of its own.
 - A sign above the door, like an elevator's floor number, shows your best title.
-- The handle is a brass lever on a tall back plate, with a keyhole in the plate under it. A time card hangs from it that says "CLOCK IN" with 8:59 under it, and swings a little every few seconds. The user picked the lever over a round knob and a tall pull bar.
+- The handle is a brass lever on a tall back plate, with a keyhole in the plate under it. Nothing on it says to tap: the user found the door clear enough without a label, and had the time card taken off. The user picked the lever over a round knob and a tall pull bar.
 - Tap the door, or swipe down on it, to clock in. The door squashes for a moment, then the job title clipboard opens and the run starts.
 - The plaques on the left wall are the Hall of fame. The thermostat on the right wall opens the settings. It is a metal dial with a gear in the middle, so it plainly reads as settings. It beat a dial showing 72° and a digital wall box. The doormat, plant and crumpled ball are only decoration.
 - The note at the end of a run has a link back to the hallway, under "Tap to pick a title".

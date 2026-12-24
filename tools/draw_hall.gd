@@ -65,24 +65,6 @@ static func door(canvas: CanvasItem) -> void:
 		Brush.shape(canvas, Brush.box(Rect2(214, y, 12, 44)), Color("e4e8ef"), int(y), 2.4)
 
 
-## The time card hanging from the door handle: a punched card, stamped a minute before nine. 0, 0 is the hole it hangs by.
-static func time_card(canvas: CanvasItem) -> void:
-	Brush.arc(canvas, Vector2(0, -8), Vector2(9, 16), 0.6, TAU + 0.2, Ink.RED, 2.6, 2)  # The string.
-	var card := PackedVector2Array([Vector2(-58, -4), Vector2(64, -4), Vector2(80, 12), Vector2(80, 116), Vector2(-74, 116), Vector2(-74, 12)])
-	Brush.shade(canvas, Brush.moved(card, Vector2(7, 8)), 60, 3)
-	canvas.draw_colored_polygon(card, Color.WHITE)
-	Brush.line(canvas, Vector2(-68, 41), Vector2(74, 41), Color(Ink.GREEN, 0.95), 40, 4, "highlighter")
-	Brush.outline(canvas, card, 3.2, 5, Ink.DARK)
-	Brush.disc(canvas, Vector2(0, 7), Vector2(5, 5), Ink.PAPER, 6, 2.2)
-	Ink.words(canvas, "CLOCK IN", Vector2(3, 41), Doodle.fitting_size("CLOCK IN", 44, 134), Ink.DARK, 4)
-	for i in 3:
-		Brush.line(canvas, Vector2(-73, 66 + i * 21), Vector2(79, 66 + i * 21), Color(Ink.BLUE, 0.6), 1.6, 7 + i)
-	Brush.arc(canvas, Vector2(42, 88), Vector2(11, 11), 0.0, TAU + 0.4, Ink.DARK, 2.8, 8)
-	Brush.line(canvas, Vector2(42, 88), Vector2(42, 80), Ink.DARK, 2.6, 9)
-	Brush.line(canvas, Vector2(42, 88), Vector2(36, 90), Ink.DARK, 2.6, 10)
-	Ink.words(canvas, "8:59", Vector2(-10, 89), 30, Ink.RED, 3)
-
-
 ## The office clock. It's a minute to nine.
 static func wall_clock(canvas: CanvasItem) -> void:
 	Brush.shade(canvas, Brush.moved(Brush.oval(Vector2.ZERO, Vector2(52, 52)), Vector2(7, 8)), 60, 2)

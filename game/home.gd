@@ -13,10 +13,6 @@ const CASING := 18.0
 const GLASS := Rect2(250, 290, 220, 250)
 const GLASS_PADDING := 18.0  # The lettering stays this far inside the window on each side.
 const NAMEPLATE := Rect2(250, 560, 220, 80)
-const CARD_HOOK := Vector2(408, 706)  # Where the time card hangs from the door handle.
-const CARD_REST := 5.0  # Seconds between its swings.
-const CARD_SWINGS := [0.13, -0.09, 0.06, -0.03, 0.0]  # How far it turns each way before it hangs still again.
-const CARD_SWING_SECONDS := 0.32
 const FLOOR_SIGN := Vector2(360, 178)
 const COOL_S := Vector2(626, 716)  # Someone drew on the wall.
 const HALL_OF_FAME := Rect2(62, 244, 136, 566)  # The frames, and where a tap opens the collection.
@@ -53,7 +49,6 @@ const FRAME := 70.0  # Leaves room under it for a long name on two lines.
 const ENTRY_CARD := 500.0  # How wide the card about something you've found is.
 
 var door: Texture2D = load(DOOR_PICTURE)
-var time_card := Node2D.new()  # A node of its own, so swinging it draws nothing again.
 var screen := "hallway"  # "hallway", "settings", "collection" or "bins".
 var tab := "Items"  # The open tab in the collection.
 var shown_entry := {}  # The collection entry whose description is open.
@@ -64,12 +59,6 @@ var back_to_run := Callable()  # Set when you stepped out of a run: clocking in 
 
 
 func _ready() -> void:
-	time_card.draw.connect(func(): Ink.picture(time_card, "time_card", Vector2.ZERO))
-	add_child(time_card)
-	var swing := time_card.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-	swing.tween_interval(CARD_REST)
-	for turn in CARD_SWINGS:
-		swing.tween_property(time_card, "rotation", turn, CARD_SWING_SECONDS)
 	RenderingServer.set_default_clear_color(Doodle.PAPER)
 	Page.fit(get_viewport())
 	Sounds.ensure(get_tree())
@@ -229,7 +218,6 @@ func _columns() -> int:
 
 
 func _draw() -> void:
-	time_card.visible = screen == "hallway"
 	draw_rect(Page.BEYOND, Doodle.PAPER)  # Solid, so a paused run under the hallway doesn't show through.
 	Doodle.notebook_page(self)
 	match screen:
@@ -253,8 +241,6 @@ func _draw_hallway() -> void:
 	draw_set_transform(pivot - pivot * squash, 0.0, squash)
 	_draw_door()
 	draw_set_transform(Vector2.ZERO)
-	time_card.position = pivot + (CARD_HOOK - pivot) * squash
-	time_card.scale = squash
 	Ink.picture(self, "doormat", Vector2(360, FLOOR_Y + 52))
 	_draw_hall_of_fame()
 	Ink.picture(self, "ceiling_lamp", Vector2(128, CEILING_Y + 110))

@@ -49,7 +49,7 @@ godot --headless --path . --import
 
 The chain counter sits in the left margin, off the bin and out of the throw's way. It goes from yellow to orange at x5 and pink at x10, and its time bar turns red near the end.
 
-The score is now the biggest thing on the bin screen, and "papers left" is written out. A time card on the door handle says "CLOCK IN" and swings now and then, and a gear on the wall box replaces "settings". Hall of fame tabs with only a few things show them two or three times bigger.
+The score is now the biggest thing on the bin screen, and "papers left" is written out. The door has no label, and a gear on the wall box replaces "settings". Hall of fame tabs with only a few things show them two or three times bigger.
 
 ## Speed
 
