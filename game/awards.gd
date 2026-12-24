@@ -201,6 +201,8 @@ func _process(delta: float) -> void:
 		return
 	if game.report.visible:
 		waiting.clear()  # The report lists them, so the slips would only cover it.
+	if game.mail.visible:
+		return  # They'd run out unseen behind the envelope.
 	slip_seconds += delta
 	if slip_seconds > SLIP_SECONDS:
 		slip_seconds = 0.0

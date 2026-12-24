@@ -50,13 +50,22 @@ func _old_saves() -> void:
 
 func _mail() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
-	var mail: InterOfficeMail = game.get_children().filter(func(each): return each is InterOfficeMail)[0]
+	var mail: InterOfficeMail = game.mail
 	game.start_run()
+	game.output = game.day_quota()
+	game.end_day()
+	check(mail.due < 0.0 and not InterOfficeMail.waiting().is_empty(), "the first night is left alone, but its mail is kept")
+	game.start_day(1)
 	game.output = game.day_quota()
 	game.end_day()
 	check(not mail.visible, "the drawer opens before the mail comes")
 	await wait_for(func(): return mail.visible)
 	check(mail.visible and mail.item.title == "Yo-yo", "the first day's award brings the Yo-yo")
+	game.awards.show_slip("Award earned", "Waiting")
+	var slips := game.awards.waiting.size()
+	for i in 200:
+		await process_frame
+	check(game.awards.waiting.size() == slips, "slips wait until the envelope is gone")
 	check(not Collection.found("item:Yo-yo"), "it isn't yours until you open it")
 	mail.tap(Vector2(360, 600))
 	check(Collection.found("item:Yo-yo") and game.offers[-1].title == "Yo-yo" and mail.where.contains("today"), "opening it puts it in today's drawer")
@@ -68,12 +77,17 @@ func _mail() -> void:
 
 	Collection.unlock("award:chain_5")
 	Collection.unlock("award:ball_64")
-	game.start_day(1)
+	game.start_day(2)
+	game.output = game.day_quota() * 2
+	game.end_day()
+	check(mail.due < 0.0, "there's a night off after each envelope")
+	game.start_day(3)
 	game.output = game.day_quota() * 2
 	game.end_day()
 	await wait_for(func(): return mail.visible)
 	var first := mail.item.title
-	game.start_day(2)
+	game.start_day(4)
+	game.boss_memo = false
 	check(not mail.visible and first in InterOfficeMail.waiting().map(func(each): return each.title), "mail you never opened comes again")
 	while game.desk_items.size() < game.desk_slots():
 		game.desk_items.append(item("Stapler"))

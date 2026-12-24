@@ -202,6 +202,7 @@ var day_turn := DayTurn.new()
 var page_tear := PageTear.new()  # The bottom right corner, which tears the page off for a new run.
 var leaving := false  # The "Head to the hallway?" note is up and the run is paused.
 var hallway: CanvasLayer  # The hallway, open over the paused run. Null when you're at work.
+var mail := InterOfficeMail.new()
 var leave_input := Node.new()  # Takes taps on the note while the rest of the game is paused.
 var overlay := Node2D.new()  # Draws above the balls: the paper in flight, effects, the drawer, and notes.
 var bin_look := "mesh"  # The bin you picked in the hallway (see Bins). Only the drawing changes.
@@ -245,7 +246,7 @@ func _ready() -> void:
 	Daily.end()  # A daily left behind for the hallway is over.
 	add_child(run_save)
 	add_child(page_tear)
-	add_child(InterOfficeMail.new())  # Brings what your awards unlocked, over everything else.
+	add_child(mail)  # Brings what your awards unlocked, over everything else.
 	contract_picker = ContractPicker.new(self)
 	add_child(contract_picker)
 	picked_contract = ContractPicker.named(Career.last_contract()).title

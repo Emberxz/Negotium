@@ -4,7 +4,8 @@ extends Node2D
 ## day is over an old envelope drops onto the page, addressed to you. Tap it, and the item slides out. From then on it can
 ## turn up in every run, and it goes straight into the drawer that's open if there's room for it.
 ##
-## One envelope a day at most, so a good first day leaves some for tomorrow. An item only counts as found once its envelope
+## An envelope every other night at most, and none on a run's first, so a new player's awards don't all interrupt them in
+## week 1. The rest wait their turn, and a finished run always brings one. An item only counts as found once its envelope
 ## has been opened, so closing the app never loses one, and awards earned before an item existed still bring it.
 
 const WAIT := 0.55  # The drawer slides open first, so you see the day was a success.
@@ -23,6 +24,7 @@ var item: Item = null  # What's in the envelope on screen, or null.
 var due := -1.0  # Seconds until today's envelope drops. Below 0 when there's none.
 var age := 0.0  # Seconds since it dropped, or since it was opened.
 var opened := false
+var last_night := -1  # The last day of this run that brought an envelope.
 var where := ""  # Where the opened item went.
 var envelope := Node2D.new()  # Drawn once and moved.
 var prize := Node2D.new()
@@ -45,7 +47,11 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			due = -1.0
 			visible = false
 			item = null
-		"day_over": due = WAIT
+			if info.day <= last_night:
+				last_night = -1  # A new run.
+		"day_over":
+			if game.day > last_night + 1:
+				due = WAIT
 		"run_over": due = WIN_WAIT if info.won else REPORT_WAIT
 
 
@@ -76,6 +82,7 @@ func _process(delta: float) -> void:
 
 func drop(what: Item) -> void:
 	item = what
+	last_night = game.day
 	opened = false
 	age = 0.0
 	envelope.modulate.a = 1.0

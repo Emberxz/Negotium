@@ -582,7 +582,7 @@ The archive box used to be the same round bin in brown. It's now a cardboard rec
 Every award brings something. Most bring one of 14 new items, four bring a contract, and the rest bring something for the hallway.
 
 - An award puts its prize in the inter-office mail. After the day, an old envelope drops onto the page with everyone's name crossed off but yours. You tap it open, and if the item fits, it's in that same day's drawer.
-- One envelope a day at most, so a good first day leaves some for tomorrow. Most players get the first one after their first day.
+- An envelope comes every other night at most, and never on the first night of a run. New players earn awards quickly, and in testing they had an envelope almost every night of week 1. The others wait their turn, and the end of a run always brings one.
 - In the Hall of fame a locked item is a grey outline. Tap it to see how to get it and how far along you are. Secret ones only give a hint. The report after a lost run suggests the next one to aim for.
 - The daily assignment uses every item for everyone, unlocked or not, so nobody has an edge.
 
