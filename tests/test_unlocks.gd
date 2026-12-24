@@ -1,6 +1,7 @@
 extends "res://tests/test_base.gd"
 ## Items unlocked by awards: the mail that brings them, saves from before there were any, and what each one does.
 
+const BandBall := preload("res://game/items/rubber_band_ball.gd")
 const FROM_THE_START := 53  # Items and upgrades in the game before any were unlocked. Nobody may ever lose one.
 
 
@@ -148,6 +149,10 @@ func _items() -> void:
 		game.combine(a, game.spawn_ball(2, Vector2(340, 700)), 4)
 		check(game.get_balls().size() == merge + 1 + int(merge >= 3), "merge %d %s" % [merge + 1, "has had its fax" if merge >= 3 else "gets no fax"])
 	check(is_equal_approx(game.synergy(), 1.2), "a chain of 5 adds a rubber band")
+	game.desk_items[1].bands = BandBall.MOST_BANDS
+	game.chain = BandBall.LENGTH
+	game.desk_items[1].on_merge(game, null, [])
+	check(is_equal_approx(game.synergy(), 3.0), "and the bands stop at +2")
 
 	_day(["Filing Cabinet"])
 	game.spawn_ball(256, Vector2(360, 700))
@@ -206,7 +211,14 @@ func _items() -> void:
 	game.use_memo(0)
 	check(game.memos.size() == 2 and not game.day_over, "no boss accepts a Sick Note")
 	game.start_day(0)
+	var clips := game.clips
+	var awards := Collection.unlocked().filter(func(id): return id.begins_with(Awards.PREFIX)).size()
+	game.side.goal = "nomiss"
+	game.side.progress = 0
+	game.side.done = false
 	game.use_memo(0)
+	check(game.clips == clips and game.side.progress == 0
+			and Collection.unlocked().filter(func(id): return id.begins_with(Awards.PREFIX)).size() == awards, "a sick day pays no clips, awards or side project")
 	check(game.day == 1 and game.memos.size() == 1 and not game.run_over and game.stats.days.size() == 1, "otherwise it's straight on to tomorrow")
 
 	game.start_run()

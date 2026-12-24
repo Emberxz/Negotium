@@ -698,15 +698,15 @@ func call_in_sick() -> void:
 	paper_number = 0
 	paper_special = ""
 	day_over = true
-	_finish_day()
+	_finish_day(true)
 	office.next_day()
 
 
 ## Tells everyone the day is done and met, while its balls are still in the bin.
-func _finish_day() -> void:
+func _finish_day(sick := false) -> void:
 	for item in _working_items():
 		item.on_day_end(self)
-	happened.emit("day_over", {score = final_score(), quota = day_quota()})
+	happened.emit("day_over", {score = final_score(), quota = day_quota(), sick = sick})
 
 
 ## Checks the quota. If you made it, the drawer opens with three things to choose from,

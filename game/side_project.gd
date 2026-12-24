@@ -80,6 +80,8 @@ func _on_happened(what: String, info: Dictionary) -> void:
 		"memo":
 			_count("memos")
 		"day_over":
+			if info.sick:
+				return  # A day at home is no day without a miss.
 			if goal == "nomiss":
 				if misses > 0 and not done:
 					progress = 0
