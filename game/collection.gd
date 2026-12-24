@@ -55,7 +55,7 @@ static func found(id: String, have := unlocked()) -> bool:
 	if id.begins_with("boss:"):
 		return true
 	if id.begins_with("title:"):
-		return Career.TITLES.find(id.trim_prefix("title:")) <= Career.highest()
+		return Career.TITLES.find(id.trim_prefix("title:")) <= Career.best()
 	return false
 
 

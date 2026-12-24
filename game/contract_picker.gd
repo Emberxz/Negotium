@@ -1,7 +1,8 @@
 class_name ContractPicker
 extends Node2D
 ## The contracts you can start a run on, one card each, opened from the note on the job postings. Locked ones say how
-## to earn them, open ones which award they came from, and one you've survived a month on gets a red check.
+## to earn them, open ones which award they came from and how far you've
+## climbed on them, since each has its own ladder of titles. One you've survived a month on gets a red check.
 
 const WON := "won:"  # Before a contract's title in the save's list of finds, once you've won on it.
 const NOTE := Rect2(514, 1062, 178, 110)  # On the job postings, beside Clock in.
@@ -47,7 +48,8 @@ func tap(spot: Vector2) -> void:
 	var all := Catalog.new_items(Catalog.CONTRACTS)
 	for i in all.size():
 		if _card(i).has_point(spot) and Collection.found(Collection.ITEM + all[i].title):
-			game.picked_contract = all[i].title
+			if all[i].title != game.picked_contract:
+				game.pick_contract(all[i].title)
 			visible = false
 
 
@@ -88,7 +90,9 @@ func _draw() -> void:
 		var award := Awards.named(contract.goal)  # Empty for Full Time, which everyone has.
 		var words := contract.about
 		if open:
-			ItemArt.draw(self, contract.kind, contract.title, card.position + Vector2(86, 92), 128, i)
+			ItemArt.draw(self, contract.kind, contract.title, card.position + Vector2(86, 76), 116, i)
+			var climbed: String = Career.TITLES[Career.highest(contract.title)]
+			Ink.words(self, climbed, card.position + Vector2(86, 156), Doodle.fitting_size(climbed, 28, 138), Ink.BLUE, 2)
 			if WON + contract.title in have:
 				Doodle.check_mark(self, Vector2(card.end.x - 38, card.position.y + 38), 0.8)
 			if not award.is_empty():

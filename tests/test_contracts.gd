@@ -4,6 +4,7 @@ extends "res://tests/test_base.gd"
 
 func run_tests() -> void:
 	await _picking()
+	_ladders()
 	_part_time()
 	_double_shift()
 	await _freelance()
@@ -51,6 +52,39 @@ func _picking() -> void:
 	game._start_picked("title")
 	check(game.on_contract("Part Time") and Career.last_contract() == "Part Time", "clocking in starts it and remembers it")
 	check(game._pencil_notes()[0].item == game.contract, "it's noted on the page, so you can look it up")
+
+
+func _ladders() -> void:
+	Career.promote_from(3)  # The only ladder a save from before contracts has.
+	check(Career.highest() == 4 and Catalog.CONTRACTS.slice(1).all(func(each): return Career.highest(each.new().title) == 0),
+			"a title from before contracts is your Full Time one, and the others start at Intern")
+	game.pick_contract("Full Time")
+	game.open_title_picker()
+	game._tap_title_picker(game._title_row(4).get_center())
+	check(game.picked_title == 4, "a Manager can pick Manager")
+	game.contract_picker.open()
+	game.contract_picker.tap(game.contract_picker._card(1).get_center())
+	check(game.picked_contract == "Part Time" and game.picked_title == 0 and game.highest_title == 0, "switching to Part Time puts you back at Intern")
+	game._tap_title_picker(game._title_row(4).get_center())
+	check(game.picked_title == 0, "and its higher titles are locked")
+	game._start_picked("title")
+	check(game.title == 0 and Career.last_title() == 0, "so the run is an Intern's")
+	game.start_day(Game.WEEKS * Game.DAYS.size() - 1)
+	game.boss_memo = false
+	game.output = 1000000
+	game.end_day()
+	check(game.message == "Promoted to Temp!" and Career.highest("Part Time") == 1, "winning promotes you on that contract")
+	check(Career.highest() == 4 and Career.highest("Freelance") == 0, "and on no other")
+	check(Career.best() == 4, "the sign over the door shows the best of them all")
+	game.open_title_picker()
+	game.contract_picker.open()
+	game.contract_picker.tap(game.contract_picker._card(0).get_center())
+	check(game.picked_title == 4, "switching back brings your Full Time title back")
+	Career.remember_title(4, "Full Time")
+	Daily.begin()
+	game.pick_contract("Part Time")
+	game.start_over()
+	check(game.title == 1 and game.on_contract("Part Time"), "tearing off a daily can't carry a title over to another contract")
 
 
 func _part_time() -> void:

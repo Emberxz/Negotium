@@ -264,7 +264,7 @@ func _draw() -> void:
 func _draw_hallway() -> void:
 	_draw_walls()
 	Ink.picture(self, "floor_sign", FLOOR_SIGN)
-	var best: String = "Best: " + Career.TITLES[Career.highest()]
+	var best: String = "Best: " + Career.TITLES[Career.best()]
 	Ink.words(self, best, FLOOR_SIGN, Doodle.fitting_size(best, 32, 206), Ink.RED, 2)
 
 	var k := sin(PI * clamp(clocking / SQUASH_SECONDS, 0.0, 1.0)) if clocking >= 0.0 else 0.0

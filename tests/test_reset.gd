@@ -6,6 +6,7 @@ func run_tests() -> void:
 	var today := Time.get_date_string_from_system()
 	Settings.set_on("music", false)
 	Career.promote_from(5)
+	Career.promote_from(2, "Freelance")
 	Career.remember_title(6)
 	Career.record_overtime(3)
 	for award in Awards.LIST:
@@ -31,7 +32,7 @@ func run_tests() -> void:
 	home.tap(home.CONFIRM_YES.get_center())
 	check(RunSave.saved().is_empty() and home._waiting_run().is_empty(), "no run is waiting")
 	check(not home.back_to_run.is_valid(), "and the door doesn't lead back to the one you stepped out of")
-	check(Career.highest() == 0 and Career.last_title() == 0 and Career.best_overtime() == 0, "you're an Intern with no Overtime")
+	check(Career.best() == 0 and Career.last_title() == 0 and Career.best_overtime() == 0, "you're an Intern with no Overtime")
 	check(Collection.unlocked().is_empty() and Bins.chosen() == "mesh", "finds, awards and the bin are gone")
 	var save := ConfigFile.new()
 	save.load(Career.save_path)

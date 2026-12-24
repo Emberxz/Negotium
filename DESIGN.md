@@ -593,6 +593,8 @@ Why only new things are locked: people already play the live game. We could have
 
 A contract changes how a whole run works. A note beside Clock in opens the list. A new player only has Full Time. The other four show a padlock and how to unlock them, and once earned they name their award. The note used to stay hidden until you had one, so nobody could see the goals. A red check marks the ones you've survived a month on.
 
+Each contract has its own climb from Intern to CEO. Winning a month promotes you on that contract only, and each card shows your title there. Titles earned before contracts existed count as Full Time. The sign over the door shows your best title on any of them. They shared one ladder at first, but then a Full Time CEO could start Part Time as CEO and skip its climb. The user picked separate ladders.
+
 | Contract | What changes | How to get it |
 |---|---|---|
 | Full Time | The usual job | You have it |

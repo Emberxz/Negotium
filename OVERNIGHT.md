@@ -54,6 +54,8 @@ Four other ways to play a whole run, picked from a note beside Clock in. All fou
 
 The note is there from the first run, so the locked cards and their goals can be seen. An unlocked card names the award that earned it. There's no progress bar on the locked ones, because all four goals happen in one go and the game has nothing to count.
 
+Each contract has its own climb from Intern to CEO. A title from the live game counts as Full Time, so nobody loses it.
+
 ### Hallway keepsakes
 Commits: `db1dae5`, `da6a9ca`, `81d0194`. Rating: 7. Pictures `final_hallway` and `final_mouse_1` to `final_mouse_3`, and the clip `final_mouse.mp4`.
 

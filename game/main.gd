@@ -172,7 +172,7 @@ var title := 0  # Your job title this run, from Career.TITLES. Higher titles add
 var giving_up := ""  # The note that you're about to lose a waiting daily is up. What you tapped: "title" or "daily".
 var picking_title := false  # The clipboard of job titles is open.
 var picked_title := 0  # The title highlighted on the clipboard.
-var highest_title := 0  # The highest title you've unlocked, read from the save when the clipboard opens.
+var highest_title := 0  # The highest title you've unlocked on the picked contract, read from the save when the clipboard opens.
 var wednesday_bosses: Array[Item] = []  # Manager and up: one mini-boss for each week's Wednesday.
 var swiping := false
 var swipe_start := Vector2.ZERO
@@ -250,7 +250,7 @@ func _ready() -> void:
 	contract_picker = ContractPicker.new(self)
 	add_child(contract_picker)
 	picked_contract = ContractPicker.named(Career.last_contract()).title
-	title = Career.highest()
+	title = Career.highest(picked_contract)
 	bin_look = Bins.chosen()
 	start_run()
 	if not (RunSave.wanted and run_save.resume()):
@@ -270,7 +270,7 @@ func start_over() -> void:
 	if Daily.on():
 		Daily.finish(stats.days)
 		Daily.end()
-		title = Career.last_title()
+		title = mini(Career.last_title(), Career.highest(picked_contract))  # You may have switched contracts since.
 	elif day >= WEEKS * DAYS.size():
 		Career.record_overtime(overtime_weeks())
 	start_run()
@@ -280,9 +280,16 @@ func start_over() -> void:
 ## Shows the clipboard of job titles, with the one you last played picked.
 func open_title_picker() -> void:
 	picking_title = true
-	highest_title = Career.highest()
-	picked_title = Career.last_title() if Daily.on() else mini(title, highest_title)
+	highest_title = Career.highest(picked_contract)
+	picked_title = mini(Career.last_title() if Daily.on() else title, highest_title)
 	Daily.end()
+
+
+## Puts another contract on the clipboard, with your own ladder for it and its highest title picked.
+func pick_contract(which: String) -> void:
+	picked_contract = which
+	highest_title = Career.highest(which)
+	picked_title = highest_title
 
 
 ## Starts a new run: empty desk, no Training, no upgrades, back to Monday.
@@ -728,7 +735,7 @@ func end_day() -> void:
 		message = "You survived the month!"
 		if Daily.on():
 			message = "Daily assignment done!"
-		elif Career.promote_from(title):
+		elif Career.promote_from(title, contract.title):
 			message = "Promoted to %s!" % Career.TITLES[title + 1]
 		elif title == Career.CEO:
 			message = "The company is yours!"

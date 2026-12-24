@@ -32,7 +32,7 @@ func _ready() -> void:
 	var save := ConfigFile.new()
 	save.load(Career.save_path)
 	seen = save.get_value(SECTION, "seen", [])
-	if Career.highest() > 0:
+	if Career.best() > 0:
 		seen = TIPS.keys()
 	game.happened.connect(_on_happened)
 
