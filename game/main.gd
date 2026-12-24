@@ -52,6 +52,7 @@ const GEAR_TURN_SECONDS := 3.0  # AW's Gear makes one full turn in this long, th
 const GEAR_GRAB_MARGIN := 6.0  # Balls this close to the gear when it lands get grabbed.
 const GEAR_FLING := 2.0  # Grabbed balls are let go this many times faster than they were spinning.
 const SPREAD_PAPERS := {"Confetti": 4, "Envelope of 1s": 3}  # Special papers that land as this many balls.
+const APPROVED_TIMES := 3  # What a merge scores with a ball the Rubber Stamp approved.
 const DULL_FIRST := ["Gear", "Wild Sticky Note", "Rubber Stamp", "Bubble Wrap"]  # Need balls in the bin to matter.
 const TOUCH_MARGIN := 3.0  # Matching balls this close count as touching, so a graze still merges.
 # Chains: a merge within this long of the last one carries the chain on. The 1st merge scores x1, the 2nd x2, and so on.
@@ -493,7 +494,7 @@ func day_quota() -> int:
 
 ## What a merge scores once the chain multiplies it. Calculator uses this too, so its bonus grows with the chain.
 func chain_points(ball: Ball) -> int:
-	return ceili(merge_points(ball) * chain_times() * (boss.merge_times() if boss else 1.0))
+	return ceili(merge_points(ball) * chain_times() * ball.times * (boss.merge_times() if boss else 1.0))
 
 
 ## The chain multiplier: x1, x2, x3... plus a Metronome's head start.
@@ -831,12 +832,13 @@ func shred_at(spot: Vector2) -> bool:
 	return false
 
 
-## Swaps a ball for one a step higher, and scores it like a merge (Promotion Letter, Rubber Stamp).
+## Swaps a ball for one a step higher, and scores it like a merge (Promotion Letter).
 func promote(ball: Ball) -> void:
 	var bigger := spawn_ball(ball.number * 2, ball.position, 0, ball.dot)
 	bigger.wild = ball.wild
 	bigger.glitter = ball.glitter
 	bigger.special = ball.special
+	bigger.approved = ball.approved
 	bigger.linear_velocity = ball.linear_velocity
 	ball.merged = true  # So it can't merge in the moment before it's gone.
 	ball.queue_free()
@@ -862,6 +864,9 @@ func combine(a: Ball, b: Ball, number: int) -> void:
 	ball.linear_velocity = (a.linear_velocity + b.linear_velocity) / 2.0 + Vector2(0, -MERGE_POP)
 	a.queue_free()
 	b.queue_free()
+	if a.approved or b.approved:
+		ball.times = APPROVED_TIMES
+		_add_effect("x%d!" % APPROVED_TIMES, spot + Vector2(0, 52), Doodle.RED_PEN)
 	# Same rule as 2048 (a merge scores the new number), times the chain: x1, then x2, x3 for each quick merge after it.
 	chain = chain + 1 if chain_left > 0.0 else 1
 	chain_left = chain_seconds()

@@ -274,8 +274,31 @@ static func mark_receipt(canvas: CanvasItem) -> void:
 static func mark_stamp(canvas: CanvasItem) -> void:
 	Brush.dot(canvas, Vector2.ZERO, 14, Color.WHITE)
 	Brush.arc(canvas, Vector2.ZERO, Vector2(13, 13), 0, TAU + 0.4, Ink.RED, 3.0, 4)
-	Brush.path(canvas, PackedVector2Array([Vector2(-6, 0), Vector2(0, -7), Vector2(6, 0)]), Ink.RED, 3.0, 5)
-	Brush.line(canvas, Vector2(0, -6), Vector2(0, 7), Ink.RED, 3.0, 6)
+	Ink.words(canvas, "x3", Vector2(0, 1), 17, Ink.RED, 2)
+
+
+## A round ink stamp for a ball 50 across from its middle. The ink is patchy, and missing where the ball's edge curls away.
+static func approved_ring(canvas: CanvasItem) -> void:
+	for part in [[0.0, 1.1], [1.25, 2.9], [3.0, 4.35], [4.6, 6.2]]:
+		Brush.arc(canvas, Vector2.ZERO, Vector2(47, 47), part[0], part[1], Ink.RED, 5.5, 4 + int(part[0] * 10))
+	for part in [[0.1, 1.5], [1.7, 3.3], [3.5, 5.1], [5.3, 6.3]]:
+		Brush.arc(canvas, Vector2.ZERO, Vector2(40, 40), part[0], part[1], Color(Ink.RED, 0.8), 2.2, 9 + int(part[0] * 10))
+
+
+## The stamp's lettering, in its box, with flecks where the ink didn't take.
+static func approved_tag(canvas: CanvasItem) -> void:
+	var box := Rect2(-24, -15, 48, 30)
+	canvas.draw_set_transform(Vector2.ZERO, -0.12)
+	canvas.draw_rect(box, Ink.PAPER)
+	for i in 4:
+		var corners := Brush.box(box)
+		Brush.line(canvas, corners[i], corners[(i + 1) % 4], Ink.RED, 4.0, 20 + i)
+	Ink.words(canvas, "x3", Vector2(0, 1), 28, Ink.RED, 4)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 16:
+		Brush.dot(canvas, Vector2(rng.randf_range(-24, 24), rng.randf_range(-15, 15)), rng.randf_range(0.5, 1.2), Ink.PAPER)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func mark_bubble(canvas: CanvasItem) -> void:

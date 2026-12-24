@@ -156,6 +156,13 @@ static func paper_mark(canvas: CanvasItem, center: Vector2, radius: float, speci
 				Ink.picture(canvas, "mark_bubble", center + Vector2.from_angle(TAU * i / 10.0) * (radius + 2), 0.85)
 
 
+## The red ink an approved ball is stamped with: a ring round its rim and an x3 across the bottom, clear of its number.
+static func approved_mark(canvas: CanvasItem, radius: float) -> void:
+	Ink.picture(canvas, "approved_ring", Vector2.ZERO, radius / 50.0)
+	var size := clampf(radius / 40.0, 0.72, 1.2)
+	Ink.picture(canvas, "approved_tag", Vector2(0, radius * 0.6 + 16 * size), size)
+
+
 ## Square teeth around a ball's rim, for the Gear. They turn with the gear. Drawn before the ball.
 static func gear_teeth(canvas: CanvasItem, center: Vector2, radius: float, spin: float) -> void:
 	Ink.picture(canvas, "gear", center, radius / 60.0, spin)

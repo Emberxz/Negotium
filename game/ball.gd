@@ -12,6 +12,8 @@ var blank := false  # A blank 1 (Senior Associate and up): merges like a 1 but s
 var gear := false  # AW's Gear: spins the balls it lands on around itself, then turns into a plain ball.
 var gear_spin := 0.0  # How far the gear has turned, so its teeth turn too.  # A Wild Sticky Note: merges with any number.
 var special := ""  # The special paper it came from, if that paper does something later, like "Receipt".
+var approved := false  # Rubber Stamp: its next merge scores Game.APPROVED_TIMES as much.
+var times := 1  # What the merge that made this ball was multiplied by, on top of the chain.
 var merged := false  # Set once this ball is used in a merge, so it can't merge twice.
 var look := 0  # What the ball looked like when it was last drawn.
 var squash := 0.0  # Drawn this much wider and shorter while it springs back from a merge. Only the drawing.
@@ -52,7 +54,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# Drawn again only when it rolled or changed, since every shape drawn costs a phone's browser new graphics buffers.
-	var now := hash([snappedf(rotation, ROLL_STEP), wild, glitter, blank, gear, gear_spin, squash, special])
+	var now := hash([snappedf(rotation, ROLL_STEP), wild, glitter, blank, gear, gear_spin, squash, special, approved])
 	if now != look or wild:  # A wild ball's stripes keep turning.
 		look = now
 		queue_redraw()
@@ -70,3 +72,5 @@ func _draw() -> void:
 	if blank:
 		Doodle.fade(self, Vector2.ZERO, radius())
 	Doodle.paper_mark(self, Vector2.ZERO, radius(), special)
+	if approved:
+		Doodle.approved_mark(self, radius())

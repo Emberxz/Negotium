@@ -16,10 +16,45 @@ func run_tests() -> void:
 	await physics_frame
 	game.special_papers.assign([item("Rubber Stamp")])
 	var under: Ball = game.spawn_ball(4, Vector2(360, 820))
-	var stamp: Ball = game.spawn_ball(1, Vector2(360, 700))
-	stamp.special = "Rubber Stamp"
+	var stamp: Ball = _stamp(1)
 	await wait_for(func(): return stamp.special == "")
-	check(game.get_balls().any(func(b): return b.number == 8), "Rubber Stamp raises the ball it lands on")
+	check(under.approved and under.number == 4 and game.output == 0, "Rubber Stamp approves the ball it lands on, and scores nothing yet")
+
+	_merge_pair(4, true, false)
+	check(game.output == 24, "an approved ball's merge scores x3")
+	check(not _last().approved, "the new ball isn't approved")
+	game.chain_left = 0.0
+	game.combine(_last(), game.spawn_ball(8, Vector2(400, 800)), 16)
+	check(game.output == 24 + 16, "so the x3 pays once")
+	_merge_pair(4, true, true)
+	check(game.output == 24, "two approved balls are still x3 once")
+	_merge_pair(4, true, false, 3)
+	check(game.output == 8 * 4 * 3, "x3 goes on top of the chain")
+	game.desk_items.assign([item("Calculator")])
+	_merge_pair(4, true, false)
+	check(game.output == 36, "and the Calculator adds half of all of it")
+	game.desk_items.clear()
+
+	game.start_day(0)
+	await physics_frame
+	game.spawn_ball(1, Vector2(360, 820))
+	_stamp(1)
+	await wait_for(func(): return game.output > 0)
+	check(game.output == 6, "a stamp that lands on its own number approves it, then merges with it for x3")
+
+	game.start_day(0)
+	await physics_frame
+	var wild: Ball = game.spawn_ball(4, Vector2(360, 820))
+	wild.wild = true
+	var junk: Ball = game.spawn_ball(1, Vector2(300, 820), Game.SCRAP_SIZE)
+	junk.junk = true
+	junk.freeze = true
+	stamp = _stamp(1)
+	stamp.position = Vector2(300, 760)
+	stamp.freeze = true
+	await physics_frame
+	await physics_frame
+	check(not junk.approved and not wild.approved, "it skips junk and wild balls")
 
 	game.start_day(0)
 	await physics_frame
@@ -38,3 +73,26 @@ func run_tests() -> void:
 	game.use_memo(0)
 	await physics_frame
 	check(ball.linear_velocity.y < -200, "Reorg shakes the bin")
+
+
+func _stamp(number: int) -> Ball:
+	var ball: Ball = game.spawn_ball(number, Vector2(360, 700))
+	ball.special = "Rubber Stamp"
+	return ball
+
+
+## Merges two balls on an empty day, after this many quick merges.
+func _merge_pair(number: int, first: bool, second: bool, chain := 0) -> void:
+	game.start_day(0)
+	game.chain = chain
+	game.chain_left = 2.0 if chain else 0.0
+	var a: Ball = game.spawn_ball(number, Vector2(300, 800))
+	var b: Ball = game.spawn_ball(number, Vector2(340, 800))
+	a.approved = first
+	b.approved = second
+	game.combine(a, b, number * 2)
+
+
+## The ball made last.
+func _last() -> Ball:
+	return game.get_balls()[-1]

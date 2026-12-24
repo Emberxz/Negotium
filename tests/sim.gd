@@ -159,6 +159,10 @@ func _target_x() -> float:
 	var right := game.mouth_right() - 40
 	if randf() >= skill:
 		return randf_range(left, right)
+	if game.paper_special == "Rubber Stamp":
+		var target := _best_to_stamp()
+		if target:
+			return clampf(target.position.x, left, right)
 	var best: Ball = null
 	for ball in game.get_balls():
 		if ball.number == game.paper_number and not ball.junk and (best == null or ball.position.y > best.position.y):
@@ -176,6 +180,17 @@ func _target_x() -> float:
 			lowest_top = top
 			lowest_x = x
 	return lowest_x
+
+
+## The biggest ball that's likely to merge soon: its twin or half its number is in the bin too.
+func _best_to_stamp() -> Ball:
+	var best: Ball = null
+	var balls := game.get_balls().filter(func(ball): return not ball.junk and not ball.gear and not ball.wild and not ball.approved)
+	for ball in balls:
+		var soon := balls.any(func(other): return other != ball and other.number in [ball.number, ball.number / 2])
+		if soon and (best == null or ball.number > best.number):
+			best = ball
+	return best
 
 
 ## The swipe speed that aims a throw at this x. A throw aims at the throw spot plus the swipe speed times AIM_SCALE.

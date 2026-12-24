@@ -523,7 +523,7 @@ Why: scoring far past the quota had no reward before. Clips give you a reason to
 | Piggy Bank | Desk item | Paper clips every day |
 | Penny Jar | Desk item | Synergy for each paper clip you've saved, up to 30 |
 | Receipt | Special paper | Gives paper clips when it merges |
-| Rubber Stamp | Special paper | The ball it lands on goes up a step |
+| Rubber Stamp | Special paper | Stamps the ball it lands on "approved". That ball's next merge scores x3, once |
 | Bubble Wrap | Special paper | Pops when it lands and pushes balls away once |
 | Reorg | Memo | Shakes up the bin once |
 | Promotion Letter | Memo | Doubles a ball you tap |

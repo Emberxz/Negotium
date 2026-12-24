@@ -1,13 +1,13 @@
 extends Item
-## Special paper: the first ball it bumps into goes up a step. See Game.promote.
+## Special paper: the first ball it bumps into is stamped "approved", and that ball's next merge scores x3. See Ball.approved.
 
-const REACH := 4.0  # How close counts as landing on a ball.
+const REACH := 4.0  # How close counts as landing on a ball. Further than a merge needs, so it stamps a twin before joining it.
 
 
 func _init() -> void:
 	title = "Rubber Stamp"
 	kind = "Special paper"
-	about = "One paper a day: the ball it lands on goes up a step"
+	about = "One paper a day: the ball it lands on scores x3 on its next merge"
 
 
 func on_physics(game: Game, _delta: float) -> void:
@@ -15,11 +15,10 @@ func on_physics(game: Game, _delta: float) -> void:
 		if stamp.special != title:
 			continue
 		for ball in game.get_balls():
-			# A matching number is left alone, since those two are about to merge anyway.
 			if ball != stamp and not ball.junk and not ball.gear and not ball.merged and not ball.wild \
-					and ball.number != stamp.number and game.touching(stamp, ball, REACH):
-				game._add_effect("stamped!", ball.position, Doodle.RED_PEN)
-				game.promote(ball)
+					and not ball.approved and game.touching(stamp, ball, REACH):
+				game._add_effect("approved!", ball.position, Doodle.RED_PEN)
+				ball.approved = true
 				stamp.special = ""
 				break
 		# Came to rest without touching anything: the ink has dried.

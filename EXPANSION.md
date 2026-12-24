@@ -161,7 +161,7 @@ These are safe to take on their own.
 - The numbers were set with the balancing bot, which aims well but never plans ahead. Quotas may need another pass after you play.
 - With 6 desk items the names on the shelf are too small to read on a phone. Tapping an item still shows its card.
 - A Paper Airplane says it can't miss, but the lid in a Mandatory Meeting still stops it.
-- Balls that go up a step from a Rubber Stamp or Promotion Letter don't count as merges, so they don't set off Trophy or finish a "Make a 16" side project. Kim's bet does count them.
+- A ball doubled by a Promotion Letter doesn't count as a merge, so it doesn't set off Trophy or finish a "Make a 16" side project. Kim's bet does count it.
 - A second Deadline Extension on the same day is wasted.
 - On an Overtime Friday the second boss name can touch the yellow score highlight.
 - The daily assignment gives everyone the same papers and bosses, but how balls bounce can still differ from phone to phone.
