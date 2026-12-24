@@ -242,7 +242,8 @@ static func _banker_back(canvas: CanvasItem) -> void:
 	var far_left := Vector2(182, 370)
 	var far_right := Vector2(618, 370)
 	var far_foot := Vector2(560, 832)
-	var foot := floor_point(1.0)
+	var foot := Vector2(wall(1, BASE), BASE)
+	var near_foot := Vector2(wall(-1, BASE), BASE)
 
 	var inside := PackedVector2Array([far_left, far_right, right, left])
 	_paper(canvas, inside, 0.7, 11)
@@ -251,8 +252,7 @@ static func _banker_back(canvas: CanvasItem) -> void:
 	Brush.hatch(canvas, end, 0.9, 3.8, Color(Ink.BLUE, 0.8), 1.4, 13)
 	Brush.line(canvas, far_left, Vector2(far_left.x, RIM), Ink.DARK, 2.6, 14)
 
-	var face := _face()
-	_paper(canvas, face, 0.9, 15)
+	_paper(canvas, PackedVector2Array([left, right, foot, near_foot]), 0.9, 15)
 	Brush.hatch(canvas, strip(0.0, 0.1, 0.05), 0.75, 5.0, Color(Ink.BLUE, 0.45), 1.25, 16, "pen", 0.5)
 
 	var end_side := PackedVector2Array([right, far_right, far_foot, foot])
@@ -282,10 +282,9 @@ static func _banker_back(canvas: CanvasItem) -> void:
 	_edge(canvas, right, far_right, 33, 4.6)
 	_edge(canvas, far_right, far_foot, 34)
 	_edge(canvas, foot, far_foot, 35, 4.6)
-	_edge(canvas, left, floor_point(0.0), 36)
+	_edge(canvas, left, near_foot, 36)
 	_edge(canvas, right, foot, 37)
-	Brush.arc(canvas, Vector2(360, Game.BIN_BOTTOM), Vector2(160, Game.FLOOR_DIP), 0, PI, Ink.DARK, HEAVY, 38)
-	Brush.arc(canvas, Vector2(360, Game.BIN_BOTTOM - 8), Vector2(158, Game.FLOOR_DIP), 0.08, PI - 0.08, Color(Ink.BLUE, 0.7), 1.8, 39)
+	_edge(canvas, near_foot, foot, 38)
 
 
 static func _banker_front(canvas: CanvasItem) -> void:
