@@ -14,12 +14,14 @@ func _init() -> void:
 func on_physics(game: Game, _delta: float) -> void:
 	var balls := game.get_balls()
 	for i in balls.size():
+		var a: Ball = balls[i]
 		for j in range(i + 1, balls.size()):
-			var a: Ball = balls[i]
 			var b: Ball = balls[j]
+			if a.number != b.number:
+				continue
 			var between := b.position - a.position
 			# Only pairs that can merge, or the others would push at each other all day.
-			if a.number == b.number and game.can_merge(a, b) and between.length() < RANGE:
+			if game.can_merge(a, b) and between.length() < RANGE:
 				a.sleeping = false
 				b.sleeping = false
 				a.apply_central_force(between.normalized() * PULL * a.mass)

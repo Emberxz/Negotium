@@ -1096,10 +1096,11 @@ func _place_sides() -> void:
 func _merge_touching_twins() -> void:
 	var balls := get_balls()
 	for i in balls.size():
+		var a: Ball = balls[i]
 		for j in range(i + 1, balls.size()):
-			var a: Ball = balls[i]
 			var b: Ball = balls[j]
-			if can_merge(a, b) and touching(a, b):
+			# The numbers first, since a full bin has about a thousand pairs and few of them match.
+			if (a.number == b.number or a.wild or b.wild) and can_merge(a, b) and touching(a, b):
 				_merge(a, b)
 
 
