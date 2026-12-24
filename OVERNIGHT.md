@@ -2,21 +2,21 @@
 
 Everything here is on the branch `overnight-unlocks`. Nothing has been pushed or put live. The pictures are in `test_screenshots/overnight/`, with a one minute clip, `gameplay.mp4`.
 
+After you looked at it I made four changes: box 3 is the Archive box, the cat is gone, the locked contracts show from the start, and the drawer shows ??? until the mail is opened. The pictures of those start with `final_`. The clip and pictures 03, 11, 12, 14, 19 and 20 are from before that.
+
 Ratings are my own opinion of how much each idea adds, out of 10.
 
 ## For you to decide
 
 1. Take all of it, or only parts. The table under "Taking only parts" says what goes together.
-2. Which box you like. `box_1` is in. Swapping to another takes a minute.
-3. Whether the cat is right for the hallway's empty spot. You saw a coffee pot, a cat and a vine earlier and hadn't picked one.
-4. Whether you want the contracts to change the game this much. Play Freelance and Hot Desk before you decide.
+2. Whether you want the contracts to change the game this much. Play Freelance and Hot Desk before you decide.
 
 ## What's new
 
 ### Items you unlock
 Commits: `942c6cb`, `40212d9`, `1bad030`, `46696a6`. Rating: 9. Pictures 01 to 10 and 17.
 
-There are 14 new items, and each one comes from an award. After the day an old office envelope drops onto the page with everyone's name crossed off but yours. Tap it and the item comes out, usually straight into that day's drawer. The first one comes after the second day of a run, then every other night at most.
+There are 14 new items, and each one comes from an award. After the day an old office envelope drops onto the page with everyone's name crossed off but yours. Tap it and the item comes out, usually straight into that day's drawer. Its place in the drawer shows ??? from the moment the drawer opens, and nothing in there can be taken until you've opened the envelope (`b838bc3`, pictures `final_drawer_before` and `final_drawer_after`). The first one comes after the second day of a run, then every other night at most.
 
 | Item | What it does | How you get it |
 |---|---|---|
@@ -38,29 +38,26 @@ Locked items are grey outlines in the Hall of fame. Tapping one shows its goal a
 Nobody loses anything. All 53 items and upgrades from the live game are still free for everyone. I tested saves in the live format: none at all, only settings, only a title, and a full one. Awards someone already has bring their items too, one envelope at a time. The daily assignment uses every item for everyone.
 
 ### The box
-Commits: `0fc4d48`, `471c12a`, `21b4a3c`. Rating: 7. Pictures `box_1` to `box_4`, each in play and in the picker, and 19.
+Commits: `0fc4d48`, `471c12a`, `21b4a3c`, `b2e1f56`. Rating: 7. Pictures `final_box` and `final_box_lid`.
 
-1. A records box with a hand hole and a taped label. This one is in.
-2. A reused box, "Q3 FILES" and "PARTY HATS" crossed out, "MISC." written over them.
-3. An open box with flaps, "THIS WAY UP" and "FRAGILE".
-4. A see-through sketch with measurements.
-
-To swap, change `BOX_STYLE` in `tools/draw_bins.gd` to `"reused"`, `"flaps"` or `"sketch"`, run `tools/bake_ink.gd -- bins sheet`, then import. The Mandatory Meeting boss closes the box with its own cardboard lid. I tried boxes 2 to 4 with that lid and with Bigger Bin, and all of them work, so any is safe to pick.
+You picked box 3, the open one with flaps, "THIS WAY UP" and "FRAGILE". It's the Archive box now, and the drawings of the other three are deleted. The Mandatory Meeting boss closes it with its own cardboard lid. It works with Bigger Bin too.
 
 ### Contracts
-Commits: `4af79f0`, `4b63e91`. Rating: 9. Pictures 11 to 13.
+Commits: `4af79f0`, `4b63e91`, `4e62405`. Rating: 9. Pictures 13 and `final_contracts_new_player`.
 
-Four other ways to play a whole run, picked from a note beside Clock in. You unlock them with awards too.
+Four other ways to play a whole run, picked from a note beside Clock in. All four are locked for a new player, and each takes an award. Only Full Time, the normal game, is free.
 
-- Part Time: 3 fewer papers a day, x1.75 Synergy.
-- Double Shift: a boss every Wednesday too, and every boss gives an upgrade. Quotas +10%.
-- Freelance: no drawer. The supply closet opens every night.
-- Hot Desk: you start with 3 random items, and every Monday they turn into others.
+- Part Time: 3 fewer papers a day, x1.75 Synergy. Beat a Friday boss.
+- Double Shift: a boss every Wednesday too, and every boss gives an upgrade. Quotas +10%. Survive the month.
+- Freelance: no drawer. The supply closet opens every night. Fill every slot on your desk.
+- Hot Desk: you start with 3 random items, and every Monday they turn into others. Beat a boss with nothing on your desk.
+
+The note is there from the first run, so the locked cards and their goals can be seen. An unlocked card names the award that earned it. There's no progress bar on the locked ones, because all four goals happen in one go and the game has nothing to count.
 
 ### Hallway keepsakes
-Commit: `db1dae5`. Rating: 7. Pictures 14 and 20.
+Commits: `db1dae5`, `da6a9ca`. Rating: 7. Picture `final_hallway`.
 
-The awards that had no prize now put something in the hallway: an office cat, a mouse, a paper crane, a paper planet and a team photo of the bosses. The cat and the mouse answer when you tap them.
+Four awards that had no prize now put something in the hallway: a mouse, a paper crane, a paper planet and a team photo of the bosses. The mouse answers when you tap it. The cat and its sayings are gone, and its spot on the floor is empty. Its award, Spotless, is still there without a prize.
 
 ### An ending for the CEO
 Commit: `6955b4c`. Rating: 6. Pictures 15 and 16.
@@ -77,7 +74,7 @@ Commit: `30b4291`. Rating: 5.
 
 Chains of small balls now buzz lightly, a bit more with each step. Settings has a line about silent mode for people who hear nothing.
 
-Tips at the bottom of the page used to run over the corner labels, and now they fit between them (`af2d999`, picture 21). In long Overtime runs the "Week 26 Wed is waiting" line in the hallway shrinks to stay clear of the bin and the cat (`44bdac4`).
+Tips at the bottom of the page used to run over the corner labels, and now they fit between them (`af2d999`, picture 21). In long Overtime runs the "Week 26 Wed is waiting" line in the hallway shrinks to stay clear of the bin (`44bdac4`).
 
 ## A new player's first two runs
 
@@ -88,7 +85,7 @@ I had a bot with imperfect aim play two runs from an empty save, four times over
 - Rubber Band Ball had no limit. In long runs it reached +8 Synergy, so it now stops at +2.
 - Sick Note can't be farmed. A skipped day scores nothing, so it pays no clips and earns no awards, and you lose that night's drawer. It did count as a day without a miss for the side project, which I fixed.
 - Goldfish picks its mood a day ahead and is the same for everyone in the daily. Closing the app doesn't change it.
-- The box's bottom edge was curved like a round bin. It's straight now. The floor the balls feel is the same.
+- Box 1's bottom edge was curved like a round bin, so I made it straight. Box 3 has the curved bottom you saw in its picture. The floor the balls feel is the same in every bin.
 
 ## Balance
 
@@ -119,7 +116,7 @@ I first thought Lucky Dice and Long Lunch were weak. So I gave the bot one item 
 
 Overtime can go further than before. Three of 120 bot runs reached weeks 14 to 26, with a few days thousands of times over the quota. The longest of 80 runs on the live version ended in week 14. All of them still lost in the end, so I left it alone.
 
-The fuzzer, which taps and throws at random, played 24 runs of 80 days on every title and contract and found nothing.
+The fuzzer, which taps and throws at random, played 24 runs of 80 days on every title and contract and found nothing. After the last four changes it played 60 more with the mail switched on, closing and reopening the app on mail nights. It found nothing there either, and no ??? was ever left behind.
 
 ## Speed
 
@@ -144,11 +141,12 @@ I tried each revert, but didn't run the tests on what was left, so run `tests/ru
 | Event choices | `bcab2b9` |
 | Buzz and silent mode line | `30b4291` |
 | CEO ending | `6955b4c` |
-| The slower mail | `46696a6` |
-| Mail waiting for the party | `46696a6`, `40212d9` |
-| Keepsakes, with the ending | `6955b4c`, `46696a6`, `40212d9`, `db1dae5` |
-| Contracts, with all of the above | `6955b4c`, `46696a6`, `40212d9`, `db1dae5`, `4b63e91`, `4af79f0` |
-| The new box | `21b4a3c`, `471c12a`, `0fc4d48` |
+| The ??? in the drawer | `b838bc3` |
+| The slower mail | `b838bc3`, `46696a6` |
+| Mail waiting for the party | `b838bc3`, `46696a6`, `40212d9` |
+| Keepsakes, with the ending | `b838bc3`, `da6a9ca`, `6955b4c`, `46696a6`, `40212d9`, `db1dae5` |
+| Contracts, with all of the above | `b838bc3`, `4e62405`, `da6a9ca`, `6955b4c`, `46696a6`, `40212d9`, `db1dae5`, `4b63e91`, `4af79f0` |
+| The new box | `b2e1f56`, `21b4a3c`, `471c12a`, `0fc4d48` |
 
 For the ending, keepsakes, contracts and box, the only conflict is the shared picture sheet, `game/art/ink.png` and `game/ink_map.gd`. Keep either side, then run `tools/bake_ink.gd -- sheet`.
 

@@ -575,13 +575,14 @@ Both choices do something. In the first version 9 of the 11 second choices only 
 
 24 awards take over the Secrets tab in the Hall of fame. Four stay hidden until earned, with a hint. They unlock four new looks for the bin: wicker basket, ribbed can, archive box and golden mesh. The bins change nothing about play, so the looks never make the game easier.
 
-The archive box used to be the same round bin in brown. It's now a cardboard records box with a corner, a shaded side, a hand hole and a taped label. Three other drawings are still in `tools/draw_bins.gd`: change `BOX_STYLE` and bake again to swap.
+The archive box used to be the same round bin in brown. It's now an open moving box with its flaps out, "THIS WAY UP" and a red "FRAGILE" stamp. The user picked it from four drawings. The others were a records box with a taped label, a reused box with crossed out labels and a see-through sketch, and they're deleted.
 
 ### Things to unlock
 
-Every award brings something. Most bring one of 14 new items, four bring a contract, and the rest bring something for the hallway.
+Almost every award brings something. Most bring one of 14 new items, four bring a contract, and five bring something for the hallway. Spotless brings nothing.
 
 - An award puts its prize in the inter-office mail. After the day, an old envelope drops onto the page with everyone's name crossed off but yours. You tap it open, and if the item fits, it's in that same day's drawer.
+- An item that will be in the drawer has its place there from the start, as a card that says ???. Opening the envelope fills it in. Before, the item replaced an offer you had already seen, which looked like losing one. Until the envelope is open you can't take anything, skip or re-roll.
 - An envelope comes every other night at most, and never on the first night of a run. New players earn awards quickly, and in testing they had an envelope almost every night of week 1. The others wait their turn, and the end of a run always brings one.
 - In the Hall of fame a locked item is a grey outline. Tap it to see how to get it and how far along you are. Secret ones only give a hint. The report after a lost run suggests the next one to aim for.
 - The daily assignment uses every item for everyone, unlocked or not, so nobody has an edge.
@@ -590,7 +591,7 @@ Why only new things are locked: people already play the live game. We could have
 
 ### Contracts
 
-A contract changes how a whole run works. Once you have one, a note beside Clock in lets you pick. A red check marks the ones you've survived a month on.
+A contract changes how a whole run works. A note beside Clock in opens the list. A new player only has Full Time. The other four show a padlock and how to unlock them, and once earned they name their award. The note used to stay hidden until you had one, so nobody could see the goals. A red check marks the ones you've survived a month on.
 
 | Contract | What changes | How to get it |
 |---|---|---|
@@ -604,13 +605,13 @@ Why: job titles make the game harder, but every run still played the same way. M
 
 ### The hallway fills up
 
-Six awards put something in the hallway: an office cat, a mouse, a paper crane, a paper planet, a team photo of the bosses and a chandelier. They do nothing in a run. The cat and the mouse answer when you tap them. The cat also fills the empty spot the stick figure left.
+Five awards put something in the hallway: a mouse, a paper crane, a paper planet, a team photo of the bosses and a chandelier. They do nothing in a run. The mouse answers when you tap it. There was an office cat too, but the user didn't want it, so the floor by the door is empty.
 
 Surviving a month as CEO now has its own ending, "The company is yours!", and brings the chandelier.
 
 ### Look and feel
 
-- The stick figure coworker from section 5 was built, then taken out because the user didn't like it. An office cat you can earn took its place in the hallway. Red pen around the rim warns when the bin is nearly full.
+- The stick figure coworker from section 5 was built, then taken out because the user didn't like it. Red pen around the rim warns when the bin is nearly full.
 - Merges squash and throw off scraps, balls land with a puff, and meeting the quota stamps the page.
 - Balls of 128 and up get their own foil looks. Plain gold is still only for Glitter Paper.
 - The chain counter is an old, scuffed sticker in the left margin with a peeling corner, and a bar for the time left at the bottom of it. It grows and changes color as the chain climbs, and a chain of 5 or more says what it was worth.
