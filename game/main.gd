@@ -42,6 +42,7 @@ const POP_STEP := 0.25  # Seconds between each part of a count-up.
 const POP_SPOTS := 3  # A 4th part reuses the 1st spot.
 const POP_RISE := 50.0  # How far above the ball the 1st spot is.
 const POP_GAP := 36.0  # Space between spots.
+const POP_CEILING := 530.0  # Count-ups don't pile up past here, so they stay clear of "New best" and CHAIN.
 const SAME_MOMENT_SPOT := 80.0  # Points scored this close together in the same frame join one count-up.
 const DOT_SCORE := 0.1  # A tiny dot scores a tenth of its number, rounded up.
 const GLITTER_BONUS := 0.5  # Synergy for the rest of the day when a Glitter Paper ball merges.
@@ -1451,10 +1452,13 @@ func _draw_score() -> void:
 	Ink.hatch(self, Rect2(SCORE_BAR.position, Vector2(SCORE_BAR.size.x * share, SCORE_BAR.size.y)), Ink.BLUE, "cross")
 	Ink.box(self, SCORE_BAR, Ink.DARK, 2.8, 80)
 	# The big "231 / 285" itself is drawn by Juice, which bumps it when it grows.
+	var parts := [[RunReport.short(output), 28, Ink.BLUE, 2, 8], ["output", 22, Ink.BLUE, 0, 16], ["x", 24, Ink.BLUE, 1, 16],
+			[String.num(synergy(), 2), 28, Ink.RED, 2, 8], ["synergy", 22, Ink.RED, 0, 0]]
+	var wide: float = parts.reduce(func(sum, part): return sum + Ink.width(part[0], part[1]) + part[4], 0.0)
+	var fit := minf(1.0, SCORE_BAR.size.x / wide)  # Big scores write smaller, so they stay clear of the boss's name.
 	var x := SCORE_BAR.position.x + 2
-	for part in [[RunReport.short(output), 28, Ink.BLUE, 2, 8], ["output", 22, Ink.BLUE, 0, 16], ["x", 24, Ink.BLUE, 1, 16],
-			[String.num(synergy(), 2), 28, Ink.RED, 2, 8], ["synergy", 22, Ink.RED, 0, 0]]:
-		x += Ink.write(self, part[0], Vector2(x, 150), part[1], part[2], part[3]) + part[4]
+	for part in parts:
+		x += Ink.write(self, part[0], Vector2(x, 150), int(part[1] * fit), part[2], part[3]) + part[4] * fit
 	Closet.draw_count(self, CLIPS_SPOT, clips)
 
 	# This week's boss, in red pen in the top right, so you can plan for Friday all week.
@@ -1689,13 +1693,18 @@ func _tally_box(tally: Dictionary) -> Rect2:
 
 
 ## Lifts a newer count-up over any older one it would print on. It never drops back, so numbers don't jump.
+## With no room left above, the older one goes instead. The score already has its points.
 func _space_out_tallies() -> void:
-	for i in tallies.size():
-		for older in tallies.slice(0, i):
-			var box := _tally_box(tallies[i])
+	for newer in tallies.duplicate():
+		for older in tallies.slice(0, tallies.find(newer)):
+			var box := _tally_box(newer)
 			var below := _tally_box(older)
 			if box.intersects(below):
-				tallies[i].lift += box.end.y - below.position.y
+				var lift := box.end.y - below.position.y
+				if box.position.y - lift < POP_CEILING:
+					tallies.erase(older)
+				else:
+					newer.lift += lift
 
 
 ## A point along the paper's curved path: 0 is your hand, 1 is where it ends.

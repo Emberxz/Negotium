@@ -19,3 +19,8 @@ func run_tests() -> void:
 	var boxes := game.tallies.map(game._tally_box)
 	check(not boxes[1].intersects(boxes[0]) and not boxes[2].intersects(boxes[0]) and not boxes[2].intersects(boxes[1]),
 			"merges that land together keep their points apart")
+
+	for i in 12:
+		game.tallies.append({spot = Vector2(300, 700), parts = [40, 16], frame = 0, seconds = 0.0, lift = 0.0})
+	game._space_out_tallies()
+	check(game.tallies.all(func(tally): return game._tally_box(tally).position.y >= Game.POP_CEILING), "and a long chain's points stop short of its banner")
