@@ -585,6 +585,18 @@ Why: the drawer is always a gift. An event is the one moment in the week with a 
 - The end of a run shows a report with your best day, longest chain, biggest ball and build.
 - First-time tips explain throwing, merging, chains and clocking out, one at a time, once each.
 
+### The notepad look
+
+Proposed on the `claude/notepad-look` branch, which starts from the expansion branch. The user picked ballpoint hatching from three mockups in December 2026, after turning down a cut paper version as "way too much".
+
+- The game looks like someone bored at work drew it on their notepad. Every mark has to be possible with a pen, a pencil or something else on an office desk.
+- Shading is hatching, and color is highlighter or colored pen. There are no painted rooms or shiny balls.
+- The bin and the balls have the heaviest outlines, and the mesh behind them is pale, so the numbers read at once.
+- Each ball keeps its highlighter color, and the gold title stays as it is.
+- Drawings are made in code once and saved as pictures, which made the web version faster. A new item needs a drawing in `tools/` and a run of `tools/bake_ink.gd`.
+
+`VISUALS.md` has the full rules, the speed numbers and the before and after for each screen.
+
 ### Side projects
 
 Every Monday a small note by the bin gives you one optional goal for the week, like "Make a 16" or "Clock out early twice". Finishing it pays 4 to 8 paper clips. Failing costs nothing. The harder goals start in week 3, and a goal only turns up if you can do it.
