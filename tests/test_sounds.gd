@@ -25,3 +25,5 @@ func run_tests() -> void:
 	check(Sounds.chain_pitch(2) > 1.0 and Sounds.chain_pitch(6) == 2.0, "the pop climbs with the chain")
 	var tune: AudioStreamWAV = sounds.music.stream
 	check(tune.loop_mode == AudioStreamWAV.LOOP_FORWARD and tune.loop_end == 682752, "the music loops on its last sample")
+	check(Sounds.merge_buzz(2, 1) == 0 and Sounds.merge_buzz(16, 1) == Sounds.MERGE_BUZZ, "a lone merge only buzzes from 16 up")
+	check(Sounds.merge_buzz(2, 3) > Sounds.merge_buzz(2, 2) and Sounds.merge_buzz(2, 50) == Sounds.MERGE_BUZZ, "a chain's buzz grows with it, up to the same strength")

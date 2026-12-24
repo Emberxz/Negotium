@@ -351,6 +351,8 @@ func _draw_settings() -> void:
 			Ink.swipe(self, said - Vector2(38, 0), said + Vector2(38, -1), Ink.GREEN, 38, i)
 		Ink.words(self, "on" if on else "off", said, 34, Ink.DARK if on else Ink.GRAPHITE, 2 if on else 0)
 
+	Ink.words(self, "No sound? Check your phone's silent mode", Vector2(360, _switch_row(0).end.y + 14), 24, Ink.BLUE)
+
 	# The fire alarm resets your save.
 	Ink.picture(self, "fire_alarm", FIRE_ALARM.get_center(), 1.1)
 	Ink.words(self, "erases your save", Vector2(FIRE_ALARM.get_center().x, FIRE_ALARM.end.y + 36), 25, Ink.RED, 1)

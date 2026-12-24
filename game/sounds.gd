@@ -12,6 +12,7 @@ const CHAIN_NOTES := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]  # Semitones up a f
 const THUMP_NUMBER := 32  # Merges this big also thud.
 const BUZZ_NUMBER := 16  # Merges this big buzz the phone.
 const MERGE_BUZZ := 18  # Milliseconds.
+const CHAIN_BUZZ := 4  # A smaller merge buzzes this much for every step of its chain, from the 2nd on, up to MERGE_BUZZ.
 const STAMP_BUZZ := 35
 
 static var instance: Sounds
@@ -109,6 +110,13 @@ static func chain_pitch(chain: int) -> float:
 	return pow(2.0, CHAIN_NOTES[clampi(chain - 1, 0, CHAIN_NOTES.size() - 1)] / 12.0)
 
 
+## How long a merge buzzes, in milliseconds. A lone small one doesn't.
+static func merge_buzz(number: int, chain: int) -> int:
+	if number >= BUZZ_NUMBER:
+		return MERGE_BUZZ
+	return mini(chain * CHAIN_BUZZ, MERGE_BUZZ) if chain >= 2 else 0
+
+
 func _on_happened(what: String, info: Dictionary, game: Game) -> void:
 	match what:
 		"throw": play("whoosh")
@@ -118,8 +126,8 @@ func _on_happened(what: String, info: Dictionary, game: Game) -> void:
 			play("pop", chain_pitch(info.chain))
 			if info.ball.number >= THUMP_NUMBER:
 				play("thump")
-			if info.ball.number >= BUZZ_NUMBER:
-				buzz(MERGE_BUZZ)
+			if merge_buzz(info.ball.number, info.chain) > 0:
+				buzz(merge_buzz(info.ball.number, info.chain))
 		"quota_reached":
 			play("stamp")
 			buzz(STAMP_BUZZ)
