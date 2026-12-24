@@ -165,6 +165,7 @@ func _items() -> void:
 	check(game.merge_points(ball) == 16, "and doubles merges once the third-last paper is thrown")
 
 	_day(["Gold Watch"], 4)
+	game.boss = item("IT Outage")  # Hiring Freeze would switch the watch off.
 	check(game.synergy() == 2.0, "the Gold Watch doubles Synergy on a boss day")
 	_day(["Gold Watch"])
 	check(game.synergy() == 1.0, "and does nothing on others")
@@ -178,7 +179,7 @@ func _items() -> void:
 	_day(["Vending Machine"])
 	game.clips = 50
 	game.closet.open()
-	game.closet.buy(0)
+	game.closet.buy(4)  # An office upgrade, which adds no Synergy of its own.
 	check(game.stats.bought == 1 and is_equal_approx(game.synergy(), 1.25), "the Vending Machine counts what you buy")
 	game.closet.visible = false
 
