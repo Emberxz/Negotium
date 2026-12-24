@@ -1336,7 +1336,7 @@ func _tap_title_picker(spot: Vector2) -> void:
 		giving_up = wanted  # A new run would replace it.
 	elif wanted != "":
 		_start_picked(wanted)
-	elif ContractPicker.NOTE.has_point(spot) and ContractPicker.offered():
+	elif ContractPicker.NOTE.has_point(spot):
 		contract_picker.open()
 
 
@@ -1937,8 +1937,7 @@ func _draw_title_picker() -> void:
 	if picked_title > 0:
 		Ink.words(overlay, "plus every rule below it", Vector2(360, below + 72), 24, Ink.BLUE)
 	Ink.button(overlay, CLOCK_IN, "Clock in", 42, Ink.GREEN, 4)
-	if ContractPicker.offered():
-		ContractPicker.draw_note(overlay, picked_contract)
+	ContractPicker.draw_note(overlay, picked_contract)
 	var heading := "Daily assignment"
 	var record := Daily.summary()
 	var done := Daily.used() and Daily.waiting() == ""

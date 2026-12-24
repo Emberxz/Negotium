@@ -1,7 +1,7 @@
 class_name ContractPicker
 extends Node2D
 ## The contracts you can start a run on, one card each, opened from the note on the job postings. Locked ones say how
-## to earn them, and one you've survived a month on gets a red check.
+## to earn them, open ones which award they came from, and one you've survived a month on gets a red check.
 
 const WON := "won:"  # Before a contract's title in the save's list of finds, once you've won on it.
 const NOTE := Rect2(514, 1062, 178, 110)  # On the job postings, beside Clock in.
@@ -17,11 +17,6 @@ func _init(owner_game: Game) -> void:
 	game = owner_game
 	z_index = 2
 	visible = false
-
-
-## The note only turns up once there's something to pick.
-static func offered() -> bool:
-	return Catalog.available(Catalog.CONTRACTS).size() > 1
 
 
 ## A fresh copy of the contract with this title, or Full Time if it isn't one you have.
@@ -88,17 +83,19 @@ func _draw() -> void:
 		var room := card.size.x - 192
 		var name := contract.title if open else "???"
 		if picked:
-			Ink.swipe(self, left + Vector2(-8, 42), left + Vector2(Ink.width(name, 42) + 12, 40), Ink.YELLOW, 48, i)
-		Ink.write(self, name, left + Vector2(0, 56), 42, Ink.DARK if open else Ink.GRAPHITE, 4 if open else 0)
+			Ink.swipe(self, left + Vector2(-8, 36), left + Vector2(Ink.width(name, 42) + 12, 34), Ink.YELLOW, 48, i)
+		Ink.write(self, name, left + Vector2(0, 50), 42, Ink.DARK if open else Ink.GRAPHITE, 4 if open else 0)
+		var award := Awards.named(contract.goal)  # Empty for Full Time, which everyone has.
 		var words := contract.about
 		if open:
 			ItemArt.draw(self, contract.kind, contract.title, card.position + Vector2(86, 92), 128, i)
 			if WON + contract.title in have:
 				Doodle.check_mark(self, Vector2(card.end.x - 38, card.position.y + 38), 0.8)
+			if not award.is_empty():
+				Ink.write(self, "earned with: %s" % award.name, left + Vector2(0, 78), 23, Ink.RED, 1)
 		else:
 			Doodle.padlock(self, card.position + Vector2(86, 92), 1.2)
-			var award := Awards.named(contract.goal)
 			words = "It's in the mail. Finish a day at work." if Awards.PREFIX + award.id in have else "To unlock: " + award.about
 		var lines := Ink.wrapped(words, room, 27)
 		for line in lines.size():
-			Ink.write(self, lines[line], left + Vector2(0, 94 + line * 31), 27, Ink.DARK if open else Ink.GRAPHITE, 1 if open else 0)
+			Ink.write(self, lines[line], left + Vector2(0, 111 + line * 29), 27, Ink.DARK if open else Ink.GRAPHITE, 1 if open else 0)

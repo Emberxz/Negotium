@@ -20,15 +20,30 @@ func _on(contract: String, day := 0) -> void:
 
 
 func _picking() -> void:
-	check(game.on_contract("Full Time") and not ContractPicker.offered(), "a new player just has the usual job")
-	check(ContractPicker.named("Double Shift").title == "Full Time", "you can't start on a contract you haven't unlocked")
+	var have := Catalog.available(Catalog.CONTRACTS).map(func(each): return each.title)
+	check(game.on_contract("Full Time") and have == ["Full Time"] and Catalog.CONTRACTS.size() == 5, "a new player has the usual job, and the other four are locked")
 	var picker := game.contract_picker
-	picker.open()
-	picker.tap(picker._card(1).get_center())
-	check(picker.visible and game.picked_contract == "Full Time", "a locked card does nothing")
+	game.picking_title = true
+	game._tap_title_picker(ContractPicker.NOTE.get_center())
+	check(picker.visible, "the note is there from the start, so the goals can be read")
+	for i in range(1, Catalog.CONTRACTS.size()):
+		var locked: Item = Catalog.CONTRACTS[i].new()
+		check(not Awards.named(locked.goal).is_empty(), "%s takes an award" % locked.title)
+		picker.tap(picker._card(i).get_center())
+		check(picker.visible and game.picked_contract == "Full Time", "tapping it while it's locked does nothing")
+		game.picked_contract = locked.title  # As if a save asked for it.
+		game._start_picked("title")
+		check(game.on_contract("Full Time"), "and a run can't start on it")
+		Collection.unlock(Awards.PREFIX + locked.goal)
+		check(ContractPicker.named(locked.title).title == "Full Time", "not even with the award, until its envelope is opened")
+		game.picked_contract = "Full Time"
+	picker.tap(ContractPicker.BACK.get_center())
+	game.picking_title = true
+	game._tap_title_picker(Game.CLOCK_IN.get_center())
+	check(not game.picking_title and game.on_contract("Full Time"), "Clock in works without ever picking one")
 	for each in Catalog.prizes():
 		Collection.unlock(Collection.ITEM + each.title)
-	check(ContractPicker.offered(), "the note shows up once there's a choice")
+	picker.open()
 	picker.tap(picker._card(1).get_center())
 	check(not picker.visible and game.picked_contract == "Part Time", "an unlocked one is picked")
 	check(game.on_contract("Full Time"), "and only the next run is on it")
