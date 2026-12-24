@@ -56,7 +56,6 @@ func _sheet() -> void:
 			await _add("ball_creases_%s%d" % [size, seed], scale, BALLS.creases.bind(radius, seed))
 		await _add("ball_scribble_%s" % size, scale, BALLS.scribble.bind(radius, 1))
 		await _add("ball_shade_%s" % size, scale, BALLS.shade.bind(radius))
-	await _add("dab", 1.6, BALLS.dab)
 	await _add("wedge", 1.4, BALLS.wedge)
 	await _add("gear", 1.4, BALLS.gear)
 	for label in PROP_NAMES:

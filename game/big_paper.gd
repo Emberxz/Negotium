@@ -1,18 +1,24 @@
 class_name BigPaper
 ## What makes a 128 and up look special, since the highlighters run out: they're scribbled in with pencil, then green,
-## blue, red and black pen, with the number on a dab of correction fluid. Each size also gets a prize of its own.
+## blue, red and black pen round the edge, over a pale highlighter that leaves the number easy to read. Each size also gets a prize of its own.
 
 const FROM := 128
 const SCRIBBLES := {128: Color("5a5b62"), 256: Color("1f8a4c"), 512: Color("2347b0"), 1024: Color("d2352b"), 2048: Color("23232b")}
+const MIDDLES := {128: Color("c2c5d3"), 256: Color("9fdcae"), 512: Color("a9bdf7"), 1024: Color("ffa79c"), 2048: Color("f2d9a0")}
 const CROWN_FROM := 2048
 
 
 static func color(number: int) -> Color:
-	var step := FROM
-	for key in SCRIBBLES:
-		if number >= key:
-			step = key
-	return SCRIBBLES[step]
+	return SCRIBBLES[_step(number)]
+
+
+## The highlighter under the scribble, light enough to write on.
+static func middle(number: int) -> Color:
+	return MIDDLES[_step(number)]
+
+
+static func _step(number: int) -> int:
+	return clampi(number, FROM, CROWN_FROM)
 
 
 ## What goes round the outside, after the number: each size's own prize.

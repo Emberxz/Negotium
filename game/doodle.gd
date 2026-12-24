@@ -85,15 +85,14 @@ static func paper_ball(canvas: CanvasItem, center: Vector2, radius: float, numbe
 	var step := int(round(log(number) / log(2)))
 	var big := number >= BigPaper.FROM and not wild and not gold  # Past the highlighter colors.
 	var color: Color = GOLD if gold else HIGHLIGHTERS[step % HIGHLIGHTERS.size()]
-	if wild or big:
+	if wild:
 		color = PAPER
+	elif big:
+		color = BigPaper.middle(number)
 	_crumple(canvas, center, radius, seed, spin, color, BigPaper.color(number) if big else Color.TRANSPARENT, wild)
 	var label := "any" if wild else str(number)
 	var size := fitting_size(label, int(radius * 1.16), radius * NUMBER_WIDTH)
-	var patch := Vector2(minf(1.0, (Ink.width(label, size) + radius * 0.34) / (radius * 1.56)), 1.0)
-	var clear := PAPER if big else Color(color.lerp(Color.WHITE, 0.4), 0.7)
-	Ink.picture(canvas, "dab", center, radius * 0.0156, 0.0, clear, patch)
-	Ink.words(canvas, label, center, size, Ink.DARK, int(size * 0.13))
+	Ink.words(canvas, label, center, size, Ink.DARK, int(size * 0.16))
 	if gold:
 		for spot in [Vector2(-0.66, -0.6), Vector2(0.72, -0.5), Vector2(0.3, 0.8)]:
 			Ink.picture(canvas, "sparkle", center + spot * radius, radius / 150.0)
@@ -134,7 +133,7 @@ static func rainbow(canvas: CanvasItem, center: Vector2, radius: float, spin: fl
 
 ## Washes a ball out with correction fluid, so a blank 1 looks faded.
 static func fade(canvas: CanvasItem, center: Vector2, radius: float) -> void:
-	Ink.picture(canvas, "ball_fill_m0", center, radius / BALL_SIZES.m, 0.0, Color(PAPER, 0.6))
+	Ink.picture(canvas, "ball_fill_m0", center, radius / BALL_SIZES.m, 0.0, Color(PAPER, 0.5))
 
 
 ## A small padlock, for a job title you haven't unlocked.

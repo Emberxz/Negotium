@@ -44,11 +44,21 @@ static func streaks(canvas: CanvasItem, radius: float, seed: int) -> void:
 	Brush.hatch(canvas, crumple(radius * 0.84, seed).rim, -0.5, radius * 0.31, Color.WHITE, radius * 0.36, seed, "highlighter", 0.0)
 
 
-## Dense scribble, for the big numbers that ran out of highlighters.
+## Dense scribble round the edge, for the big numbers that ran out of highlighters. It stops raggedly short of the middle,
+## which stays plain highlighter for the number.
 static func scribble(canvas: CanvasItem, radius: float, seed: int) -> void:
-	var rim: PackedVector2Array = crumple(radius * 0.97, seed).rim
-	Brush.hatch(canvas, rim, -0.6, 2.7, Color.WHITE, 2.3, seed, "pen", 1.0)
-	Brush.hatch(canvas, rim, 0.5, 4.2, Color(1, 1, 1, 0.8), 1.8, seed + 1, "pen", 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed * 13
+	var parts := 18
+	for coat in [[0.68, -0.6, 2.7, 2.3, 1.0], [0.8, 0.5, 4.0, 1.8, 0.85]]:  # How far in it goes, angle, gap, width, strength.
+		for i in parts:
+			var piece := PackedVector2Array()
+			for turn in [i, i + 0.5, i + 1.05]:
+				piece.append(Vector2.from_angle(TAU * turn / parts) * radius * 0.96)
+			var inner: float = coat[0] + rng.randf_range(-0.03, 0.09)
+			piece.append(Vector2.from_angle(TAU * (i + 1.05) / parts) * radius * inner)
+			piece.append(Vector2.from_angle(TAU * i / parts) * radius * inner)
+			Brush.hatch(canvas, piece, coat[1], coat[2], Color(1, 1, 1, coat[4]), coat[3], seed + i, "pen", 1.0)
 
 
 ## The outline, reworked until it's heavier than anything behind it, and the creases.
@@ -78,20 +88,10 @@ static func creases(canvas: CanvasItem, radius: float, seed: int) -> void:
 ## Shadow down the right side, which stays put while the ball rolls.
 static func shade(canvas: CanvasItem, radius: float) -> void:
 	var round_part := Brush.oval(Vector2.ZERO, Vector2.ONE * radius * 0.93)
-	for piece in Brush.shade_side(round_part, Vector2(-0.32, -0.28) * radius):
+	for piece in Brush.shade_side(round_part, Vector2(-0.24, -0.21) * radius):
 		Brush.hatch(canvas, piece, -0.85, 3.8, Color(Ink.BLUE, 0.8), 1.3, 3, "pen", 1.0)
-	for piece in Brush.shade_side(round_part, Vector2(-0.15, -0.13) * radius):
+	for piece in Brush.shade_side(round_part, Vector2(-0.12, -0.1) * radius):
 		Brush.hatch(canvas, piece, 0.5, 3.8, Color(Ink.BLUE, 0.75), 1.2, 4, "pen", 1.0)
-
-
-## A dab with an uneven edge: correction fluid, or a clear patch behind a number.
-static func dab(canvas: CanvasItem) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 12
-	var points := PackedVector2Array()
-	for i in 40:
-		points.append(Vector2.from_angle(TAU * i / 40.0) * Vector2(50, 36) * rng.randf_range(0.95, 1.03))
-	canvas.draw_colored_polygon(points, Color.WHITE)
 
 
 ## One sixth of a wild ball.
