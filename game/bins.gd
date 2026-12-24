@@ -11,8 +11,8 @@ const LIST := [
 	{id = "gold", name = "Golden mesh", awards = 16},
 ]
 const SECTION := "bins"  # In the same save file as Career.
-const BACK_BOX := Rect2(100, 340, 560, 570)  # The part of the page each picture covers, as in tools/draw_bins.gd.
-const FRONT_BOX := Rect2(130, 376, 460, 124)
+const BACK_BOX := Rect2(100, 340, 560, 580)  # The part of the page each picture covers, as in tools/draw_bins.gd.
+const FRONT_BOX := Rect2(130, 376, 460, 140)
 const SLICES := 12  # A bin whose sides have moved is drawn in this many strips, each stretched to fit.
 const META := "bin_"
 

@@ -6,6 +6,7 @@ extends SceneTree
 const OUT := "res://game/art/"
 const WIDE := 2048
 const GAP := 8  # Clear pixels between pictures, so shrinking one never picks up its neighbor.
+const BLOCK := 4  # Compressed pictures are made of blocks this wide. Godot stretches one whose sides don't divide by it.
 const SMOOTH := 2  # Drawn this many times bigger and shrunk, so slanted lines come out smooth.
 const DESK := preload("res://tools/draw_desk.gd")
 const UPGRADES := preload("res://tools/draw_upgrades.gd")
@@ -114,6 +115,8 @@ func _wear(image: Image, used: Rect2i, scale: float) -> void:
 ## Draws one part of the page into a file of its own.
 func _scene(label: String, box: Rect2, scale: float, paint: Callable) -> void:
 	var image := await _render(Vector2i(box.size * scale), -box.position, scale, paint)
+	if image.get_width() % BLOCK or image.get_height() % BLOCK:
+		push_error("%s has to be a multiple of %d pixels each way" % [label, BLOCK])
 	image.save_png(OUT + label + ".png")
 	print(label, " ", image.get_size())
 
@@ -255,7 +258,7 @@ func _pack() -> void:
 		spots[picture[0]] = at
 		at.x += size.x + GAP
 		row = maxi(row, size.y)
-	var sheet := Image.create(WIDE, at.y + row + GAP, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create(WIDE, snappedi(at.y + row + GAP + BLOCK / 2, BLOCK), false, Image.FORMAT_RGBA8)
 	var lines := PackedStringArray()
 	for picture in pictures:
 		var image: Image = picture[1]

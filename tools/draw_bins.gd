@@ -2,8 +2,8 @@
 ## numbers in front of it read at once, and only the mouth, the sides and the outline are dark.
 extends RefCounted
 
-const BOX := Rect2(100, 340, 560, 570)  # The part of the page the back's picture covers.
-const FRONT_BOX := Rect2(130, 376, 460, 124)
+const BOX := Rect2(100, 340, 560, 580)  # The part of the page the back's picture covers.
+const FRONT_BOX := Rect2(130, 376, 460, 140)
 const MIDDLE := Vector2(360, Game.BIN_TOP)
 const MOUTH := Vector2(210, Game.MOUTH_DEPTH)
 const HEAVY := 5.4

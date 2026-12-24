@@ -2,7 +2,7 @@
 ## file of its own. The rest draws around 0, 0 and goes on the sheet.
 extends RefCounted
 
-const DOOR_BOX := Rect2(180, 220, 370, 790)  # The part of the page the door's picture covers, as in Home.
+const DOOR_BOX := Rect2(180, 220, 376, 792)  # The part of the page the door's picture covers, as in Home.
 const OAK := Color("f6e7cc")
 # Block letters as straight pen strokes in a box from 0, 0 to 1, 1, each fattened up as it's drawn. Most are 0.66 as wide as tall.
 const BLOCK_WIDTHS := {"M": 0.95, "I": 0.02, "N": 0.75, "A": 0.8}
