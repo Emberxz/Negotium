@@ -10,7 +10,7 @@ static func draw(canvas: CanvasItem, kind: String, title: String, spot: Vector2,
 		"Desk item": DeskDoodles.desk_item(canvas, title, spot, size, seed)
 		"Memo": DeskDoodles.memo(canvas, spot, size * 0.9, title, seed)
 		"Special paper": _paper(canvas, title, spot, size * 0.4)
-		"Keepsake": Ink.picture(canvas, "keepsake " + title, spot, size / 140.0)
+		"Keepsake": Ink.picture(canvas, "keepsake " + title, spot, size / 160.0)
 		"Contract": Ink.picture(canvas, "contract " + title, spot, size / 100.0)
 		"Training": Ink.picture(canvas, "certificate", spot, size / 100.0)
 		_: Ink.picture(canvas, "upgrade " + title if Ink.has("upgrade " + title) else "envelope", spot, size / 100.0)

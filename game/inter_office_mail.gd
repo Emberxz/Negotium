@@ -9,12 +9,13 @@ extends Node2D
 
 const WAIT := 0.55  # The drawer slides open first, so you see the day was a success.
 const REPORT_WAIT := 1.7  # The report fills in first.
+const WIN_WAIT := 4.0  # And a won month gets its party.
 const DROP_SECONDS := 0.35
 const OPEN_SECONDS := 0.45
 const ENVELOPE := Vector2(360, 610)
 const OPENED := Vector2(360, 1300)  # Where the envelope slides to as it fades out.
-const PICTURE := Vector2(360, 420)
-const PICTURE_SIZE := 210.0
+const PICTURE := Vector2(360, 440)
+const PICTURE_SIZE := 190.0
 const NICE := Rect2(240, 836, 240, 76)
 
 var game: Game
@@ -38,14 +39,14 @@ func _ready() -> void:
 	game.happened.connect(_on_happened)
 
 
-func _on_happened(what: String, _info: Dictionary) -> void:
+func _on_happened(what: String, info: Dictionary) -> void:
 	match what:
 		"day_start":
 			due = -1.0
 			visible = false
 			item = null
 		"day_over": due = WAIT
-		"run_over": due = REPORT_WAIT
+		"run_over": due = WIN_WAIT if info.won else REPORT_WAIT
 
 
 ## Everything your awards have earned you whose envelope is still to come, in the order of Awards.LIST.
@@ -166,10 +167,10 @@ func _draw() -> void:
 		return
 	var card := Rect2(90, 250, 540, 690)
 	Ink.sheet(self, card, Color.WHITE, 14, Ink.DARK, 4.0, 14.0)
-	Ink.words(self, "Unlocked!", Vector2(360, 294), 44, Ink.RED, 5)
+	Ink.words(self, "Unlocked!", Vector2(360, 286), 44, Ink.RED, 5)
 	for i in 14:  # Highlighter rays behind the picture.
 		var out := Vector2.from_angle(TAU * (i + 0.5) / 14.0)
-		Ink.line(self, PICTURE + Vector2(0, 14) + out * 112.0, PICTURE + Vector2(0, 14) + out * (134.0 + 12.0 * (i % 2)), Ink.YELLOW, 9.0, i)
+		Ink.line(self, PICTURE + Vector2(0, 8) + out * 106.0, PICTURE + Vector2(0, 8) + out * (126.0 + 12.0 * (i % 2)), Ink.YELLOW, 9.0, i)
 	var size := Doodle.fitting_size(item.title, 58, 460)
 	Ink.words(self, item.title, Vector2(360, 604), size, Ink.DARK, 5)
 	Ink.words(self, item.kind, Vector2(360, 656), 26, Ink.BLUE, 1)
