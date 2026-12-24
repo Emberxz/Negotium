@@ -47,7 +47,7 @@ godot --headless --path . --import
 | `d507b29` | Item pairs are no longer hinted at, and unfound ones show as "???" |
 | `c0739df` | The new chain counter, the "almost full!" warning and the cool S, which now hangs only on the hallway wall. The stick figure is gone from the bin, events and reports |
 
-The chain counter sits in the left margin, off the bin and out of the throw's way. It goes from yellow to orange at x5 and pink at x10, and its time bar turns red near the end.
+The chain counter is a worn sticker, drawn in `tools/draw_sticker.gd`. It sits in the left margin, off the bin and out of the throw's way. It goes from yellow to orange at x5 and pink at x10, and its time bar turns red near the end.
 
 The score is now the biggest thing on the bin screen, and "papers left" is written out. The door has no label, and a gear on the wall box replaces "settings". Hall of fame tabs with only a few things show them two or three times bigger.
 
@@ -63,7 +63,7 @@ Web build in a 393 x 852 window at double resolution on an M3 Pro Mac. Each numb
 | Drawer | 4.61 | 1.13 | 971 | 237 |
 | Report | 5.47 | 1.73 | 1,456 | 380 |
 
-These were measured before the new chain counter, which adds about 47 draw calls while a chain is running.
+These were measured before the new chain counter, which adds about 17 draw calls while a chain is running.
 
 The cost is memory and download size. Textures went from 21.9 MB to 48.9 MB, and the game's data file from 0.8 MB to 8.8 MB, next to a 32 MB engine file that hasn't changed.
 

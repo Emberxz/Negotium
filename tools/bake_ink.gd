@@ -16,6 +16,7 @@ const EVENTS := preload("res://tools/draw_events.gd")
 const HALL := preload("res://tools/draw_hall.gd")
 const HALL_NAMES := {wall_clock = 1.6, wall_frame = 1.6, fuse_box = 1.6, doormat = 1.5, floor_sign = 1.5,
 	ceiling_lamp = 1.6, switch_on = 1.6, switch_off = 1.6, fire_alarm = 1.5, found_frame = 1.6, missing_frame = 1.6, cool_s = 1.6}
+const STICKER := preload("res://tools/draw_sticker.gd")
 const PROPS := preload("res://tools/draw_props.gd")
 const PROP_NAMES := {shelf = 1.6, tray_back = 1.6, tray_front = 1.6, throw_spot = 1.4, doodle_plane = 1.3, doodle_box = 1.3,
 	doodle_noughts = 1.3, doodle_star = 1.3, coffee_ring = 1.0, hole = 1.6, peel = 1.6,
@@ -62,6 +63,8 @@ func _sheet() -> void:
 		await _add(label, PROP_NAMES[label], Callable(PROPS, label))
 	for label in HALL_NAMES:
 		await _add(label, HALL_NAMES[label], Callable(HALL, label))
+	for label in ["sticker_back", "sticker_print", "sticker_wear"]:
+		await _add(label, 1.8, Callable(STICKER, label))
 	for item in Catalog.new_items():
 		if item.kind == "Desk item":
 			await _add("item " + item.title, 1.8, DESK.item.bind(item.title, 3))

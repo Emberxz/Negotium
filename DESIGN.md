@@ -578,7 +578,7 @@ Why: the drawer is always a gift. An event is the one moment in the week with a 
 - The stick figure coworker from section 5 was built, then taken out because the user didn't like it. What replaces it is still to be picked: a coffee pot, an office cat or a vine in the margin. Red pen around the rim warns when the bin is nearly full.
 - Merges squash and throw off scraps, balls land with a puff, and meeting the quota stamps the page.
 - Balls of 128 and up get their own foil looks. Plain gold is still only for Glitter Paper.
-- The chain counter is a big burst in the left margin, with a bar for the time left. It grows and changes color as the chain climbs, and a chain of 5 or more says what it was worth.
+- The chain counter is an old, scuffed sticker in the left margin with a peeling corner, and a bar for the time left at the bottom of it. It grows and changes color as the chain climbs, and a chain of 5 or more says what it was worth.
 - Each new day tears a page off the desk calendar.
 - Sound effects, a quiet office tune and phone buzzes, all made in code. The three switches in Settings now work.
 - The web version uses our own handwriting font, because most phones' browsers don't have the one we use on Mac and iPhone. The gold title is unchanged.
