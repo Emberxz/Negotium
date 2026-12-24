@@ -250,7 +250,7 @@ func _draw_hallway() -> void:
 	DeskDoodles.desk_item(self, "Houseplant", Vector2(620, 910), 190, 3)
 	Bins.icon(self, Bins.chosen(), FLOOR_BIN, 104)
 	Doodle.junk_ball(self, Vector2(200, 1144), 19, 9)
-	Ink.fat(self, "BINS", FLOOR_BIN + Vector2(0, 104), 29)
+	Ink.picture(self, "bins", FLOOR_BIN + Vector2(0, 104))
 	var waiting := _waiting_run()
 	if not waiting.is_empty():
 		var day: int = waiting.day
@@ -300,11 +300,7 @@ func _draw_door() -> void:
 
 func _draw_hall_of_fame() -> void:
 	var middle := HALL_OF_FAME.get_center().x
-	Ink.fat(self, "HALL", Vector2(middle, HALL_OF_FAME.position.y + 23), 37)
-	Ink.fat(self, "FAME", Vector2(middle, HALL_OF_FAME.position.y + 86), 37)
-	Ink.words(self, "of", Vector2(middle, HALL_OF_FAME.position.y + 53), 23, Ink.RED, 2)
-	for side in [-1.0, 1.0]:
-		Ink.line(self, Vector2(middle + side * 20, HALL_OF_FAME.position.y + 57), Vector2(middle + side * 48, HALL_OF_FAME.position.y + 55), Ink.RED, 2.4, 3)
+	Ink.picture(self, "hall_of_fame", Vector2(middle, HALL_OF_FAME.position.y + 53))
 	for i in 4:
 		var spot := Vector2(middle, HALL_OF_FAME.position.y + 182 + i * 112)
 		Ink.picture(self, "wall_frame", spot)

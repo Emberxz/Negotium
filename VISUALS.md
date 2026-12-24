@@ -73,6 +73,7 @@ Hatching doesn't shimmer: rolling six balls at phone size for 40 frames, no ball
 
 - Cut paper, on `claude/look-cut-paper`. It covered every screen, and the user turned it down as "way too much".
 - Pale patches behind the balls' numbers. The user could see them, most of all on the 256. Now each ball's drawing keeps its middle clear: 128 and up have pale highlighter in the middle and scribble only round the edge.
+- "Hall of fame" and "BINS" as an outlined font with an even shadow. They looked printed next to the door and the frames. Now each letter is built from pen strokes in `tools/draw_hall.gd`, hatched and colored in unevenly, and no two match.
 - Two other notepad mockups, felt tip with highlighter and pencil shading. The user picked ballpoint. All three are in `test_screenshots/overhaul/`.
 - The stick figure in the margin, which the user didn't like. Three ideas to replace it are in `test_screenshots/overhaul/` as `guy_option_1.png` to `guy_option_3.png`, waiting for a pick.
 - A CHAIN banner on the bin's rim. It was thin red writing over the busiest part of the page.

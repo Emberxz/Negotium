@@ -4,6 +4,21 @@ extends RefCounted
 
 const DOOR_BOX := Rect2(180, 220, 370, 790)  # The part of the page the door's picture covers, as in Home.
 const OAK := Color("f6e7cc")
+# Block letters as straight pen strokes in a box from 0, 0 to 1, 1, each fattened up as it's drawn. Most are 0.66 as wide as tall.
+const BLOCK_WIDTHS := {"M": 0.95, "I": 0.02, "N": 0.75, "A": 0.8}
+const BLOCK_LETTERS := {
+	"H": [[Vector2(0, 0), Vector2(0, 1)], [Vector2(0, 0.5), Vector2(1, 0.5)], [Vector2(1, 0), Vector2(1, 1)]],
+	"A": [[Vector2(0, 1), Vector2(0.5, 0), Vector2(1, 1)], [Vector2(0.22, 0.68), Vector2(0.78, 0.68)]],
+	"L": [[Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]],
+	"F": [[Vector2(1, 0), Vector2(0, 0), Vector2(0, 1)], [Vector2(0, 0.5), Vector2(0.75, 0.5)]],
+	"M": [[Vector2(0, 1), Vector2(0, 0), Vector2(0.5, 0.65), Vector2(1, 0), Vector2(1, 1)]],
+	"E": [[Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)], [Vector2(0, 0.5), Vector2(0.75, 0.5)]],
+	"B": [[Vector2(0, 0), Vector2(0, 1)], [Vector2(0, 0), Vector2(0.6, 0), Vector2(0.92, 0.24), Vector2(0.6, 0.48), Vector2(0, 0.48)],
+			[Vector2(0.6, 0.48), Vector2(1, 0.75), Vector2(0.65, 1), Vector2(0, 1)]],
+	"I": [[Vector2(0.5, 0), Vector2(0.5, 1)]],
+	"N": [[Vector2(0, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]],
+	"S": [[Vector2(1, 0.08), Vector2(0.65, 0), Vector2(0, 0.12), Vector2(0.05, 0.42), Vector2(0.95, 0.58), Vector2(1, 0.88), Vector2(0.35, 1), Vector2(0, 0.92)]],
+}
 # The doormat's letters as pen strokes in a box from 0, 0 to 1, 1, so they can lie flat. A font can only stand up.
 const MAT_LETTERS := {
 	"W": [[Vector2(0, 0), Vector2(0.25, 1), Vector2(0.5, 0.25), Vector2(0.75, 1), Vector2(1, 0)]],
@@ -105,6 +120,79 @@ static func cool_s(canvas: CanvasItem) -> void:
 	for i in lines.size():
 		for again in 2:
 			Brush.line(canvas, lines[i][0] * half, lines[i][1] * half, Ink.DARK, 6.0 - again * 2.0, i + again * 20)
+
+
+## The sign over the picture frames.
+static func hall_of_fame(canvas: CanvasItem) -> void:
+	_block_word(canvas, "HALL", Vector2(0, -30), 28, 3)
+	_block_word(canvas, "FAME", Vector2(-1, 33), 25.5, 9)
+	var o := Vector2(-7, 3)
+	Brush.arc(canvas, o, Vector2(5.5, 6.5), -1.2, TAU - 0.9, Ink.RED, 3.0, 4)
+	Brush.path(canvas, PackedVector2Array([Vector2(12, -8), Vector2(7, -9), Vector2(5, -5), Vector2(6, 11)]), Ink.RED, 3.0, 5)
+	Brush.line(canvas, Vector2(0, 1), Vector2(12, 0), Ink.RED, 2.6, 6)
+	Brush.line(canvas, Vector2(-52, 4), Vector2(-21, 2), Ink.RED, 2.4, 7)
+	Brush.line(canvas, Vector2(21, 1), Vector2(51, 3), Ink.RED, 2.4, 8)
+
+
+static func bins(canvas: CanvasItem) -> void:
+	_block_word(canvas, "BINS", Vector2.ZERO, 22, 21)
+
+
+## Block letters the way you'd doodle them: outlined one straight pen line at a time, running past the corners, then
+## hatched down one side and colored in with a highlighter that doesn't quite fit. No two come out the same.
+static func _block_word(canvas: CanvasItem, word: String, center: Vector2, tall: float, seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var thick := tall * 0.33
+	var gap := tall * 0.5
+	var wide := gap * (word.length() - 1)
+	for letter in word:
+		wide += BLOCK_WIDTHS.get(letter, 0.66) * tall
+	var x := center.x - wide / 2.0
+	for i in word.length():
+		var box := Vector2(BLOCK_WIDTHS.get(word[i], 0.66), 1.0) * tall
+		var middle := Vector2(x + box.x / 2.0, center.y + rng.randf_range(-0.07, 0.07) * tall)
+		x += box.x + gap
+		box *= Vector2(rng.randf_range(0.92, 1.06), rng.randf_range(0.93, 1.1))
+		var tilt := rng.randf_range(-0.09, 0.09)
+		var shape: Array[PackedVector2Array] = []
+		var bones := []
+		for stroke in BLOCK_LETTERS[word[i]]:
+			var bone := PackedVector2Array()
+			for spot in stroke:
+				bone.append(middle + ((spot - Vector2(0.5, 0.5)) * box + Vector2(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.9, 0.9))).rotated(tilt))
+			bones.append(bone)
+			var piece: PackedVector2Array = Geometry2D.offset_polyline(bone, thick / 2.0, Geometry2D.JOIN_MITER, Geometry2D.END_SQUARE)[0]
+			shape = _joined(shape, piece)
+		for part in shape:
+			if not Geometry2D.is_polygon_clockwise(part):
+				for shade in Geometry2D.clip_polygons(Brush.moved(part, Vector2(5, 6)), part):
+					Brush.hatch(canvas, shade, -0.8, 3.0, Ink.BLUE, 1.5, seed + i, "pen", 0.6)
+		for bone in bones:
+			for k in bone.size() - 1:
+				for coat in 2:
+					var off := Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2))
+					Brush.line(canvas, bone[k] + off, bone[k + 1] + off, Color(Ink.YELLOW, 0.95), thick * 0.72, seed + i * 9 + k + coat * 40, "highlighter")
+		for part in shape:
+			for k in part.size():
+				var from := part[k]
+				var to := part[(k + 1) % part.size()]
+				var past := (to - from).normalized() * minf(1.8, from.distance_to(to) * 0.2)
+				Brush.line(canvas, from - past * rng.randf_range(0.2, 1.3), to + past * rng.randf_range(0.2, 1.3), Ink.DARK, rng.randf_range(2.9, 3.8), seed + i * 13 + k)
+
+
+## These shapes with one more joined on, which has to touch them. Holes stay as clockwise shapes.
+static func _joined(shape: Array[PackedVector2Array], piece: PackedVector2Array) -> Array[PackedVector2Array]:
+	if shape.is_empty():
+		return [piece]
+	var holes := shape.filter(func(part): return Geometry2D.is_polygon_clockwise(part))
+	var whole := Geometry2D.merge_polygons(shape.filter(func(part): return not Geometry2D.is_polygon_clockwise(part))[0], piece)
+	for hole in holes:  # The new piece may cross an old hole.
+		hole.reverse()
+		for left in Geometry2D.clip_polygons(hole, piece):
+			left.reverse()
+			whole.append(left)
+	return whole
 
 
 ## A picture frame on the wall, 116 by 92, with a label under the picture.
