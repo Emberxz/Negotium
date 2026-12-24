@@ -21,9 +21,9 @@ const FUSE_BOX_TAP := Rect2(540, 420, 170, 210)
 const FLOOR_BIN := Vector2(128, 1096)  # The little bin on the floor, which opens the bin picker.
 const FLOOR_BIN_TAP := Rect2(56, 1015, 160, 215)
 # Where each keepsake is once you have it, and how big. The Team Photo is in the last Hall of fame frame.
-const KEEPSAKES := {"Office Cat": [Vector2(588, 1132), 1.0], "Paper Crane": [Vector2(664, 407), 1.0], "Paper Planet": [Vector2(523, 128), 0.85],
+const KEEPSAKES := {"Paper Crane": [Vector2(664, 407), 1.0], "Paper Planet": [Vector2(523, 128), 0.85],
 	"Mouse Hole": [Vector2(130, 963), 1.0]}
-const SAYINGS := {"Office Cat": ["mrrp?", "prrrr", "no."], "Mouse Hole": ["eep!"]}  # When you tap them.
+const SAYINGS := {"Mouse Hole": "eep!"}  # When you tap them.
 const SAYING_SECONDS := 1.3
 const BIN_CARD := Vector2(280, 300)
 const SQUASH_SECONDS := 0.18
@@ -60,7 +60,6 @@ var tab := "Desk"  # The open tab in the collection.
 var shown_entry := {}  # The collection entry whose description is open.
 var confirming_reset := false
 var saying := {}  # What a keepsake is saying, as {words, spot}.
-var taps := 0  # Which saying is next.
 var clocking := -1.0  # Seconds since you tapped the door. Below 0 until then.
 var press_spot := Vector2.ZERO
 var shapes := Node2D.new()  # Locked items, as dark shapes in their frames.
@@ -150,8 +149,7 @@ func _tap_keepsake(spot: Vector2) -> void:
 	for title in SAYINGS:
 		var at: Vector2 = KEEPSAKES[title][0]
 		if spot.distance_to(at) < 80.0 and Collection.found(Collection.ITEM + title):
-			saying = {words = SAYINGS[title][taps % SAYINGS[title].size()], spot = at - Vector2(0, 92)}
-			taps += 1
+			saying = {words = SAYINGS[title], spot = at - Vector2(0, 92)}
 			var mine := saying
 			get_tree().create_timer(SAYING_SECONDS).timeout.connect(func():
 				if is_same(saying, mine):
@@ -308,7 +306,7 @@ func _draw_hallway() -> void:
 		var day: int = waiting.day
 		var words := "Week %d %s is waiting" % [day / Game.DAYS.size() + 1, Game.DAYS[day % Game.DAYS.size()].left(3)]
 		Ink.shout(self, words, Vector2(NEW_RUN.get_center().x, NEW_RUN.position.y - 36),
-				Doodle.fitting_size(words, 30, NEW_RUN.size.x - 10), Ink.RED, 3)  # Clear of the ball by the bin and the cat.
+				Doodle.fitting_size(words, 30, NEW_RUN.size.x - 10), Ink.RED, 3)  # Clear of the ball by the bin.
 		Ink.button(self, NEW_RUN, "or start a new run", 29, Color.WHITE, 6)
 
 

@@ -127,7 +127,6 @@ const CONTRACTS := [
 
 # Only to look at, in the hallway.
 const KEEPSAKES := [
-	preload("res://game/keepsakes/office_cat.gd"),
 	preload("res://game/keepsakes/paper_crane.gd"),
 	preload("res://game/keepsakes/paper_planet.gd"),
 	preload("res://game/keepsakes/mouse_hole.gd"),

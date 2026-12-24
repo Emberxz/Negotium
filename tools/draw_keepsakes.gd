@@ -6,7 +6,6 @@ const Brush := preload("res://tools/brush.gd")
 
 static func keepsake(canvas: CanvasItem, title: String) -> void:
 	match title:
-		"Office Cat": _cat(canvas)
 		"Paper Crane": _crane(canvas)
 		"Paper Planet": _planet(canvas)
 		"Mouse Hole": _mouse_hole(canvas)
@@ -22,38 +21,6 @@ static func _round(points: Array) -> PackedVector2Array:
 		for step in 6:
 			curve.append(points[i].cubic_interpolate(points[(i + 1) % count], points[i - 1], points[(i + 2) % count], step / 6.0))
 	return curve
-
-
-## A ginger cat sitting with its tail round its feet, 140 tall.
-static func _cat(canvas: CanvasItem) -> void:
-	var fur := Ink.ORANGE.lerp(Color.WHITE, 0.25)
-	Brush.hatch(canvas, Brush.oval(Vector2(12, 66), Vector2(66, 8)), 0.1, 5.0, Color(Ink.BLUE, 0.7), 1.6, 3)
-	var tail := _round([Vector2(34, 50), Vector2(58, 40), Vector2(66, 20), Vector2(56, 14), Vector2(74, 10), Vector2(80, 30), Vector2(66, 56), Vector2(30, 66)])
-	Brush.shape(canvas, tail, fur, 5, 3.0)
-	var body := _round([Vector2(-20, -8), Vector2(18, -10), Vector2(38, 22), Vector2(42, 54), Vector2(24, 66), Vector2(-30, 66), Vector2(-36, 50), Vector2(-28, 18)])
-	Brush.shape(canvas, body, fur, 6, 3.2)
-	Brush.shade(canvas, body, 16, 7, 0.8)
-	Brush.shape(canvas, _round([Vector2(-22, 2), Vector2(2, 2), Vector2(0, 26), Vector2(-12, 34), Vector2(-24, 24)]), Color.WHITE, 8, 1.6)
-	for x in [-20.0, 2.0]:  # Paws.
-		Brush.shape(canvas, Brush.oval(Vector2(x, 62), Vector2(12, 7)), Color.WHITE, 9 + int(x), 2.4)
-	var head := PackedVector2Array([Vector2(-42, -34), Vector2(-45, -70), Vector2(-24, -57), Vector2(0, -58), Vector2(20, -72), Vector2(20, -36),
-			Vector2(12, -14), Vector2(-10, -4), Vector2(-33, -13)])
-	Brush.shape(canvas, head, fur, 10, 3.2)
-	for ear in [[Vector2(-39, -60), Vector2(-39, -48), Vector2(-29, -54)], [Vector2(15, -62), Vector2(5, -55), Vector2(15, -49)]]:
-		Brush.color_in(canvas, PackedVector2Array(ear), Ink.PINK, 11, 5.0)
-	for x in [-17.0, -11.0, -5.0]:  # Stripes.
-		Brush.line(canvas, Vector2(x, -55), Vector2(x + 0.5, -46), Ink.DARK, 2.4, int(x))
-	for y in [22.0, 33.0, 44.0]:
-		Brush.line(canvas, Vector2(38 - (44 - y) * 0.15, y), Vector2(22, y + 3), Ink.DARK, 2.4, int(y))
-	for x in [-26.0, 3.0]:  # Half shut, unimpressed.
-		Brush.disc(canvas, Vector2(x, -34), Vector2(6, 6), Ink.GREEN, 12, 2.0, Ink.DARK)
-		Brush.line(canvas, Vector2(x - 8, -37), Vector2(x + 8, -37), Ink.DARK, 3.0, 13)
-		Brush.line(canvas, Vector2(x, -36), Vector2(x, -29), Ink.DARK, 2.6, 14)
-	Brush.color_in(canvas, PackedVector2Array([Vector2(-15, -25), Vector2(-7, -25), Vector2(-11, -20)]), Ink.RED, 15, 4.0)
-	Brush.path(canvas, PackedVector2Array([Vector2(-19, -15), Vector2(-14, -14), Vector2(-11, -20), Vector2(-8, -14), Vector2(-3, -15)]), Ink.DARK, 2.0, 16)
-	for y in [-24.0, -18.0]:  # Whiskers.
-		Brush.line(canvas, Vector2(-31, y), Vector2(-56, y + (y + 21) * 1.5), Ink.BLUE, 1.6, int(y))
-		Brush.line(canvas, Vector2(9, y), Vector2(35, y + (y + 21) * 1.5), Ink.BLUE, 1.6, int(y) + 40)
 
 
 ## A folded paper crane, 64 tall.

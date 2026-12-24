@@ -116,14 +116,25 @@ func _mail() -> void:
 func _keepsakes() -> void:
 	var home: Home = load("res://game/home.tscn").instantiate()
 	root.add_child(home)
-	var cat: Vector2 = Home.KEEPSAKES["Office Cat"][0]
-	home.tap(cat)
-	check(home.saying.is_empty(), "there's no cat until you've earned it")
-	Collection.unlock("item:Office Cat")
-	home.tap(cat)
-	check(home.saying.words == "mrrp?" and home.screen == "hallway", "the cat answers a tap")
+	var mouse: Vector2 = Home.KEEPSAKES["Mouse Hole"][0]
+	home.tap(mouse)
+	check(home.saying.is_empty(), "there's no mouse until you've earned it")
+	Collection.unlock("item:Mouse Hole")
+	home.tap(mouse)
+	check(home.saying.words == "eep!" and home.screen == "hallway", "the mouse answers a tap")
 	await create_timer(Home.SAYING_SECONDS + 0.2).timeout
 	check(home.saying.is_empty(), "and goes quiet again")
+	var before := Collection.found_count()
+	Collection.unlock("item:Gone Keepsake")  # Saves can hold prizes that have since left the game.
+	Collection.unlock("award:clean")
+	check(Collection.found_count() == before + 1, "a prize that's gone from the game isn't counted, only the award")
+	check(not InterOfficeMail.waiting().any(func(each): return each.goal == "clean"), "an award without a prize sends no mail")
+	var award := Home.entry_words(Collection.entries("Awards").filter(func(each): return each.name == "Spotless")[0])
+	check(award.prize == "" and award.goal == "", "and its card doesn't promise one")
+	home.screen = "collection"
+	home.tab = "Perks"
+	home.queue_redraw()
+	await process_frame
 	home.free()
 
 
