@@ -2,7 +2,7 @@ class_name InterOfficeMail
 extends Node2D
 ## The moment you unlock something. An award with an item behind it (see Item.goal) puts that item in the mail: once the
 ## day is over an old envelope drops onto the page, addressed to you. Tap it, and the item slides out. From then on it can
-## turn up in every run, and it goes straight into the drawer that's open if there's room for it.
+## turn up in every run. If it can go in tonight's drawer it's there from the start, under a ??? until you open the envelope.
 ##
 ## An envelope every other night at most, and none on a run's first, so a new player's awards don't all interrupt them in
 ## week 1. The rest wait their turn, and a finished run always brings one. An item only counts as found once its envelope
@@ -26,6 +26,7 @@ var age := 0.0  # Seconds since it dropped, or since it was opened.
 var opened := false
 var last_night := -1  # The last day of this run that brought an envelope.
 var where := ""  # Where the opened item went.
+var mystery: Item = null  # The offer in the drawer that shows as ???, until its envelope is opened.
 var envelope := Node2D.new()  # Drawn once and moved.
 var prize := Node2D.new()
 
@@ -47,12 +48,30 @@ func _on_happened(what: String, info: Dictionary) -> void:
 			due = -1.0
 			visible = false
 			item = null
+			mystery = null
 			if info.day <= last_night:
 				last_night = -1  # A new run.
 		"day_over":
 			if game.day > last_night + 1:
 				due = WAIT
 		"run_over": due = WIN_WAIT if info.won else REPORT_WAIT
+
+
+## Call when the drawer is filled. If tonight's envelope brings something that could be in it, that takes the place of the
+## last offer and stays hidden until the envelope is opened. Nothing else in the drawer can be taken before that.
+func hide_in_drawer() -> void:
+	var mail := waiting()
+	if due < 0.0 or mail.is_empty() or not _fits_drawer(mail[0]):
+		return
+	mystery = mail[0]
+	due = minf(due, WAIT)  # Overtime opens a drawer while a won month's longer wait is still running.
+	game.offers[game.offers.find_custom(func(offer): return offer.title == mystery.title)] = mystery  # -1, the last one, if it isn't there.
+
+
+## Whether this could be one of tonight's offers. The daily assignment deals everyone the same, so nothing changes there.
+func _fits_drawer(what: Item) -> bool:
+	return what.kind not in ["Contract", "Keepsake"] and not game.offers.is_empty() and not Daily.on() and game.has_room_for(what) \
+			and (what.kind == "Office upgrade") == (game.offers[0].kind == "Office upgrade")
 
 
 ## Everything your awards have earned you whose envelope is still to come, in the order of Awards.LIST.
@@ -74,7 +93,7 @@ func _process(delta: float) -> void:
 		if due < 0.0:
 			var mail := waiting()
 			if not mail.is_empty():
-				drop(mail[0])
+				drop(mystery if mystery else mail[0])
 	if visible and age < 1.0:
 		age += delta
 		_move()
@@ -100,7 +119,8 @@ func open() -> void:
 	opened = true
 	age = 0.0
 	Collection.unlock(Collection.ITEM + item.title)
-	where = _deliver()
+	where = _where()
+	mystery = null
 	prize.visible = true
 	prize.queue_redraw()
 	queue_redraw()
@@ -111,19 +131,15 @@ func open() -> void:
 		Sounds.instance.buzz(Sounds.STAMP_BUZZ)
 
 
-## Swaps the item in for the drawer's last offer if it could be there, and says where to find it. The daily assignment
-## deals everyone the same, so nothing changes there.
-func _deliver() -> String:
+## Where to find what was in the envelope.
+func _where() -> String:
+	if mystery:
+		return "It's in today's drawer"
 	if item.kind == "Contract":
 		return "Pick it before your next run"
 	if item.kind == "Keepsake":
 		return "It's in the hallway now"
-	var upgrade := item.kind == "Office upgrade"
-	if game.run_over or game.offers.is_empty() or Daily.on() or upgrade != (game.offers[0].kind == "Office upgrade") or not game.has_room_for(item):
-		return "Look for it after a Friday boss" if upgrade else "Look for it from now on"
-	if not game.offers.any(func(offer): return offer.title == item.title):
-		game.offers[-1] = item
-	return "It's in today's drawer"
+	return "Look for it after a Friday boss" if item.kind == "Office upgrade" else "Look for it from now on"
 
 
 func close() -> void:

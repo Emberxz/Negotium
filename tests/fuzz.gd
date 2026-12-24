@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays with random taps and swipes to find bugs: throws, memos, clock outs, drawer picks, trips to the hallway,
-## every item, upgrade, boss and title, piled up in odd ways. Stops with a message on a script error, a ball
-## in an impossible place, a day that never ends, or numbers that don't add up.
+## mail, closing and reopening the app, every item, upgrade, boss and title, piled up in odd ways. Stops with a message
+## on a script error, a ball in an impossible place, a day that never ends, or numbers that don't add up.
 ##
 ## Run: godot --headless --fixed-fps 60 --path . -s tests/fuzz.gd -- [seed] [days]
 ## Without a seed it picks one and prints it. tests/fuzz_all.sh runs many seeds at once.
@@ -46,8 +46,8 @@ func _initialize() -> void:
 	OS.add_logger(catcher)
 	Career.save_path = "user://fuzz_%d.cfg" % chosen_seed  # Never the player's save.
 	_forget_save()
-	for item in Catalog.prizes():  # Everything there is to unlock.
-		Collection.unlock(Collection.ITEM + item.title)
+	for item in Catalog.prizes():  # Everything there is to unlock, or on odd seeds only the awards, so the mail brings it all.
+		Collection.unlock((Collection.ITEM + item.title) if chosen_seed % 2 == 0 else (Awards.PREFIX + item.goal))
 	game = load("res://game/main.tscn").instantiate()
 	root.add_child(game)
 
@@ -108,6 +108,14 @@ func _problem(delta: float) -> String:
 			return "a ball stuck outside the bin at %s" % ball.position
 	if game.desk_items.size() > game.desk_slots() or game.memos.size() > game.memo_slots():
 		return "more items than slots"
+	var mail: InterOfficeMail = game.mail
+	if mail.mystery:
+		if game.offers.count(mail.mystery) != 1 or _titles(game.offers).count(mail.mystery.title) != 1:
+			return "the ??? isn't in the drawer once: %s" % [_titles(game.offers)]
+		if mail.due < 0.0 and (not mail.visible or mail.opened):
+			return "a ??? with no envelope coming"
+		if Collection.found(Collection.ITEM + mail.mystery.title):
+			return "a ??? over something already found"
 	if game.output < 0 or game.final_score() < 0 or game.day_quota() < 0 or game.synergy() <= 0.0:
 		return "score %d, output %d, quota %d" % [game.final_score(), game.output, game.day_quota()]
 	if frames_today > 60 * 600:
@@ -147,6 +155,12 @@ func _act() -> void:
 	elif game.leaving:
 		var event := _button(game.LEAVE_GO.get_center() if randf() < 0.6 else game.LEAVE_STAY.get_center(), true)
 		game.leave_input._unhandled_input(event)
+	elif game.mail.visible:
+		if randf() < 0.1:
+			_reopen("with the envelope %s" % ("open" if game.mail.opened else "shut"))
+		else:
+			_note("mail " + game.mail.item.title)
+			game.mail.tap(InterOfficeMail.NICE.get_center())
 	elif game.contract_picker.visible:
 		game.contract_picker.tap(game.contract_picker._card(randi() % Catalog.CONTRACTS.size()).get_center())
 		_note("contract " + game.picked_contract)
@@ -188,7 +202,13 @@ func _act_after_day() -> void:
 			return
 		_tap(RunReport.AGAIN.get_center())  # Never the hallway link, which changes the scene.
 		return
+	if randf() < 0.05:
+		_reopen("in the evening")
+		return
 	if not game.offers.is_empty():
+		var before := game.offers.duplicate()
+		var held := game.mail.mystery != null
+		var day_id := game.day_id
 		var roll := randf()
 		if roll < 0.75:
 			_tap(game._offer_rect(randi() % game.offers.size()).get_center())
@@ -198,6 +218,20 @@ func _act_after_day() -> void:
 			_tap(game._skip_rect().get_center())
 		else:
 			_tap(Vector2(randf_range(0, 720), randf_range(0, 1280)))
+		if held and not game.hallway and (game.offers != before or game.day_id != day_id or game.office.visible or game.closet.visible):
+			catcher.errors.append("the drawer changed under a ???")
+
+
+## Closes the app and opens it again, which goes back to this morning.
+func _reopen(when: String) -> void:
+	_note("close and reopen " + when)
+	var day := game.day
+	if not game.run_save.resume():
+		return  # The run was over, so there's nothing to go back to.
+	if game.day != day and RunSave.saved().get("day", day) != game.day:
+		catcher.errors.append("resumed on the wrong day")
+	if game.mail.mystery or game.mail.visible or game.mail.due >= 0.0:
+		catcher.errors.append("mail left over after reopening")
 
 
 func _act_at_work() -> void:
@@ -234,11 +268,7 @@ func _act_at_work() -> void:
 		_note("jump to day %d" % day)
 		game.start_day(day)
 	elif roll < 0.855:
-		_note("close and reopen")
-		var day := game.day
-		game.run_save.resume()
-		if game.day != day and RunSave.saved().get("day", day) != game.day:
-			catcher.errors.append("resumed on the wrong day")
+		_reopen("at work")
 	elif roll < 0.86:
 		var bosses := Catalog.new_items(Catalog.BOSSES)
 		var boss: Item = bosses.pick_random()

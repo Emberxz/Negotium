@@ -245,6 +245,7 @@ func _after_day() -> void:
 	var picking := true
 	while picking and not game.offers.is_empty():
 		var offers: Array = game.offers.duplicate()
+		offers.erase(game.mail.mystery)  # The sim doesn't open mail.
 		offers.shuffle()  # Breaks ties at random.
 		if smart:
 			offers.sort_custom(func(a, b): return _worth(a) > _worth(b))

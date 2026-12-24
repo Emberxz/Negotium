@@ -53,6 +53,14 @@ static func draw(canvas: CanvasItem, note: Rect2, item: Item, kind: String, seed
 	Ink.fit_words(canvas, item.about, about_box(note), BIGGEST, SMALLEST, Ink.DARK)
 
 
+## An offer that's still in the mail.
+static func draw_hidden(canvas: CanvasItem, note: Rect2) -> void:
+	Doodle.sticky(canvas, note)
+	var middle := note.get_center()
+	Ink.words(canvas, "???", middle - Vector2(0, 14), 72, Ink.DARK, 6)
+	Ink.words(canvas, "it's in the mail", middle + Vector2(0, 40), BIGGEST, Ink.BLUE)
+
+
 ## The little pop when you take something: its picture swells and fades over the next screen.
 static func pop(game: Game, item: Item, spot: Vector2) -> void:
 	var picture := Node2D.new()

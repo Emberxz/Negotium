@@ -39,6 +39,9 @@ func run_tests() -> void:
 	check(game.day_quota() == int(game.quota(2) * 1.3), "overtime: a bigger quota")
 	game.output = game.day_quota()
 	game.end_day()
+	game.mail.drop(game.mail.mystery)  # The first quota met brings mail, which has to be opened before you can take anything.
+	game.mail.open()
+	game.mail.close()
 	var count := game.desk_items.size() + game.memos.size() + game.courses.size() + game.special_papers.size()
 	game.drawer_seconds = 1.0
 	game._tap_after_day(game._offer_rect(0).get_center())

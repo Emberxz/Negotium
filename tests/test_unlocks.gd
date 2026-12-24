@@ -18,6 +18,7 @@ func run_tests() -> void:
 	_old_saves()
 	await _mail()
 	_daily()
+	await _drawer()
 	await _keepsakes()
 	await _items()
 
@@ -92,9 +93,8 @@ func _mail() -> void:
 	while game.desk_items.size() < game.desk_slots():
 		game.desk_items.append(item("Stapler"))
 	mail.drop(item("Fax Machine"))
-	game.offers = game.make_offers()
 	mail.open()
-	check(not game.offers.any(func(each): return each.title == "Fax Machine") and mail.where.contains("from now on"), "a full desk leaves the drawer alone")
+	check(mail.where.contains("from now on"), "one that can't go in the drawer says where to look instead")
 	mail.close()
 	game.desk_items.clear()
 
@@ -113,7 +113,124 @@ func _mail() -> void:
 	check(Awards.PREFIX + "projects" in Collection.unlocked(), "the 5th side project earns Side hustle")
 
 
+## Ends this day on a new run whose only mail is what this award brings.
+func _night(award: String, day := 1) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
+	for each in Awards.LIST:  # Everything else has been found, so nothing the day earns adds mail of its own.
+		if each.id != award:
+			Collection.unlock(Collection.ITEM + Collection.prize_of(each.id))
+	Collection.unlock(Awards.PREFIX + award)
+	game.start_run()
+	game.start_day(day)
+	game.boss_memo = false
+	game.output = game.day_quota()
+
+
+func _offered(title: String) -> int:
+	return game.offers.filter(func(each): return each.title == title).size()
+
+
+func _tap(spot: Vector2) -> void:
+	game._tap_after_day(spot)
+
+
+## The drawer's ???, from the moment it opens to the moment the envelope fills it in.
+func _drawer() -> void:
+	var mail: InterOfficeMail = game.mail
+	_night("ball_64")
+	game.end_day()
+	var offers := game.offers.duplicate()
+	check(mail.mystery and mail.mystery.title == "Carbon Paper" and offers.size() == 3 and offers[-1] == mail.mystery, "the ??? is there as the drawer opens, over the item that's coming")
+	await wait_for(func(): return game.drawer_seconds >= Game.DRAWER_SECONDS)
+	game.upgrades.append(item("Supply Closet"))
+	for spot in [game._offer_rect(2).get_center(), game._offer_rect(0).get_center(), game._skip_rect().get_center(), game._reroll_rect().get_center()]:
+		_tap(spot)
+	check(not mail.visible and game.offers == offers and game.day == 1 and game.day_over and game.special_papers.is_empty(), "before the envelope lands you can't take, skip or re-roll")
+	await wait_for(func(): return mail.visible)
+	check(mail.item == mail.mystery, "the envelope that lands is the one the ??? is waiting for")
+	game.run_save.resume()
+	check(mail.mystery == null and not mail.visible and not game.day_over and mail.due < 0.0, "closing the app with the envelope on screen goes back to the morning, with no ???")
+	game.output = game.day_quota()
+	game.end_day()
+	check(mail.mystery and mail.mystery.title == "Carbon Paper", "and tonight brings the same thing again")
+	game.run_save.resume()
+	check(mail.mystery == null and mail.due < 0.0, "so does closing it before the envelope")
+	game.output = game.day_quota()
+	game.end_day()
+	await wait_for(func(): return mail.visible)
+	mail.tap(Vector2(360, 600))
+	check(mail.mystery == null and _offered("Carbon Paper") == 1 and mail.where.contains("today"), "opening it fills the ??? in")
+	mail.tap(InterOfficeMail.NICE.get_center())
+	_tap(game._offer_rect(2).get_center())
+	check(game.special_papers.size() == 1 and game.special_papers[0].title == "Carbon Paper", "and then it can be taken")
+
+	_night("ball_64")
+	game.end_day()
+	mail.drop(mail.mystery)
+	mail.open()
+	game.run_save.resume()
+	check(mail.mystery == null and Collection.found("item:Carbon Paper"), "closing the app after opening it keeps the item")
+	game.output = game.day_quota()
+	game.end_day()
+	check(mail.mystery == null and InterOfficeMail.waiting().is_empty(), "and leaves no ??? behind")
+
+	_night("ball_64")
+	game.offers = [item("Stapler"), item("Carbon Paper"), item("Coffee Mug")] as Array[Item]
+	mail.due = 1.0
+	mail.hide_in_drawer()
+	check(game.offers[1] == mail.mystery and _offered("Carbon Paper") == 1 and game.offers[2].title == "Coffee Mug", "one that's in the drawer already is hidden where it is")
+
+	for night in [["first_week", "a contract"], ["papers_1000", "a keepsake"]]:
+		_night(night[0])
+		game.end_day()
+		check(mail.due >= 0.0 and mail.mystery == null, "there's no ??? on a night that brings %s" % night[1])
+	_night("first_day")
+	while game.desk_items.size() < game.desk_slots():
+		game.desk_items.append(item("Stapler"))
+	game.end_day()
+	check(mail.due >= 0.0 and mail.mystery == null, "nor when there's no room on the desk")
+	_night("first_day")
+	Daily.date = "2026-01-01"
+	game.end_day()
+	check(mail.mystery == null, "nor on the daily")
+	Daily.date = ""
+	_night("first_day", 0)
+	mail.last_night = 0
+	game.end_day()
+	check(mail.due < 0.0 and mail.mystery == null, "nor on a night without mail")
+
+	var upgrade: Item = Catalog.new_items(Catalog.UPGRADES).filter(func(each): return each.goal != "")[0]
+	_night(upgrade.goal)
+	game.end_day()
+	check(mail.due >= 0.0 and mail.mystery == null, "an office upgrade isn't hidden on a usual night")
+	_night(upgrade.goal, 4)
+	game.output = 100000
+	game.end_day()
+	check(mail.mystery and mail.mystery.title == upgrade.title and game.offers.all(func(each): return each.kind == "Office upgrade"), "but it is after a Friday boss")
+	await wait_for(func(): return mail.visible)
+	mail.tap(Vector2(360, 600))
+	mail.tap(InterOfficeMail.NICE.get_center())
+	_tap(game._offer_rect(game.offers.size() - 1).get_center())
+	check(game.owns(upgrade.title), "and can be taken once it's open")
+	_night("first_day", 4)
+	game.output = 100000
+	game.end_day()
+	check(mail.due >= 0.0 and mail.mystery == null, "a usual item isn't hidden among the upgrades")
+
+	_night(upgrade.goal, Game.WEEKS * Game.DAYS.size() - 1)
+	game.output = 10000000
+	game.end_day()
+	check(game.run_over and mail.mystery == null and mail.due > 1.0, "a won month has no drawer, so no ???")
+	game.work_overtime()
+	check(mail.mystery and mail.due <= InterOfficeMail.WAIT, "Overtime's drawer has one, and its envelope comes at once")
+	mail.drop(mail.mystery)
+	mail.open()
+	mail.close()
+	game.start_run()
+
+
 func _keepsakes() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Career.save_path))
 	var home: Home = load("res://game/home.tscn").instantiate()
 	root.add_child(home)
 	var mouse: Vector2 = Home.KEEPSAKES["Mouse Hole"][0]

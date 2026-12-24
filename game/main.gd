@@ -576,8 +576,7 @@ func work_overtime() -> void:
 	run_over = false
 	message = ""
 	run_save.keep_for_monday()
-	offers = make_drawer_offers()
-	drawer_seconds = 0.0
+	_open_drawer()
 
 
 ## Temp and up have bigger quotas, and VP and up bigger still.
@@ -743,8 +742,13 @@ func end_day() -> void:
 			if day_id == today and day_over and not office.visible and not closet.visible:
 				office.next_day())
 	else:
-		offers = make_drawer_offers()
-		drawer_seconds = 0.0
+		_open_drawer()
+
+
+func _open_drawer() -> void:
+	offers = make_drawer_offers()
+	mail.hide_in_drawer()
+	drawer_seconds = 0.0
 
 
 ## What goes in the drawer after today: office upgrades after a Friday boss, or else the usual things.
@@ -1118,7 +1122,7 @@ func _overlay_look() -> int:
 	var shown := pinned if pinned else item_at(pointer)
 	return hash([shown.title if shown else "", shown.level if shown else 0, pinned != null, swiping, leaving, picking_title, giving_up,
 			picked_title, picked_contract, highest_title, boss_memo, message, day_id, day_over, clocked_out,
-			offers.map(func(item): return item.title), flight.is_empty(), effects.size(), tallies.size(), chain])
+			offers.map(func(item): return item.title), flight.is_empty(), effects.size(), tallies.size(), chain, mail.mystery != null])
 
 
 ## Something on the overlay is moving, so it has to be drawn every frame.
@@ -1367,6 +1371,8 @@ func _tap_after_day(spot: Vector2) -> void:
 		return
 	if drawer_seconds < DRAWER_SECONDS:
 		return  # Ignore taps while the drawer is still sliding open.
+	if mail.mystery:
+		return  # The envelope that says what's under the ??? is on its way.
 	for i in offers.size():
 		if _offer_rect(i).has_point(spot):
 			DrawerCards.pop(self, offers[i], _offer_rect(i).get_center())
@@ -2009,6 +2015,9 @@ func _draw_drawer() -> void:
 
 	for i in offers.size():
 		var item := offers[i]
+		if item == mail.mystery:
+			DrawerCards.draw_hidden(overlay, _offer_rect(i))
+			continue
 		var kind := item.kind
 		if item.kind == "Training":
 			kind = "Training lv %d" % (item.level + 1 if item in courses else 1)
